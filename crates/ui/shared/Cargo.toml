@@ -1,0 +1,25 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/27 21:30:51.417046
+#+ Revised: 	2026/12/27 21:30:51.417046
+# ------------------------------------------------------------------------------
+
+[package]
+name = "bromar-ui-shared"
+description = "Colours, letters, buttons and the state that the screen draws from"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+autotests = false
+
+[lints]
+workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+bromar-language = { workspace = true }
+bromar-rivals = { workspace = true }
+bromar-rules = { workspace = true }
+bromar-world = { workspace = true }

@@ -1,0 +1,131 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/27 21:30:49.976901
++ Revised: 	2026/12/27 21:30:49.976901
+*/
+
+//! What the last turn brought, and what rivals offer.
+
+use crate::kit::{Kit, column, row};
+use bevy::prelude::*;
+use bromar_language::Text as Words;
+use bromar_rivals::Table;
+use bromar_rules::{Event, PlayerId};
+use bromar_ui_shared::theme::{Role, Style};
+use bromar_ui_shared::{Desk, Speech, Stage};
+
+/// More would cover the map.
+const MOST: usize = 9;
+
+pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
+    if *stage.get() == Stage::March {
+        return;
+    }
+    let node = Node {
+        position_type: PositionType::Absolute,
+        top: px(88),
+        left: px(14),
+        width: px(340),
+        ..column(10.0)
+    };
+    let side = kit.commands.spawn((crate::kit::Panel, node, Pickable::IGNORE)).id();
+    if *stage.get() == Stage::Orders {
+        offers(&mut kit, side, &desk);
+    }
+    if desk.sight.turn > 1 {
+        news(&mut kit, side, &desk);
+    }
+}
+
+fn card(kit: &mut Kit, side: Entity) -> Entity {
+    let node = Node { padding: UiRect::all(px(14)), ..column(6.0) };
+    let card = bromar_ui_shared::theme::sheet(node);
+    kit.commands.spawn((card, ChildOf(side))).id()
+}
+
+fn offers(kit: &mut Kit, side: Entity, desk: &Desk) {
+    for offer in desk.table.offers.iter().copied() {
+        let card = card(kit, side);
+        let words = if offer.secret { Words::OffersSecret } else { Words::Offers };
+        let (name, pact) = (kit.speech.player(offer.by), kit.speech.pact(offer.kind));
+        kit.say(card, (words, &[&name, &pact]), (Style::Strong, Role::Ink));
+        let line = kit.group(card, row(8.0));
+        let accept = kit.speech.say(Words::Accept);
+        kit.act(line, (Role::Accent, accept), move |desk| desk.accept(offer));
+        let decline = kit.speech.say(Words::Decline);
+        kit.act(line, (Role::Raised, decline), move |desk| {
+            desk.table.dismiss(offer);
+        });
+    }
+}
+
+fn news(kit: &mut Kit, side: Entity, desk: &Desk) {
+    let card = card(kit, side);
+    kit.say(card, (Words::News, &[]), (Style::Strong, Role::Ink));
+    let mut told: Vec<_> = desk.news.iter().filter_map(|event| tell(*kit.speech, event)).collect();
+    // What concerns the person comes first.
+    told.sort_by_key(|(_, mine)| !mine);
+    if told.is_empty() {
+        kit.say(card, (Words::Quiet, &[]), (Style::Small, Role::Faint));
+    }
+    for (words, mine) in told.into_iter().take(MOST) {
+        kit.text(card, words, (Style::Small, if mine { Role::Ink } else { Role::Faint }));
+    }
+}
+
+/// One line of news, and whether it is about the person.
+fn tell(speech: Speech, event: &Event) -> Option<(String, bool)> {
+    let me = Table::ME;
+    let name = |player: PlayerId| speech.player(player);
+    let told = match event {
+        Event::Marched { .. } | Event::Won(_) | Event::Fallen(Table::ME) => return None,
+        Event::Betrayed { by, of } => {
+            (speech.say_with(Words::NewsBetrayed, &[&name(*by), &within(speech, *of)]), true)
+        }
+        Event::Taken { .. } => taken(speech, event)?,
+        Event::Held { region, owner, against, left } => {
+            let held = *owner == Some(me);
+            let words = if held { Words::NewsYouHeld } else { Words::NewsHeld };
+            let told = speech.say_with(words, &[&speech.region(*region), left]);
+            (told, held || against.contains(&me))
+        }
+        Event::Met { one, other } => {
+            let march = one.1;
+            let places = [speech.region(march.from), speech.region(march.to)];
+            let numbers = [march.troops, other.1.troops];
+            let values: [&dyn std::fmt::Display; 4] =
+                [&places[0], &places[1], &numbers[0], &numbers[1]];
+            (speech.say_with(Words::NewsMet, &values), one.0 == me || other.0 == me)
+        }
+        Event::Built { player, region } => {
+            (speech.say_with(Words::NewsBuilt, &[&speech.region(*region)]), *player == me)
+        }
+        Event::Deserted { troops, .. } => (speech.say_with(Words::NewsHunger, &[troops]), true),
+        Event::PactEnded(pact) => {
+            let kind = speech.pact(pact.kind);
+            let names = [name(pact.one), within(speech, pact.other)];
+            let mine = pact.binds(me);
+            (speech.say_with(Words::NewsPactEnded, &[&names[0], &names[1], &kind]), mine)
+        }
+        Event::Fallen(player) => (speech.say_with(Words::NewsFallen, &[&name(*player)]), true),
+    };
+    Some(told)
+}
+
+/// Land that changed hands.
+fn taken(speech: Speech, event: &Event) -> Option<(String, bool)> {
+    let Event::Taken { region, by, from, left } = event else { return None };
+    let (place, winner) = (speech.region(*region), speech.player(*by));
+    Some(if *by == Table::ME {
+        (speech.say_with(Words::NewsYouTook, &[&place, left]), true)
+    } else if *from == Some(Table::ME) {
+        (speech.say_with(Words::NewsYouLost, &[&place, &winner]), true)
+    } else {
+        (speech.say_with(Words::NewsTook, &[&place, &winner]), false)
+    })
+}
+
+/// The name of a player inside a sentence, where "you" is not a name.
+fn within(speech: Speech, player: PlayerId) -> &'static str {
+    if player == Table::ME { speech.say(Words::YouWithin) } else { speech.player(player) }
+}

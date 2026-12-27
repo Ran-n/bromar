@@ -1,0 +1,26 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/27 21:30:47.927173
+#+ Revised: 	2026/12/27 21:30:47.927173
+# ------------------------------------------------------------------------------
+
+[package]
+name = "bromar-rivals"
+description = "The players that the computer plays"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+autotests = false
+
+[lints]
+workspace = true
+
+[dependencies]
+bromar-rules = { workspace = true }
+bromar-world = { workspace = true }
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"

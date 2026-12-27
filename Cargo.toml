@@ -1,0 +1,55 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/27 21:30:47.095583
+#+ Revised: 	2026/12/27 21:30:47.095583
+# ------------------------------------------------------------------------------
+
+[workspace]
+resolver = "3"
+members = ["crates/*/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license-file = "LICENSE"
+authors = ["Ran# <ran.hash@proton.me>"]
+publish = false
+
+[workspace.lints.clippy]
+too_many_lines = "warn"
+too_many_arguments = "warn"
+excessive_nesting = "warn"
+fn_params_excessive_bools = "warn"
+struct_excessive_bools = "warn"
+mod_module_files = "warn"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+
+[workspace.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["2d", "ui"] }
+bromar = { path = "crates/app/bromar" }
+bromar-language = { path = "crates/model/language" }
+bromar-rivals = { path = "crates/model/rivals" }
+bromar-rules = { path = "crates/model/rules" }
+bromar-storage = { path = "crates/platform/storage" }
+bromar-ui-board = { path = "crates/ui/board" }
+bromar-ui-screen = { path = "crates/ui/screen" }
+bromar-ui-shared = { path = "crates/ui/shared" }
+bromar-world = { path = "crates/model/world" }
+proptest = "1"
+serde_json = "1"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+# Colouring the map touches every dot of it.
+[profile.dev.package.bromar-ui-board]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

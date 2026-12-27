@@ -1,0 +1,27 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/27 21:30:49.367985
+#+ Revised: 	2026/12/27 21:30:49.367985
+# ------------------------------------------------------------------------------
+
+[package]
+name = "bromar-look"
+description = "Takes pictures of the running game without a window"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+autotests = false
+
+[lints]
+workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+bromar = { workspace = true }
+bromar-language = { workspace = true }
+bromar-rivals = { workspace = true }
+bromar-rules = { workspace = true }
+bromar-ui-shared = { workspace = true }
+bromar-world = { workspace = true }
