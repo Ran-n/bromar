@@ -12,7 +12,8 @@
 use crate::diplomacy::would_betray;
 use crate::skill::Skill;
 use crate::temper::Temper;
-use bromar_rules::{Game, March, Orders, PlayerId, Sight, defence, land_to_win, pace};
+use bromar_rules::{Game, Lean, March, Orders, PlayerId, Sight, Works, defence, land_to_win, pace};
+use bromar_steward::{Front, fitting_lean, forward, most_fed, muster_places, works_place};
 use bromar_world::{Atlas, RegionId};
 use std::cmp::Reverse;
 
@@ -20,12 +21,14 @@ use std::cmp::Reverse;
 #[must_use]
 pub fn plan(sight: &Sight, atlas: &Atlas, skill: Skill) -> Orders {
     let mut mind = Mind::new(sight, atlas, skill);
+    mind.set_to_work();
     mind.attack();
     if skill == Skill::Fierce {
         mind.follow_through();
     }
     mind.gather_at_the_border();
     mind.build();
+    mind.improve();
     mind.recruit();
     mind.orders
 }
@@ -62,22 +65,13 @@ impl<'a> Mind<'a> {
         Self { sight, atlas, skill, world, me: sight.me, mine, idle, orders }
     }
 
-    /// A player that might attack: somebody else without a treaty.
-    fn foe(&self, region: RegionId) -> Option<PlayerId> {
-        let owner = self.world.land(region).owner?;
-        (owner != self.me && !self.world.bound(self.me, owner)).then_some(owner)
-    }
-
-    /// The largest army next door that might come.
-    fn threat(&self, region: RegionId) -> u32 {
-        let around = self.atlas.around(region).iter();
-        let foes = around.filter(|next| self.foe(**next).is_some());
-        foes.map(|next| self.world.land(*next).troops).max().unwrap_or(0)
+    const fn front(&self) -> Front<'_> {
+        Front { world: &self.world, atlas: self.atlas, me: self.me }
     }
 
     /// Soldiers that should stay in a region.
     fn guard(&self, region: RegionId) -> u32 {
-        let threat = self.threat(region);
+        let threat = self.front().threat(region);
         let walls = defence(&self.world, self.atlas, region);
         let wanted = match Temper::of(self.me) {
             Temper::Bold => threat / 3,
@@ -159,33 +153,37 @@ impl<'a> Mind<'a> {
             self.orders.marches.iter().map(|march| (march.from, march.to)).collect();
         for (from, to) in goals {
             let around = self.atlas.around(from).iter();
-            let foes = around.filter(|next| **next != to && self.foe(**next).is_some());
+            let foes = around.filter(|next| **next != to && self.front().foe(**next).is_some());
             let spare = if foes.count() == 0 { self.idle[from.index()] } else { self.free(from) };
             self.send(March { from, to, troops: spare });
         }
     }
 
-    /// Sends soldiers with nothing to do one step towards land that is not theirs.
+    /// Sends soldiers with nothing to do to the border.
     fn gather_at_the_border(&mut self) {
-        let border: Vec<_> = self.mine.iter().copied().filter(|r| self.is_border(*r)).collect();
-        let steps = self.atlas.steps_from(&border);
-        for from in self.mine.clone() {
-            let here = steps[from.index()];
-            if here == 0 || here == u32::MAX {
-                continue;
-            }
-            let closer = |next: &&RegionId| steps[next.index()] < here && self.mine.contains(next);
-            if let Some(to) = self.atlas.around(from).iter().find(closer).copied() {
-                self.send(March { from, to, troops: self.idle[from.index()] });
-            }
-        }
+        let marches = forward(&self.front(), &self.idle, None);
+        marches.into_iter().for_each(|march| self.send(march));
     }
 
-    fn is_border(&self, region: RegionId) -> bool {
-        self.atlas.around(region).iter().any(|next| {
-            let owner = self.world.land(*next).owner;
-            owner.is_none() || self.foe(*next).is_some()
-        })
+    /// Lets people work for the gold that is left once the army eats.
+    fn set_to_work(&mut self) {
+        let lean = fitting_lean(&self.world, self.me, self.world.army(self.me));
+        self.orders.lean = Some(lean).filter(|lean| *lean != self.sight.lean);
+        self.world.set_lean(self.me, lean);
+    }
+
+    /// Improves a safe region once there is gold to spare.
+    fn improve(&mut self) {
+        let gold = self.sight.stores.gold.saturating_sub(self.orders.cost());
+        if self.skill == Skill::Gentle || gold < pace::WORKS {
+            return;
+        }
+        let front = self.front();
+        let place = works_place(&front).filter(|place| front.threat(*place) == 0);
+        if let Some(place) = place {
+            let short = self.world.lean(self.me) > Lean::EVEN;
+            self.orders.works.insert(place, if short { Works::Farm } else { Works::Mine });
+        }
     }
 
     /// Walls the most threatened region once there is gold to spare.
@@ -195,8 +193,8 @@ impl<'a> Mind<'a> {
             return;
         }
         let open = self.mine.iter().filter(|region| !self.world.land(**region).castle);
-        let place = open.max_by_key(|region| (self.threat(**region), Reverse(**region)));
-        if let Some(place) = place.filter(|place| self.threat(**place) >= 4) {
+        let place = open.max_by_key(|region| (self.front().threat(**region), Reverse(**region)));
+        if let Some(place) = place.filter(|place| self.front().threat(**place) >= 4) {
             self.orders.castles.insert(*place);
         }
     }
@@ -205,13 +203,10 @@ impl<'a> Mind<'a> {
     fn recruit(&mut self) {
         let mut gold = self.sight.stores.gold.saturating_sub(self.orders.cost());
         gold = gold * self.skill.thrift() / 10;
-        let food = self.sight.stores.food / 3 + self.world.income(self.me).food;
-        let mut fed = (food * pace::FED_BY_ONE).saturating_sub(self.world.army(self.me));
-        let mut places: Vec<_> = self.mine.iter().copied().filter(|r| self.is_border(*r)).collect();
-        places.sort_by_key(|region| {
-            let castle = self.world.land(*region).castle;
-            (Reverse(self.threat(*region)), Reverse(castle), *region)
-        });
+        let mut fed = most_fed(&self.world, self.me);
+        let front = self.front();
+        let mut places = muster_places(&front, None);
+        places.retain(|region| front.is_border(*region));
         for region in places {
             let troops = self.world.muster(region).min(gold / pace::RECRUIT).min(fed);
             if troops > 0 {

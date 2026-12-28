@@ -60,7 +60,7 @@ fn a_list_shows_the_turn_and_the_choices() {
 
 #[test]
 fn a_newer_format_is_told_apart_from_damage() {
-    let newer = text(&game(World::Few, 0)).replacen("\"format\":1", "\"format\":7", 1);
+    let newer = text(&game(World::Few, 0)).replacen("\"format\":2", "\"format\":7", 1);
     assert_eq!(read(&newer).err(), Some(Unreadable::TooNew(7)));
     assert_eq!(summary(&newer).err(), Some(Unreadable::TooNew(7)));
 }
@@ -80,10 +80,38 @@ fn damaged_games_are_refused_and_never_crash() {
         ("\"owner\":1", "\"owner\":9"),
         ("\"troops\":1", "\"troops\":4000000000"),
         ("\"turn\":7", "\"turn\":0"),
+        ("\"soldiers\":6", "\"soldiers\":16"),
+        ("\"flag\":null", "\"flag\":\"many/iberia\""),
+        ("\"saved\":", "\"saved\":400000000"),
+        ("\"leans\":[", "\"leans\":[0,"),
     ];
     for (from, to) in changes {
         assert!(whole.contains(from), "{from} is not there");
         let changed = whole.replacen(from, to, 1);
         assert!(matches!(read(&changed), Err(Unreadable::Damaged(_))), "{from} to {to}");
     }
+}
+
+#[test]
+fn a_game_of_the_first_version_goes_on() {
+    let new = game(World::Few, 4);
+    let mut old: serde_json::Value = serde_json::from_str(&text(&new)).expect("our own text");
+    old["format"] = 1.into();
+    let drop = |part: &mut serde_json::Value, names: &[&str]| {
+        let part = part.as_object_mut().expect("an object");
+        names.iter().for_each(|name| drop(part.remove(*name).expect("it was there")));
+    };
+    drop(&mut old, &["plan"]);
+    drop(&mut old["game"], &["leans"]);
+    drop(&mut old["draft"], &["works", "lean", "focus", "swap"]);
+    for land in old["game"]["lands"].as_array_mut().expect("a list") {
+        let land = land.as_object_mut().expect("an object");
+        land.remove("works");
+        land.remove("focus");
+    }
+    let mut old = read(&old.to_string()).expect("it can be read");
+    assert_eq!(old.table.plan, bromar_steward::Plan::default());
+    assert_eq!(old.table.game.stores, new.table.game.stores);
+    let draft = old.table.arranged();
+    old.table.end_turn(draft);
 }

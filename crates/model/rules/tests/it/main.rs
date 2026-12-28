@@ -9,6 +9,8 @@
 mod desk;
 mod fights;
 mod fog;
+mod moves;
 mod pacts;
+mod realm;
 mod supplies;
 mod truths;

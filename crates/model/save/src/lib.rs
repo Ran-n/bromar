@@ -13,12 +13,15 @@ mod sound;
 
 use bromar_rivals::{Setup, Table};
 use bromar_rules::{Event, Game, Land, Offer, Orders};
+use bromar_steward::Plan;
 use bromar_world::Atlas;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
 /// The newest format. A change that older versions could not read makes it grow.
-const FORMAT: u32 = 1;
+const FORMAT: u32 = 2;
+/// The oldest format that can be read. What it lacks starts as in a new game.
+const OLDEST: u32 = 1;
 
 /// A game in the middle of a turn.
 #[derive(Clone, Debug)]
@@ -70,6 +73,7 @@ struct Written<'a> {
     format: u32,
     setup: &'a Setup,
     game: &'a Game,
+    plan: &'a Plan,
     offers: &'a [Offer],
     history: &'a [Vec<u8>],
     draft: &'a Orders,
@@ -80,6 +84,8 @@ struct Written<'a> {
 struct Read {
     setup: Setup,
     game: Game,
+    #[serde(default)]
+    plan: Plan,
     offers: Vec<Offer>,
     history: Vec<Vec<u8>>,
     draft: Orders,
@@ -95,6 +101,7 @@ pub fn write(table: &Table, draft: &Orders, news: &[Event]) -> Result<String, Un
         format: FORMAT,
         setup: &table.setup,
         game: &table.game,
+        plan: &table.plan,
         offers: &table.offers,
         history: &table.history,
         draft,
@@ -111,9 +118,9 @@ pub fn read(text: &str) -> Result<Saved, Unreadable> {
     check_format(text)?;
     let read: Read = serde_json::from_str(text)?;
     read.check()?;
-    let Read { setup, game, offers, history, draft, news } = read;
+    let Read { setup, game, plan, offers, history, draft, news } = read;
     let atlas = Atlas::of(game.world);
-    Ok(Saved { table: Table { setup, game, atlas, offers, history }, draft, news })
+    Ok(Saved { table: Table { setup, game, atlas, plan, offers, history }, draft, news })
 }
 
 /// Only what a list of games shows.
@@ -145,7 +152,7 @@ fn check_format(text: &str) -> Result<(), Unreadable> {
         format: u32,
     }
     match serde_json::from_str::<Mark>(text)?.format {
-        FORMAT => Ok(()),
+        OLDEST..=FORMAT => Ok(()),
         0 => Err(Unreadable::Damaged("there is no format 0".to_owned())),
         newer => Err(Unreadable::TooNew(newer)),
     }

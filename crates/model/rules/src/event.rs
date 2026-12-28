@@ -47,6 +47,11 @@ pub enum Event {
         player: PlayerId,
         region: RegionId,
     },
+    /// A farm or a mine was finished.
+    Improved {
+        player: PlayerId,
+        region: RegionId,
+    },
     /// Hungry soldiers went home.
     Deserted {
         player: PlayerId,
@@ -77,7 +82,9 @@ impl Event {
             Self::Held { region, owner, against, .. } => {
                 *owner == Some(player) || against.contains(&player) || sees(region)
             }
-            Self::Built { player: who, region } => *who == player || sees(region),
+            Self::Built { player: who, region } | Self::Improved { player: who, region } => {
+                *who == player || sees(region)
+            }
             Self::Deserted { player: who, .. } => *who == player,
             Self::PactEnded(pact) => pact.binds(player) || !pact.secret,
         }

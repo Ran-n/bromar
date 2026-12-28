@@ -13,9 +13,12 @@ use bevy::prelude::*;
 use bromar_rivals::{Refusal, Setup, Skill, Table};
 use bromar_rules::{Event, Forecast, March, Offer, Orders, PactKind, PlayerId, Sight, pace};
 use bromar_save::Saved;
+use bromar_steward::Plan;
 use bromar_world::{Atlas, RegionId, World};
 use std::time::Duration;
 
+/// Food and gold together that a home picked by chance gives at least.
+const FAIR_HOME: u32 = 6;
 /// How long the armies are seen marching.
 const MARCH: Duration = Duration::from_millis(1700);
 /// The same for those in a hurry.
@@ -51,6 +54,18 @@ impl Default for Choice {
 }
 
 impl Choice {
+    /// Picks another home by chance. The poorest land is left out, for a fair start.
+    pub fn roll(&mut self, luck: u64) {
+        let world = self.0.home.world();
+        let fair = world.regions().filter(|region| {
+            let gives = region.region();
+            gives.food + gives.gold >= FAIR_HOME && *region != self.0.home
+        });
+        let homes: Vec<_> = fair.collect();
+        let place = usize::try_from(luck % homes.len().max(1) as u64).unwrap_or(0);
+        self.0.home = homes.get(place).copied().unwrap_or(self.0.home);
+    }
+
     /// Divides the world in another way, with a home of the same name if there is one.
     pub fn divide(&mut self, world: World) {
         let same = world.find(self.0.home.region().key);
@@ -85,8 +100,8 @@ pub struct Desk {
     /// Whether the next treaty is proposed in secret.
     pub secret: bool,
     pub reply: Option<Reply>,
-    /// The orders before each change, for taking changes back.
-    past: Vec<Orders>,
+    /// The orders and the plan before each change, for taking changes back.
+    past: Vec<(Orders, Plan)>,
 }
 
 /// How far the armies on screen have come, from 0 to 1.
@@ -136,9 +151,11 @@ fn march_on(
 impl Desk {
     /// Begins a game.
     #[must_use]
-    pub fn new(atlas: Atlas, setup: Setup) -> Self {
-        let table = Table::new(atlas, setup);
-        Self::lay_out(Saved { table, draft: Orders::default(), news: Vec::new() })
+    pub fn new(atlas: Atlas, setup: Setup, plan: Plan) -> Self {
+        let mut table = Table::new(atlas, setup);
+        table.plan = plan;
+        let draft = table.arranged();
+        Self::lay_out(Saved { table, draft, news: Vec::new() })
     }
 
     /// Goes on with a game.
@@ -178,7 +195,7 @@ impl Desk {
     /// Gold that is not spent yet.
     #[must_use]
     pub fn purse(&self) -> u32 {
-        self.sight.stores.gold.saturating_sub(self.draft.cost())
+        self.draft.left(self.sight.stores).gold
     }
 
     /// The march being prepared.
@@ -224,6 +241,7 @@ impl Desk {
     pub fn send(&mut self, troops: u32) {
         let (Some(from), Some(to)) = (self.chosen, self.aim) else { return };
         let before = self.draft.clone();
+        self.note();
         let marches = &mut self.draft.marches;
         marches.retain(|march| (march.from, march.to) != (from, to));
         let troops = troops.min(self.idle(from));
@@ -232,8 +250,8 @@ impl Desk {
         } else {
             self.aim = None;
         }
-        if self.draft != before {
-            self.past.push(before);
+        if self.draft == before {
+            self.past.pop();
         }
     }
 
@@ -252,7 +270,7 @@ impl Desk {
         if wanted == now {
             return;
         }
-        self.past.push(self.draft.clone());
+        self.note();
         if wanted == 0 {
             self.draft.recruits.remove(&region);
         } else {
@@ -266,10 +284,15 @@ impl Desk {
         if !ordered && self.purse() < pace::CASTLE {
             return;
         }
-        self.past.push(self.draft.clone());
+        self.note();
         if !self.draft.castles.remove(&region) {
             self.draft.castles.insert(region);
         }
+    }
+
+    /// Remembers how things are, before a change.
+    pub(crate) fn note(&mut self) {
+        self.past.push((self.draft.clone(), self.table.plan));
     }
 
     /// Whether there is a change to take back.
@@ -281,7 +304,7 @@ impl Desk {
     /// Takes back the last change of the orders.
     pub fn undo(&mut self) {
         if let Some(before) = self.past.pop() {
-            self.draft = before;
+            (self.draft, self.table.plan) = before;
             self.aim = None;
             self.moving = false;
         }
@@ -344,6 +367,7 @@ impl Desk {
         self.news = report.events;
         self.before = report.before;
         self.look_again();
+        self.draft = self.table.arranged();
         self.past.clear();
         self.aim = None;
         self.moving = false;

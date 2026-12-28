@@ -6,12 +6,13 @@
 
 //! What a player wants to happen this turn.
 
-use crate::game::{Game, PlayerId};
+use crate::game::{Game, PlayerId, Stores};
 use crate::pace;
 use crate::pact::PactKind;
+use crate::realm::{Lean, Swap, Works};
 use bromar_world::{Atlas, RegionId};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// Soldiers on their way.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -27,6 +28,18 @@ pub struct Orders {
     pub marches: Vec<March>,
     pub recruits: BTreeMap<RegionId, u32>,
     pub castles: BTreeSet<RegionId>,
+    /// Farms and mines to build.
+    #[serde(default)]
+    pub works: BTreeMap<RegionId, Works>,
+    /// What people work at from now on, in the whole realm.
+    #[serde(default)]
+    pub lean: Option<Lean>,
+    /// Regions that work at something else from now on, or again at what the realm does.
+    #[serde(default)]
+    pub focus: BTreeMap<RegionId, Option<Lean>>,
+    /// The visit to the market, before anything is paid.
+    #[serde(default)]
+    pub swap: Option<Swap>,
 }
 
 impl Orders {
@@ -39,44 +52,83 @@ impl Orders {
     /// Gold that all of it costs.
     #[must_use]
     pub fn cost(&self) -> u32 {
-        let castles = u32::try_from(self.castles.len()).unwrap_or(u32::MAX);
-        self.recruits.values().sum::<u32>() * pace::RECRUIT + castles * pace::CASTLE
+        let count = |many: usize| u32::try_from(many).unwrap_or(u32::MAX);
+        self.recruits.values().sum::<u32>() * pace::RECRUIT
+            + count(self.castles.len()) * pace::CASTLE
+            + count(self.works.len()) * pace::WORKS
+    }
+
+    /// The stores after the market.
+    #[must_use]
+    pub fn market(&self, stores: Stores) -> Stores {
+        self.swap.map_or(stores, |swap| swap.applied(stores))
+    }
+
+    /// What the orders leave of the stores.
+    #[must_use]
+    pub fn left(&self, stores: Stores) -> Stores {
+        let after = self.market(stores);
+        Stores { gold: after.gold.saturating_sub(self.cost()), ..after }
     }
 
     /// The part of the orders that the rules allow, with marches along the same way joined.
     #[must_use]
     pub fn allowed(&self, game: &Game, atlas: &Atlas, player: PlayerId) -> Self {
         let mine = |region: RegionId| game.land(region).owner == Some(player);
-        let mut allowed = Self::default();
+        let stores = game.stores[player.index()];
+        let focus = self.focus.iter().filter(|(region, _)| mine(**region));
+        let mut allowed = Self {
+            marches: self.allowed_marches(game, atlas, player),
+            lean: self.lean,
+            focus: focus.map(|(region, lean)| (*region, *lean)).collect(),
+            swap: self.swap.map(|swap| swap.within(stores)).filter(|swap| swap.amount > 0),
+            ..Self::default()
+        };
+        let mut gold = allowed.market(stores).gold;
+        let mut pay = |price: u32| {
+            let paid = gold >= price;
+            gold -= if paid { price } else { 0 };
+            paid
+        };
+        for region in self.castles.iter().copied().filter(|region| mine(*region)) {
+            if !game.land(region).castle && pay(pace::CASTLE) {
+                allowed.castles.insert(region);
+            }
+        }
+        for (region, works) in self.works.iter().filter(|(region, _)| mine(**region)) {
+            if game.land(*region).works.is_none() && pay(pace::WORKS) {
+                allowed.works.insert(*region, *works);
+            }
+        }
+        for (region, wanted) in self.recruits.iter().filter(|(region, _)| mine(**region)) {
+            let most = (*wanted).min(game.muster(*region));
+            let troops = (0..most).take_while(|_| pay(pace::RECRUIT)).count();
+            if troops > 0 {
+                allowed.recruits.insert(*region, u32::try_from(troops).unwrap_or(most));
+            }
+        }
+        allowed
+    }
+
+    fn allowed_marches(&self, game: &Game, atlas: &Atlas, player: PlayerId) -> Vec<March> {
         let mut ways: BTreeMap<(RegionId, RegionId), u32> = BTreeMap::new();
+        let mine = |region: RegionId| game.land(region).owner == Some(player);
         for march in self.marches.iter().filter(|march| mine(march.from)) {
             if game.reach(atlas, player, march.from).contains(&march.to) {
-                *ways.entry((march.from, march.to)).or_default() += march.troops;
+                let troops = ways.entry((march.from, march.to)).or_default();
+                *troops = troops.saturating_add(march.troops);
             }
         }
         let mut home: Vec<u32> = game.lands.iter().map(|land| land.troops).collect();
+        let mut marches = Vec::new();
         for ((from, to), wanted) in ways {
             let troops = wanted.min(home[from.index()]);
             home[from.index()] -= troops;
             if troops > 0 {
-                allowed.marches.push(March { from, to, troops });
+                marches.push(March { from, to, troops });
             }
         }
-        let mut gold = game.stores[player.index()].gold;
-        for region in self.castles.iter().copied().filter(|region| mine(*region)) {
-            if !game.land(region).castle && gold >= pace::CASTLE {
-                gold -= pace::CASTLE;
-                allowed.castles.insert(region);
-            }
-        }
-        for (region, wanted) in self.recruits.iter().filter(|(region, _)| mine(**region)) {
-            let troops = (*wanted).min(game.muster(*region)).min(gold / pace::RECRUIT);
-            gold -= troops * pace::RECRUIT;
-            if troops > 0 {
-                allowed.recruits.insert(*region, troops);
-            }
-        }
-        allowed
+        marches
     }
 }
 
@@ -87,22 +139,71 @@ impl Game {
         pace::MUSTER[usize::from(self.land(region).castle)]
     }
 
-    /// Where a player's soldiers can march from a region: next door, or across one region of a
-    /// player that lets them through.
+    /// Where a player's soldiers can go from a region in one turn: anywhere in the connected land
+    /// of the player, next door, or across one region of a player that lets them through.
     #[must_use]
     pub fn reach(&self, atlas: &Atlas, player: PlayerId, from: RegionId) -> Vec<RegionId> {
         let mut reach = atlas.around(from).to_vec();
-        for next in atlas.around(from) {
-            let open = self
-                .land(*next)
-                .owner
-                .is_some_and(|host| self.have(PactKind::Passage, player, host));
-            if open {
-                reach.extend(atlas.around(*next).iter().filter(|beyond| **beyond != from));
-            }
+        for next in atlas.around(from).iter().filter(|next| self.lets_through(player, **next)) {
+            reach.extend(atlas.around(*next));
         }
+        if self.land(from).owner == Some(player) {
+            reach.extend(self.connected(atlas, from));
+        }
+        reach.retain(|region| *region != from);
         reach.sort_unstable();
         reach.dedup();
         reach
+    }
+
+    fn lets_through(&self, player: PlayerId, region: RegionId) -> bool {
+        self.land(region).owner.is_some_and(|host| self.have(PactKind::Passage, player, host))
+    }
+
+    /// The land around a region that one can walk without leaving its owner's, with the region.
+    #[must_use]
+    pub fn connected(&self, atlas: &Atlas, from: RegionId) -> Vec<RegionId> {
+        let before = self.walk(atlas, from);
+        self.world.regions().filter(|region| before[region.index()].is_some()).collect()
+    }
+
+    /// From where one comes to every region on the shortest walk within the land of one owner.
+    fn walk(&self, atlas: &Atlas, from: RegionId) -> Vec<Option<RegionId>> {
+        let owner = self.land(from).owner;
+        let mut before = vec![None; self.lands.len()];
+        before[from.index()] = Some(from);
+        let mut line = VecDeque::from([from]);
+        while let Some(here) = line.pop_front() {
+            for next in atlas.around(here) {
+                if before[next.index()].is_none() && self.land(*next).owner == owner {
+                    before[next.index()] = Some(here);
+                    line.push_back(*next);
+                }
+            }
+        }
+        before
+    }
+
+    /// The regions that a march goes through, with both ends.
+    #[must_use]
+    pub fn route(&self, atlas: &Atlas, (player, march): (PlayerId, &March)) -> Vec<RegionId> {
+        let March { from, to, .. } = *march;
+        if atlas.touch(from, to) {
+            return vec![from, to];
+        }
+        let before = self.walk(atlas, from);
+        let mut route = vec![to];
+        while let Some(back) = before[route[route.len() - 1].index()].filter(|_| route.len() < 255)
+        {
+            if back == route[route.len() - 1] {
+                route.reverse();
+                return route;
+            }
+            route.push(back);
+        }
+        let host = atlas.around(from).iter().copied();
+        let mut host =
+            host.filter(|next| self.lets_through(player, *next) && atlas.touch(*next, to));
+        host.next().map_or_else(|| vec![from, to], |host| vec![from, host, to])
     }
 }

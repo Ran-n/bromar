@@ -36,12 +36,13 @@ impl Desk {
     }
 
     pub fn put(mut self, player: PlayerId, key: &str, troops: u32) -> Self {
-        self.game.lands[place(key).index()] = Land { owner: Some(player), troops, castle: false };
+        self.game.lands[place(key).index()] =
+            Land { owner: Some(player), troops, ..Land::default() };
         self
     }
 
     pub fn free(mut self, key: &str, troops: u32) -> Self {
-        self.game.lands[place(key).index()] = Land { owner: None, troops, castle: false };
+        self.game.lands[place(key).index()] = Land { troops, ..Land::default() };
         self
     }
 

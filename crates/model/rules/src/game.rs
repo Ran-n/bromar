@@ -8,6 +8,7 @@
 
 use crate::pace;
 use crate::pact::{Pact, PactKind};
+use crate::realm::{Lean, Works};
 use bromar_world::{Atlas, RegionId, Terrain, World};
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
@@ -30,6 +31,11 @@ pub struct Land {
     pub owner: Option<PlayerId>,
     pub troops: u32,
     pub castle: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub works: Option<Works>,
+    /// What its people work at, if not what the whole realm does. Only the owner knows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<Lean>,
 }
 
 /// What a player has put by.
@@ -48,6 +54,9 @@ pub struct Game {
     pub lands: Vec<Land>,
     /// One for each player.
     pub stores: Vec<Stores>,
+    /// What the people of each player work at.
+    #[serde(default)]
+    pub leans: Vec<Lean>,
     pub pacts: Vec<Pact>,
     /// How many treaties each player has broken.
     pub betrayals: Vec<u32>,
@@ -68,12 +77,13 @@ impl Game {
             .map(|region| {
                 let rough = u32::from(region.terrain != Terrain::Open);
                 let troops = 1 + (region.food + region.gold) / 3 - rough + pace::wary(atlas.world);
-                Land { owner: None, troops, castle: false }
+                Land { troops, ..Land::default() }
             })
             .collect();
         for (player, home) in (0_u8..).zip(&homes) {
             let owner = Some(PlayerId(player));
-            lands[home.index()] = Land { owner, troops: pace::FIRST_TROOPS, castle: true };
+            lands[home.index()] =
+                Land { owner, troops: pace::FIRST_TROOPS, castle: true, ..Land::default() };
         }
         let (food, gold) = pace::FIRST_STORES;
         Self {
@@ -81,6 +91,7 @@ impl Game {
             turn: 1,
             lands,
             stores: vec![Stores { food, gold }; homes.len()],
+            leans: vec![Lean::EVEN; homes.len()],
             pacts: Vec::new(),
             betrayals: vec![0; homes.len()],
             winners: Vec::new(),
@@ -120,11 +131,11 @@ impl Game {
     pub fn income(&self, player: PlayerId) -> Stores {
         let mut income = Stores::default();
         for region in self.held_by(player) {
-            income.food += region.region().food;
-            income.gold += region.region().gold;
+            let harvest = self.harvest(region);
+            income.food += harvest.food;
+            income.gold += harvest.gold;
         }
-        let trades = self.pacts.iter().filter(|p| p.kind == PactKind::Trade && p.binds(player));
-        let trades = u32::try_from(trades.count()).unwrap_or(0) * pace::TRADE;
+        let trades = self.trade(player);
         Stores { food: income.food + trades, gold: income.gold + trades }
     }
 

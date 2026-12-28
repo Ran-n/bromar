@@ -44,6 +44,7 @@ bromar-rivals = { path = "crates/model/rivals" }
 bromar-rules = { path = "crates/model/rules" }
 bromar-save = { path = "crates/model/save" }
 bromar-sound = { path = "crates/model/sound" }
+bromar-steward = { path = "crates/model/steward" }
 bromar-storage = { path = "crates/platform/storage" }
 bromar-ui-board = { path = "crates/ui/board" }
 bromar-ui-sound = { path = "crates/ui/sound" }

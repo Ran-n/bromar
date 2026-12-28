@@ -19,6 +19,7 @@ workspace = true
 
 [dependencies]
 bromar-rules = { workspace = true }
+bromar-steward = { workspace = true }
 bromar-world = { workspace = true }
 serde = { workspace = true }
 

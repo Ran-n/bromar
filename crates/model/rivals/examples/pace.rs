@@ -5,7 +5,8 @@
 */
 
 //! Plays many games between rivals and prints how long they last and who wins them:
-//! `cargo run --release -p bromar-rivals --example pace`.
+//! `cargo run --release -p bromar-rivals --example pace`. With `steward` after `--`, the first player
+//! marches like the others and leaves the rest to the plan that every new game starts with.
 
 use bromar_rivals::{Setup, Skill, Table, plan};
 use bromar_rules::Orders;
@@ -14,7 +15,18 @@ use bromar_world::{Atlas, World};
 const GAMES: u64 = 30;
 const LONGEST: u32 = 300;
 
+/// The orders of the first player.
+fn first(table: &Table, steward: bool) -> Orders {
+    let like_a_rival = plan(&table.sight(), &table.atlas, Skill::Fair);
+    if steward {
+        Orders { marches: like_a_rival.marches, ..table.arranged() }
+    } else {
+        like_a_rival
+    }
+}
+
 fn main() {
+    let steward = std::env::args().any(|word| word == "steward");
     for (world, rivals) in World::ALL.into_iter().flat_map(|world| [2, 4, 5].map(|r| (world, r))) {
         let atlas = Atlas::of(world);
         let mut turns = Vec::new();
@@ -25,7 +37,7 @@ fn main() {
             let setup = Setup { home, rivals, skill: Skill::Fair, clock: None, seed };
             let mut table = Table::new(atlas.clone(), setup);
             while table.game.winners.is_empty() && table.game.turn < LONGEST {
-                let orders: Orders = plan(&table.sight(), &table.atlas, Skill::Fair);
+                let orders = first(&table, steward);
                 table.end_turn(orders);
             }
             match table.game.winners[..] {

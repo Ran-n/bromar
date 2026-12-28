@@ -14,6 +14,7 @@ pub mod languages;
 pub mod licence;
 pub mod pages;
 pub mod prefs;
+pub mod realm;
 pub mod shelf;
 pub mod theme;
 pub mod upkeep;

@@ -31,7 +31,13 @@ pub fn play_turn(game: &mut Game, atlas: &Atlas, orders: &[Orders]) -> Vec<Event
         marches.iter().map(|(player, march)| Event::Marched { player: *player, march: *march }),
     );
     let marches = meet(game, marches, &mut events);
-    arrive(game, atlas, &marches, &mut events);
+    // Who comes from far away through the own land arrives after the fights.
+    let far = |(player, march): &(PlayerId, March)| {
+        game.land(march.to).owner == Some(*player) && !atlas.touch(march.from, march.to)
+    };
+    let (far, near): (Vec<_>, Vec<_>) = marches.into_iter().partition(far);
+    arrive(game, atlas, &near, &mut events);
+    join(game, &far);
     build(game, &orders, &mut events);
     settle(game, &mut events);
     finish(game, &mut events);
@@ -60,8 +66,14 @@ fn betray(game: &mut Game, orders: &[(PlayerId, Orders)], events: &mut Vec<Event
 fn depart(game: &mut Game, orders: &[(PlayerId, Orders)]) -> Vec<(PlayerId, March)> {
     let mut marches = Vec::new();
     for (player, orders) in orders {
-        let gold = &mut game.stores[player.index()].gold;
-        *gold = gold.saturating_sub(orders.cost());
+        let stores = &mut game.stores[player.index()];
+        *stores = orders.left(*stores);
+        if let Some(lean) = orders.lean {
+            game.set_lean(*player, lean);
+        }
+        for (region, focus) in &orders.focus {
+            game.lands[region.index()].focus = *focus;
+        }
         for march in &orders.marches {
             game.lands[march.from.index()].troops -= march.troops;
             marches.push((*player, *march));
@@ -116,8 +128,10 @@ fn arrive(game: &mut Game, atlas: &Atlas, marches: &[(PlayerId, March)], events:
             .map(|(player, march)| Band { player: *player, from: march.from, troops: march.troops })
             .collect();
         let outcome = fight(game, region, &bands, defence(game, atlas, region));
-        let castle = game.land(region).castle;
-        lands[region.index()] = Land { owner: outcome.owner, troops: outcome.troops, castle };
+        let land = *game.land(region);
+        let focus = land.focus.filter(|_| land.owner == outcome.owner);
+        lands[region.index()] =
+            Land { owner: outcome.owner, troops: outcome.troops, focus, ..land };
         events.extend(outcome.event);
         back.extend(outcome.back);
     }
@@ -130,7 +144,19 @@ fn arrive(game: &mut Game, atlas: &Atlas, marches: &[(PlayerId, March)], events:
     game.lands = lands;
 }
 
-/// Finishes castles where the builder still holds the land.
+/// Adds the soldiers that come from far away. Those that find the place lost go back, and are lost
+/// themselves if there is no place to go back to.
+fn join(game: &mut Game, far: &[(PlayerId, March)]) {
+    for (player, march) in far {
+        let ends = [march.to, march.from];
+        let open = ends.into_iter().find(|region| game.land(*region).owner == Some(*player));
+        if let Some(region) = open {
+            game.lands[region.index()].troops += march.troops;
+        }
+    }
+}
+
+/// Finishes what is built where the builder still holds the land.
 fn build(game: &mut Game, orders: &[(PlayerId, Orders)], events: &mut Vec<Event>) {
     for (player, orders) in orders {
         for region in &orders.castles {
@@ -138,6 +164,13 @@ fn build(game: &mut Game, orders: &[(PlayerId, Orders)], events: &mut Vec<Event>
             if land.owner == Some(*player) {
                 land.castle = true;
                 events.push(Event::Built { player: *player, region: *region });
+            }
+        }
+        for (region, works) in &orders.works {
+            let land = &mut game.lands[region.index()];
+            if land.owner == Some(*player) {
+                land.works = Some(*works);
+                events.push(Event::Improved { player: *player, region: *region });
             }
         }
     }

@@ -1,0 +1,28 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/28 12:33:01.795446
+#+ Revised: 	2026/12/28 12:33:01.795446
+# ------------------------------------------------------------------------------
+
+[package]
+name = "bromar-steward"
+description = "Fills in the orders that follow from a plan set once"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+autotests = false
+
+[lints]
+workspace = true
+
+[dependencies]
+bromar-rules = { workspace = true }
+bromar-world = { workspace = true }
+serde = { workspace = true }
+
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"

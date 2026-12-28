@@ -10,6 +10,7 @@ use crate::diplomacy::{Refusal, answer, propose};
 use crate::plan::plan;
 use crate::skill::Skill;
 use bromar_rules::{Event, Game, Offer, Orders, PlayerId, Sight, play_turn};
+use bromar_steward::{Plan, arrange, close};
 use bromar_world::{Atlas, RegionId};
 use serde::{Deserialize, Serialize};
 
@@ -32,6 +33,8 @@ pub struct Table {
     pub setup: Setup,
     pub game: Game,
     pub atlas: Atlas,
+    /// What the person wants to happen every turn.
+    pub plan: Plan,
     /// What rivals propose to the person this turn.
     pub offers: Vec<Offer>,
     /// How many regions each player held at the start of every turn.
@@ -55,7 +58,7 @@ impl Table {
     pub fn new(atlas: Atlas, setup: Setup) -> Self {
         let game = Game::new(&atlas, setup.home, (setup.rivals, setup.seed));
         let history = vec![sizes(&game)];
-        Self { setup, game, atlas, offers: Vec::new(), history }
+        Self { setup, game, atlas, plan: Plan::default(), offers: Vec::new(), history }
     }
 
     /// What the person sees now.
@@ -64,9 +67,16 @@ impl Table {
         self.game.sight(&self.atlas, Self::ME)
     }
 
+    /// The orders that follow from the person's plan, before any is given by hand.
+    #[must_use]
+    pub fn arranged(&self) -> Orders {
+        arrange(&self.plan, &self.sight(), &self.atlas)
+    }
+
     /// Plays a turn with the person's orders and those of the rivals, who do not know them.
     pub fn end_turn(&mut self, mine: Orders) -> Report {
         let before = self.sight();
+        close(&mut self.plan, &before, &mine.allowed(&self.game, &self.atlas, Self::ME));
         let mut seen = self.game.seen_by(&self.atlas, Self::ME);
         let rivals = self.game.players().skip(1);
         let mut orders = vec![mine];

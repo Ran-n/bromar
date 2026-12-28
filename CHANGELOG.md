@@ -17,10 +17,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The settings scroll when they do not fit on the screen.
 - The privacy part of the README lists everything that is sent for the trial, the licence and updates, and to whom.
 - The build takes Clavren's client 0.9.0 from the commit that its tag names since 2026-12-29, so that it can be fetched on any computer.
+- Soldiers now cross any distance within connected land of their own in one turn. Those that come from farther than next door arrive after the fights. Attacks still go next door.
+- The rivals use farms, mines and the work of their people too.
 
 ### Fixed
 
 - Fixed clicks that were lost in the moment after something changed on the screen, because the panels were laid out again several times.
+- Added a plan for the realm, set once: it shares the gold between soldiers, castles, farms and mines, and savings, and fills in the orders of every turn, which can still be changed by hand.
+- Added a flag where new soldiers gather. Without one they appear where the border is most in danger.
+- Added soldiers that leave the inner land for the border by themselves, if the plan says so.
+- Added control over food and gold: what people work at in the whole realm or in one region, farms and mines, and a market that gives one for two.
 
 ## [0.1.0] - 2026-12-28
 

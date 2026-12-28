@@ -24,6 +24,7 @@ bromar-licence = { workspace = true }
 bromar-rivals = { workspace = true }
 bromar-rules = { workspace = true }
 bromar-save = { workspace = true }
+bromar-steward = { workspace = true }
 bromar-storage = { workspace = true }
 bromar-updater = { workspace = true }
 bromar-world = { workspace = true }

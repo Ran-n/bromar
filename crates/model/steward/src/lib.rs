@@ -1,0 +1,21 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/28 12:33:01.889658
++ Revised: 	2026/12/28 12:33:01.889658
+*/
+
+//! The steward: fills in the orders that follow from a plan, so that nobody has to go from region
+//! to region every turn.
+//!
+//! It works from what the player sees and uses nothing but the orders that anybody can give. Who
+//! has no plan is served too: the rivals use its parts from `bromar-rivals`.
+
+mod front;
+mod places;
+mod plan;
+mod purse;
+
+pub use front::Front;
+pub use places::{forward, muster_places, works_place};
+pub use plan::{Plan, Shares, Work, arrange, close, fitting_lean, most_fed};
+pub use purse::Purse;

@@ -12,16 +12,20 @@
 mod event;
 mod fight;
 mod game;
+mod ledger;
 mod orders;
 mod pact;
+mod realm;
 mod sight;
 mod turn;
 
 pub use event::Event;
 pub use fight::defence;
 pub use game::{Game, Land, PlayerId, Stores, land_to_win};
+pub use ledger::Ledger;
 pub use orders::{March, Orders};
 pub use pact::{Offer, Pact, PactKind};
+pub use realm::{Goods, Lean, Swap, Works};
 pub use sight::{Forecast, Sight};
 pub use turn::play_turn;
 
@@ -31,6 +35,12 @@ pub mod pace {
     pub const RECRUIT: u32 = 2;
     /// Gold for a castle.
     pub const CASTLE: u32 = 15;
+    /// Gold for a farm or a mine.
+    pub const WORKS: u32 = 12;
+    /// Food or gold that a farm or a mine adds every turn.
+    pub const WORKS_GIVE: u32 = 2;
+    /// Goods that the market takes for one of the other.
+    pub const MARKET: u32 = 2;
     /// Most recruits a region raises in one turn, without and with a castle.
     pub const MUSTER: [u32; 2] = [4, 8];
     /// Defenders that a castle counts for.

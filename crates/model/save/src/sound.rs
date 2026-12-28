@@ -38,6 +38,7 @@ impl Read {
             && self.game.lands.len() == self.game.world.list().len()
             && self.game.stores.len() == players
             && self.game.betrayals.len() == players
+            && [0, players].contains(&self.game.leans.len())
             && !self.history.is_empty()
             && self.history.iter().all(|sizes| sizes.len() == players)
     }
@@ -48,16 +49,21 @@ impl Read {
         let marches = self.draft.marches.iter().map(|march| march.troops);
         let recruits = self.draft.recruits.values().copied();
         let counts = self.game.betrayals.iter().copied().chain([self.game.turn]);
-        let mut all = stores.chain(troops).chain(marches).chain(recruits).chain(counts);
+        let sold = self.draft.swap.iter().map(|swap| swap.amount);
+        let mut all = stores.chain(sold).chain(troops).chain(marches).chain(recruits).chain(counts);
         all.all(|number| number <= MOST_GOODS)
             && self.game.turn > 0
+            && self.plan.shares.fit()
+            && self.plan.purse.is_sane(MOST_GOODS)
             && self.game.pacts.iter().all(|pact| pact.turns_left > 0)
     }
 
     fn regions(&self) -> impl Iterator<Item = RegionId> {
         let ends = |march: &March| [march.from, march.to];
         let draft = self.draft.marches.iter().flat_map(ends);
-        let raised = self.draft.recruits.keys().chain(&self.draft.castles).copied();
+        let raised = self.draft.recruits.keys().chain(&self.draft.castles);
+        let run = self.draft.works.keys().chain(self.draft.focus.keys());
+        let raised = raised.chain(run).chain(&self.plan.flag).copied();
         let news = self.news.iter().flat_map(places);
         draft.chain(raised).chain(news).chain([self.setup.home])
     }
@@ -79,7 +85,10 @@ fn places(event: &Event) -> Vec<RegionId> {
     match event {
         Event::Marched { march, .. } => vec![march.from, march.to],
         Event::Met { one, other } => vec![one.1.from, one.1.to, other.1.from, other.1.to],
-        Event::Taken { region, .. } | Event::Held { region, .. } | Event::Built { region, .. } => {
+        Event::Taken { region, .. }
+        | Event::Held { region, .. }
+        | Event::Built { region, .. }
+        | Event::Improved { region, .. } => {
             vec![*region]
         }
         _ => Vec::new(),
@@ -96,6 +105,7 @@ fn who(event: &Event) -> Vec<PlayerId> {
         Event::Won(winners) => winners.clone(),
         Event::Marched { player, .. }
         | Event::Built { player, .. }
+        | Event::Improved { player, .. }
         | Event::Deserted { player, .. }
         | Event::Fallen(player) => vec![*player],
     }

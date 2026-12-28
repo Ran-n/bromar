@@ -10,6 +10,7 @@ use crate::event::Event;
 use crate::game::{Game, Land, PlayerId, Stores};
 use crate::orders::Orders;
 use crate::pact::{Pact, PactKind};
+use crate::realm::Lean;
 use crate::turn::play_turn;
 use bromar_world::{Atlas, RegionId, World};
 
@@ -22,6 +23,8 @@ pub struct Sight {
     /// One for each region; nothing where it is dark.
     pub lands: Vec<Option<Land>>,
     pub stores: Stores,
+    /// What the player's people work at.
+    pub lean: Lean,
     /// Public treaties, and the player's own.
     pub pacts: Vec<Pact>,
     /// How many treaties each player has broken.
@@ -58,12 +61,22 @@ impl Game {
     #[must_use]
     pub fn sight(&self, atlas: &Atlas, player: PlayerId) -> Sight {
         let seen = self.seen_by(atlas, player);
+        let look = |land: &Land| Land {
+            focus: land.focus.filter(|_| land.owner == Some(player)),
+            ..*land
+        };
         Sight {
             world: self.world,
             me: player,
             turn: self.turn,
-            lands: self.lands.iter().zip(seen).map(|(land, seen)| seen.then_some(*land)).collect(),
+            lands: self
+                .lands
+                .iter()
+                .zip(seen)
+                .map(|(land, seen)| seen.then(|| look(land)))
+                .collect(),
             stores: self.stores[player.index()],
+            lean: self.lean(player),
             pacts: self.pacts.iter().filter(|p| !p.secret || p.binds(player)).copied().collect(),
             betrayals: self.betrayals.clone(),
             sizes: self.players().map(|player| self.held_by(player).count()).collect(),
@@ -82,11 +95,14 @@ impl Sight {
     pub fn known_world(&self) -> Game {
         let mut stores = vec![Stores::default(); self.sizes.len()];
         stores[self.me.index()] = self.stores;
+        let mut leans = vec![Lean::EVEN; self.sizes.len()];
+        leans[self.me.index()] = self.lean;
         Game {
             world: self.world,
             turn: self.turn,
             lands: self.lands.iter().map(|land| land.unwrap_or_default()).collect(),
             stores,
+            leans,
             pacts: self.pacts.clone(),
             betrayals: self.betrayals.clone(),
             winners: Vec::new(),
