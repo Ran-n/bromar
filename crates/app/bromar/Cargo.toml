@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 21:30:47.277972
-#+ Revised: 	2026/12/28 02:02:24.552678
+#+ Revised: 	2026/12/28 12:11:17.646795
 # ------------------------------------------------------------------------------
 
 [package]
@@ -20,6 +20,7 @@ workspace = true
 [dependencies]
 bevy = { workspace = true }
 bromar-language = { workspace = true }
+bromar-licence = { workspace = true }
 bromar-save = { workspace = true }
 bromar-storage = { workspace = true }
 bromar-ui-board = { workspace = true }
@@ -37,6 +38,7 @@ path = "tests/it/main.rs"
 winresource = "0.1"
 
 [dev-dependencies]
+bromar-licence = { workspace = true, features = ["test-support"] }
 bromar-sound = { workspace = true }
 bromar-rules = { workspace = true }
 bromar-world = { workspace = true }

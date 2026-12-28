@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:04.618440
-+ Revised: 	2026/12/28 00:59:04.618440
++ Revised: 	2026/12/28 12:11:17.889889
 */
 
 //! What the screen says about newer versions. This program was built from source, so nothing here
@@ -64,7 +64,7 @@ fn a_copy_built_from_source_says_so_and_offers_nothing() {
     app.update();
     let told = texts(&mut app);
     assert!(told.iter().any(|text| text.contains("built from source")));
-    assert!(!told.iter().any(|text| text == "Check now"));
+    assert!(!told.iter().any(|text| text == "Only when I ask"));
 }
 
 #[test]

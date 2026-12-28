@@ -1,16 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.603679
-+ Revised: 	2026/12/27 21:30:47.603679
++ Revised: 	2026/12/28 12:11:17.952277
 */
 
 //! Every text of the game, in every language.
 //!
 //! Each [`Text`] is written once, with all its translations beside it, so none can be missing.
 
+mod dates;
 mod names;
 mod texts;
 
+pub use dates::date;
 pub use names::{player, region};
 pub use texts::Text;
 

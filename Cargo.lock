@@ -2121,6 +2121,7 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "bromar-language",
+ "bromar-licence",
  "bromar-rules",
  "bromar-save",
  "bromar-sound",
@@ -2152,12 +2153,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "bromar-licence"
+version = "0.1.0"
+dependencies = [
+ "bromar-licence",
+ "clavren-client",
+ "clavren-protocol",
+ "ed25519-dalek",
+ "jiff",
+ "serde_json",
+ "tempfile",
+ "uuid",
+]
+
+[[package]]
 name = "bromar-look"
 version = "0.1.0"
 dependencies = [
  "bevy",
  "bromar",
  "bromar-language",
+ "bromar-licence",
  "bromar-rivals",
  "bromar-rules",
  "bromar-save",
@@ -2244,6 +2260,7 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "bromar-language",
+ "bromar-licence",
  "bromar-rivals",
  "bromar-rules",
  "bromar-save",
@@ -2260,6 +2277,7 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "bromar-language",
+ "bromar-licence",
  "bromar-rivals",
  "bromar-rules",
  "bromar-save",
@@ -2421,6 +2439,40 @@ dependencies = [
  "cfg-if",
  "cpufeatures",
  "rand_core",
+]
+
+[[package]]
+name = "clavren-client"
+version = "0.8.0"
+source = "git+https://github.com/Ran-n/clavren?tag=v0.8.0#9cb02656e07620b63c56fa8cacb7828496f60e1a"
+dependencies = [
+ "clavren-protocol",
+ "ed25519-dalek",
+ "getrandom 0.4.4",
+ "jiff",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tracing",
+ "ureq",
+ "uuid",
+ "windows-sys 0.61.2",
+ "zeroize",
+]
+
+[[package]]
+name = "clavren-protocol"
+version = "0.8.0"
+source = "git+https://github.com/Ran-n/clavren?tag=v0.8.0#9cb02656e07620b63c56fa8cacb7828496f60e1a"
+dependencies = [
+ "base64 0.23.1",
+ "blake3",
+ "ed25519-dalek",
+ "jiff",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "uuid",
 ]
 
 [[package]]
@@ -3701,6 +3753,58 @@ name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+
+[[package]]
+name = "jiff"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d5393684dfd5427b4d4082e58d89fcbf1d7ed781ccb099fa4abd2274a77c2ec"
+dependencies = [
+ "jiff-core",
+ "jiff-static",
+ "jiff-tzdb-platform",
+ "log",
+ "portable-atomic",
+ "portable-atomic-util",
+ "serde_core",
+ "windows-link 0.2.1",
+]
+
+[[package]]
+name = "jiff-core"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b1f918f02a7e79250969f68b51dd20caaf737427f9d48d66067690338cbce62c"
+dependencies = [
+ "log",
+]
+
+[[package]]
+name = "jiff-static"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b59343d353d716f83000dd6cb7aad197cdb44001e4ada78d71f93d4e57bb851b"
+dependencies = [
+ "jiff-core",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.11",
+]
+
+[[package]]
+name = "jiff-tzdb"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
+dependencies = [
+ "jiff-tzdb",
+]
 
 [[package]]
 name = "jni"
@@ -5865,6 +5969,7 @@ version = "0.1.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77"
 dependencies = [
+ "log",
  "pin-project-lite",
  "tracing-attributes",
  "tracing-core",

@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.512199
-+ Revised: 	2026/12/28 02:02:24.772697
++ Revised: 	2026/12/28 12:11:17.827266
 */
 
 //! Plays the whole game without a window or a graphics card.
 
+mod licence;
 mod mouse;
 mod saving;
 mod sounds;
@@ -20,6 +21,7 @@ use bevy::window::ExitCondition;
 use bevy::winit::WinitPlugin;
 use bromar::{Voice, game};
 use bromar_language::Language;
+use bromar_licence::test_support::Computer;
 use bromar_rules::PactKind;
 use bromar_storage::Storage;
 use bromar_ui_shared::{Choice, Desk, Page, Prefs, Speech, Stage};
@@ -35,7 +37,12 @@ fn unopened() -> Window {
     Window { resolution: (1920, 1080).into(), ..default() }
 }
 
+/// With a licence, as every test that is not about it.
 fn start_with(storage: Storage, window: Option<Window>) -> App {
+    start_on(&Computer::activated(), storage, window)
+}
+
+fn start_on(computer: &Computer, storage: Storage, window: Option<Window>) -> App {
     let unseen = WgpuSettings { backends: None, ..default() };
     let engine = DefaultPlugins
         .set(RenderPlugin { render_creation: unseen.into(), ..default() })
@@ -45,7 +52,7 @@ fn start_with(storage: Storage, window: Option<Window>) -> App {
             ..default()
         })
         .disable::<WinitPlugin>();
-    let mut app = game(engine, Some(storage), Voice::Silent);
+    let mut app = game(engine, Some(storage), Voice::Silent, computer.client());
     app.finish();
     app.cleanup();
     app.update();

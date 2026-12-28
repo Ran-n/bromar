@@ -1,10 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.435225
-+ Revised: 	2026/12/28 02:02:27.075718
++ Revised: 	2026/12/28 12:11:18.260920
 */
 
 //! Sets each scene, lets it settle and takes the picture.
+
+mod licence;
 
 use bevy::app::AppExit;
 use bevy::camera::RenderTarget;
@@ -19,9 +21,10 @@ use bromar_storage::Look::{self, OldAtlas, Painted, WarRoom};
 use bromar_storage::{GameId, Scheme};
 use bromar_ui_shared::shelf::{Kept, Shelf, Trouble};
 use bromar_ui_shared::upkeep::Upkeep;
-use bromar_ui_shared::{Choice, Desk, Page, Prefs, Speech, Stage};
+use bromar_ui_shared::{Choice, Desk, Page, Permit, Prefs, Speech, Stage};
 use bromar_updater::{HttpError, ReleaseError, SourceFailure, State, Version};
 use bromar_world::{Atlas, World};
+use licence::Said::{self, *};
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
@@ -43,10 +46,12 @@ enum Shot {
     Fetching,
     Unreached,
     Over,
+    /// What the licence says.
+    Licence(Said),
 }
 use Shot::{
-    Attack, Broken, Fetching, FirstTurn, Later, Marching, Offered, Open, Over, Start, Treaties,
-    Unreached,
+    Attack, Broken, Fetching, FirstTurn, Later, Licence, Marching, Offered, Open, Over, Start,
+    Treaties, Unreached,
 };
 
 const LIGHT: Scheme = Scheme::Light;
@@ -86,6 +91,33 @@ const SCENES: &[(Shot, Language, Look, Scheme)] = &[
     (Over, English, OldAtlas, LIGHT),
     (Over, Galician, WarRoom, DARK),
     (Over, Galician, Painted, LIGHT),
+    (Licence(NoKey), Galician, Painted, LIGHT),
+    (Licence(NoKey), English, WarRoom, DARK),
+    (Licence(Asking), English, Painted, LIGHT),
+    (Licence(Asking), Galician, Painted, DARK),
+    (Licence(Wrong), English, OldAtlas, LIGHT),
+    (Licence(Wrong), Galician, Painted, DARK),
+    (Licence(Elsewhere), Galician, WarRoom, LIGHT),
+    (Licence(Elsewhere), Galician, OldAtlas, DARK),
+    (Licence(Cancelled), Galician, Painted, LIGHT),
+    (Licence(Cancelled), Galician, WarRoom, DARK),
+    (Licence(Ended), Galician, OldAtlas, LIGHT),
+    (Licence(Ended), English, Painted, DARK),
+    (Licence(Withdrawn), Galician, Painted, LIGHT),
+    (Licence(Withdrawn), Galician, Painted, DARK),
+    (Licence(Offline), Galician, Painted, LIGHT),
+    (Licence(Offline), English, OldAtlas, DARK),
+    (Licence(Hasty), English, Painted, LIGHT),
+    (Licence(Hasty), Galician, Painted, DARK),
+    (Licence(Unreachable), Galician, Painted, LIGHT),
+    (Licence(Unreachable), Galician, WarRoom, DARK),
+    (Licence(Unconfirmed), Galician, OldAtlas, LIGHT),
+    (Licence(Unconfirmed), Galician, Painted, DARK),
+    (Licence(FullDisk), Galician, WarRoom, LIGHT),
+    (Licence(FullDisk), Galician, Painted, DARK),
+    (Licence(Outdated), Galician, Painted, LIGHT),
+    (Licence(Soon), Galician, Painted, LIGHT),
+    (Licence(Soon), English, Painted, DARK),
 ];
 
 #[derive(Resource)]
@@ -105,8 +137,11 @@ pub fn build(app: &mut App, folder: PathBuf, only: &str) {
     let mut scenes: Vec<_> = SCENES.iter().copied().enumerate().filter(wanted).collect();
     scenes.reverse();
     app.insert_resource(Show { folder, scenes, waited: 0, picture });
-    // The updater of this program must not speak over what a scene says of it.
-    let quiet = |mut commands: Commands| commands.remove_resource::<bromar::Renewer>();
+    // The updater and the licence must not speak over what a scene says of them.
+    let quiet = |mut commands: Commands| {
+        commands.remove_resource::<bromar::Renewer>();
+        commands.remove_resource::<bromar::Licensing>();
+    };
     app.add_systems(PostStartup, (aim, quiet));
     app.add_systems(Update, direct);
 }
@@ -146,14 +181,16 @@ fn set(
     In((scene, language, look, scheme)): In<(Shot, Language, Look, Scheme)>,
     (mut speech, mut prefs, mut page): (ResMut<Speech>, ResMut<Prefs>, ResMut<Page>),
     (mut shelf, mut trouble, mut upkeep): (ResMut<Shelf>, ResMut<Trouble>, ResMut<Upkeep>),
-    (mut next, mut commands): (ResMut<NextState<Stage>>, Commands),
+    (mut next, mut permit, mut commands): (ResMut<NextState<Stage>>, ResMut<Permit>, Commands),
 ) {
     speech.0 = language;
     (prefs.0.look, prefs.0.scheme) = (look, scheme);
     *upkeep = renewal(scene);
+    *permit = licence::permit(scene);
     *page = match scene {
         Open(page) => page,
-        Unreached => Page::Settings,
+        Unreached | Licence(Soon) => Page::Settings,
+        Licence(_) => Page::Licence,
         _ => Page::Table,
     };
     *trouble = if scene == Broken { Trouble::NotSaved } else { Trouble::None };
@@ -172,14 +209,16 @@ fn set(
 /// Whether no game is on the table.
 const fn outside(scene: Shot) -> bool {
     use Page::{About, Games, Help, NewGame};
-    matches!(scene, Start | Offered | Unreached | Open(NewGame | Games | Help | About))
+    matches!(scene, Start | Offered | Unreached | Licence(_) | Open(NewGame | Games | Help | About))
 }
 
 /// What the updater would say.
 fn renewal(scene: Shot) -> Upkeep {
     let version = Version::new(0, 2, 0);
     let state = match scene {
-        Offered => State::Available { version, page: String::new(), hidden: false },
+        Offered | Licence(Outdated) => {
+            State::Available { version, page: String::new(), hidden: false }
+        }
         Fetching => {
             State::Downloading { version, progress: None, stage: bromar_updater::Stage::Fetching }
         }

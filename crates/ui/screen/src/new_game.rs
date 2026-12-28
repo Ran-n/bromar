@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:01:53.204284
-+ Revised: 	2026/12/28 01:01:53.204284
++ Revised: 	2026/12/28 12:11:18.693473
 */
 
 //! What is chosen before a game: a home on the map, the world, the rivals and the time.
@@ -13,7 +13,7 @@ use bromar_language::Text as Words;
 use bromar_rivals::Skill;
 use bromar_rules::land_to_win;
 use bromar_ui_shared::theme::{Role, Style};
-use bromar_ui_shared::{Choice, Desk, Page, Stage, WorldMap};
+use bromar_ui_shared::{Choice, Desk, Page, Permit, Stage, WorldMap};
 use bromar_world::{Atlas, World};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -101,13 +101,16 @@ fn pick<T: Copy + PartialEq + Send + Sync + 'static>(
     }
 }
 
-/// Begins a game with what is chosen.
+/// Begins a game with what is chosen, if the game may be played.
 pub fn begin(
     (map, mut choice): (Res<WorldMap>, ResMut<Choice>),
-    mut page: ResMut<Page>,
-    mut next: ResMut<NextState<Stage>>,
+    (mut page, mut next): (ResMut<Page>, ResMut<NextState<Stage>>),
+    permit: Res<Permit>,
     mut commands: Commands,
 ) {
+    if !permit.licensed() {
+        return;
+    }
     // The clock only chooses where the rivals start.
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
     choice.0.seed = u64::from(now.subsec_nanos()) ^ now.as_secs();

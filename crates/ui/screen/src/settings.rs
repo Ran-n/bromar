@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:01:54.624808
-+ Revised: 	2026/12/28 01:01:54.624808
++ Revised: 	2026/12/28 12:11:18.727337
 */
 
 //! What can be chosen about the program. Every choice counts at once and is remembered.
 
-use crate::kit::{Kit, open, row};
-use crate::upkeep;
+use crate::kit::{Kit, column, open, row};
+use crate::{licence, upkeep};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::{Language, Text as Words};
@@ -15,31 +15,37 @@ use bromar_storage::{Look, Scheme, Settings};
 use bromar_ui_shared::button::button;
 use bromar_ui_shared::theme::{Fill, Role, Style};
 use bromar_ui_shared::upkeep::Upkeep;
-use bromar_ui_shared::{Page, Prefs, Speech, Stage};
+use bromar_ui_shared::{Page, Permit, Prefs, Speech, Stage};
 
-pub fn lay_out((prefs, upkeep): (Res<Prefs>, Res<Upkeep>), stage: Res<State<Stage>>, mut kit: Kit) {
+pub fn lay_out(
+    (prefs, upkeep, permit): (Res<Prefs>, Res<Upkeep>, Res<Permit>),
+    stage: Res<State<Stage>>,
+    mut kit: Kit,
+) {
     let now = &prefs.0;
     let page = kit.page(Words::Settings, 760.0);
+    let list = kit.roll(page, column(14.0));
     let looks = [
         (Look::Painted, Words::Painted),
         (Look::OldAtlas, Words::OldAtlas),
         (Look::WarRoom, Words::WarRoom),
     ];
-    kit.options(page, (Words::LookOf, &looks, now.look), |s, to| s.look = to);
+    kit.options(list, (Words::LookOf, &looks, now.look), |s, to| s.look = to);
     let schemes = [
         (Scheme::System, Words::AsSystem),
         (Scheme::Light, Words::Light),
         (Scheme::Dark, Words::Dim),
     ];
-    kit.options(page, (Words::SchemeOf, &schemes, now.scheme), |s, to| s.scheme = to);
-    volume(&mut kit, page, (Words::Music, now.music), |s, to| s.music = to);
-    volume(&mut kit, page, (Words::Effects, now.effects), |s, to| s.effects = to);
+    kit.options(list, (Words::SchemeOf, &schemes, now.scheme), |s, to| s.scheme = to);
+    volume(&mut kit, list, (Words::Music, now.music), |s, to| s.music = to);
+    volume(&mut kit, list, (Words::Effects, now.effects), |s, to| s.effects = to);
     let screens = [(false, Words::WholeScreen), (true, Words::InWindow)];
-    kit.options(page, (Words::Screen, &screens, now.windowed), |s, to| s.windowed = to);
+    kit.options(list, (Words::Screen, &screens, now.windowed), |s, to| s.windowed = to);
     let speeds = [(false, Words::Calm), (true, Words::Fast)];
-    kit.options(page, (Words::MarchSpeed, &speeds, now.hurry), |s, to| s.hurry = to);
-    languages(&mut kit, page);
-    upkeep::settings(&mut kit, page, (&upkeep, &prefs));
+    kit.options(list, (Words::MarchSpeed, &speeds, now.hurry), |s, to| s.hurry = to);
+    languages(&mut kit, list);
+    licence::settings(&mut kit, list, &permit);
+    upkeep::settings(&mut kit, list, (&upkeep, &prefs));
     let last = kit.group(page, row(8.0));
     let back = kit.speech.say(Words::Back);
     kit.button(last, (Role::Raised, back), open(Page::Settings.back(*stage.get())));

@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Added a licence key from Clavren, Breren's licence server: Bromar asks for one, keeps it encrypted for the Windows account, works 30 days without internet and confirms it once a day.
+- Added a page for the licence key, with a link to how to get one, and a Licence part in the settings that shows until when it is valid and checks it at once.
+
+### Changed
+
+- Everything but the settings, the about page and updates is locked without a licence. Games saved by 0.1.0 are kept and open again with a key.
+- The settings scroll when they do not fit on the screen.
+
+### Fixed
+
+- Fixed clicks that were lost in the moment after something changed on the screen, because the panels were laid out again several times.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added

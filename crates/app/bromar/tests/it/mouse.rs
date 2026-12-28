@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:49:22.132405
-+ Revised: 	2026/12/28 02:02:24.835222
++ Revised: 	2026/12/28 12:11:17.857913
 */
 
 //! Plays with the mouse, in a window that never opens.
@@ -26,7 +26,7 @@ fn on_screen(app: &mut App, region: RegionId) -> Vec2 {
     camera.world_to_viewport(place, scene).expect("the region is on the screen")
 }
 
-fn click(app: &mut App, position: Vec2) {
+pub fn click(app: &mut App, position: Vec2) {
     let mut windows = app.world_mut().query_filtered::<Entity, With<PrimaryWindow>>();
     let window = windows.single(app.world()).ok();
     let window = WindowRef::Primary.normalize(window).expect("a window");
@@ -42,7 +42,7 @@ fn click(app: &mut App, position: Vec2) {
 }
 
 /// The middle of a text on the screen, once it has stopped moving.
-fn text(app: &mut App, words: &str) -> Vec2 {
+pub fn text(app: &mut App, words: &str) -> Vec2 {
     let mut last = place_of(app, words);
     let mut still = 0;
     while still < 3 {

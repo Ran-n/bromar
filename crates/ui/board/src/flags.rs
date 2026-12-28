@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.621627
-+ Revised: 	2026/12/28 02:02:27.380951
++ Revised: 	2026/12/28 12:11:18.361640
 */
 
 //! The number of soldiers on every region in sight, castles, and marching armies.
@@ -32,11 +32,11 @@ struct Walking(Way);
 pub fn build(app: &mut App) {
     app.add_systems(PreStartup, draw_all);
     let changed = resource_exists_and_changed::<Desk>
-        .or_else(state_changed::<Stage>)
-        .or_else(resource_changed::<Choice>)
-        .or_else(resource_changed::<Prefs>)
-        .or_else(resource_changed::<Page>)
-        .or_else(resource_changed::<WorldMap>);
+        .or_eager(state_changed::<Stage>)
+        .or_eager(resource_changed::<Choice>)
+        .or_eager(resource_changed::<Prefs>)
+        .or_eager(resource_changed::<Page>)
+        .or_eager(resource_changed::<WorldMap>);
     app.add_systems(PostUpdate, (stand.run_if(changed), walk, keep_size).chain());
 }
 

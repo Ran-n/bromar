@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:52.005819
-+ Revised: 	2026/12/28 02:02:28.429436
++ Revised: 	2026/12/28 12:11:18.917692
 */
 
 //! Colours and letters for every look, light and dark.
@@ -31,6 +31,8 @@ pub struct Theme {
     pub accent: Color,
     pub accent_ink: Color,
     pub raised: Color,
+    /// For what went wrong.
+    pub alarm: Color,
 }
 
 impl Theme {
@@ -55,6 +57,7 @@ impl Theme {
         accent: Color::srgb(0.58, 0.24, 0.16),
         accent_ink: Color::srgb(0.99, 0.98, 0.94),
         raised: Color::srgba(0.86, 0.82, 0.73, 1.0),
+        alarm: Color::srgb(0.66, 0.10, 0.07),
     };
     const PAINTED_DARK: Self = Self {
         dark: true,
@@ -64,6 +67,7 @@ impl Theme {
         accent: Color::srgb(0.93, 0.66, 0.42),
         accent_ink: Color::srgb(0.13, 0.08, 0.05),
         raised: Color::srgba(0.22, 0.205, 0.17, 1.0),
+        alarm: Color::srgb(0.99, 0.57, 0.49),
     };
 
     const ATLAS: Self = Self {
@@ -74,6 +78,7 @@ impl Theme {
         accent: Color::srgb(0.50, 0.15, 0.11),
         accent_ink: Color::srgb(0.99, 0.96, 0.89),
         raised: Color::srgba(0.865, 0.790, 0.645, 1.0),
+        alarm: Color::srgb(0.62, 0.07, 0.05),
     };
     const ATLAS_DARK: Self = Self {
         dark: true,
@@ -83,6 +88,7 @@ impl Theme {
         accent: Color::srgb(0.90, 0.60, 0.38),
         accent_ink: Color::srgb(0.13, 0.07, 0.03),
         raised: Color::srgba(0.250, 0.190, 0.132, 1.0),
+        alarm: Color::srgb(0.98, 0.55, 0.46),
     };
     const WAR_ROOM: Self = Self {
         dark: false,
@@ -92,6 +98,7 @@ impl Theme {
         accent: Color::srgb(0.03, 0.36, 0.48),
         accent_ink: Color::srgb(0.97, 0.99, 1.0),
         raised: Color::srgba(0.800, 0.855, 0.895, 1.0),
+        alarm: Color::srgb(0.70, 0.08, 0.10),
     };
     const WAR_ROOM_DARK: Self = Self {
         dark: true,
@@ -101,6 +108,7 @@ impl Theme {
         accent: Color::srgb(0.98, 0.78, 0.38),
         accent_ink: Color::srgb(0.09, 0.07, 0.03),
         raised: Color::srgba(0.120, 0.172, 0.222, 1.0),
+        alarm: Color::srgb(1.0, 0.56, 0.52),
     };
 
     /// The colour of a role.
@@ -113,6 +121,7 @@ impl Theme {
             Role::Accent => self.accent,
             Role::AccentInk => self.accent_ink,
             Role::Raised => self.raised,
+            Role::Alarm => self.alarm,
         }
     }
 }
@@ -126,6 +135,7 @@ pub enum Role {
     Accent,
     AccentInk,
     Raised,
+    Alarm,
 }
 
 /// Fills a box with the colour of a role.
@@ -141,6 +151,8 @@ pub struct Written(pub Role);
 pub struct Letters {
     pub plain: Handle<Font>,
     pub bold: Handle<Font>,
+    /// Every letter equally wide, for keys. It has only those of ASCII.
+    pub even: Handle<Font>,
 }
 
 /// How a text looks.
@@ -174,6 +186,13 @@ impl Letters {
 }
 
 impl Letters {
+    /// Letters equally wide, for keys.
+    #[must_use]
+    pub fn even_of(&self, size: f32) -> TextFont {
+        let font = FontSource::Handle(self.even.clone());
+        TextFont { font, font_size: FontSize::Px(size), ..default() }
+    }
+
     /// Bold letters of any size, for writing on the map.
     #[must_use]
     pub fn bold_of(&self, size: f32) -> TextFont {
@@ -199,9 +218,11 @@ pub fn build(app: &mut App) {
 fn load_letters(mut commands: Commands, mut fonts: ResMut<Assets<Font>>) {
     let plain = include_bytes!("../../../../assets/fonts/FiraSans-Regular.ttf");
     let bold = include_bytes!("../../../../assets/fonts/FiraSans-Bold.ttf");
+    let even = include_bytes!("../../../../assets/fonts/FiraMono-subset.ttf");
     commands.insert_resource(Letters {
         plain: fonts.add(Font::from_bytes(plain.to_vec())),
         bold: fonts.add(Font::from_bytes(bold.to_vec())),
+        even: fonts.add(Font::from_bytes(even.to_vec())),
     });
 }
 

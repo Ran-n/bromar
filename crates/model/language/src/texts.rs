@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.791361
-+ Revised: 	2026/12/28 02:02:24.960348
++ Revised: 	2026/12/28 12:11:17.982308
 */
 
 //! The texts themselves.
@@ -109,6 +109,47 @@ texts! {
     LookAlone: "Look for updates", "Buscar actualizacións";
     Alone: "By itself", "Automaticamente";
     OnlyWhenAsked: "Only when I ask", "Só cando eu o pida";
+
+    LicenceOf: "Licence", "Licenza";
+    LicenceTitle: "Enter your licence key", "Escribe a túa clave de licenza";
+    Activate: "Activate", "Activar";
+    CheckLicence: "Check now", "Comprobar agora";
+    HowToGetKey: "How to get a key", "Como conseguir unha clave";
+    KeyHelp: "Need a key, or help with yours? Write to {}.",
+        "Precisas unha clave, ou axuda coa túa? Escribe a {}.";
+    AskForKey: "Bromar needs a licence key. Enter the key you received to start using it.",
+        "Bromar precisa unha clave de licenza. Escribe a que recibiches para comezar a xogar.";
+    InvalidKey: "That isn't a Bromar licence key. Check it and try again.",
+        "Esa non é unha clave de licenza de Bromar. Revísaa e téntao de novo.";
+    KeyInUse: "This key is already in use on another computer. To move it to this one, write to {} and ask for it to be freed.",
+        "Esta clave xa se está a usar noutro ordenador. Para pasala a este, escribe a {} e pide que a liberen.";
+    LicenceRevoked: "This licence was cancelled, or this computer was released from it. Enter a new key, or write to {}.",
+        "Esta licenza cancelouse, ou este ordenador deixou de tela. Escribe unha clave nova ou contacta con {}.";
+    LicenceEnded: "This licence has ended. To extend it, write to {}.",
+        "Esta licenza rematou. Para ampliala, escribe a {}.";
+    LicenceEndedOn: "This licence ended on {}. To extend it, write to {}.",
+        "Esta licenza rematou o {}. Para ampliala, escribe a {}.";
+    LicencesWithdrawn: "Bromar licences can't be used at the moment. Write to {} for help.",
+        "Agora mesmo non se poden usar as licenzas de Bromar. Escribe a {} se precisas axuda.";
+    LicenceNeedsInternet: "Bromar needs to confirm its licence online. Connect to the internet and press Check now.",
+        "Bromar ten que confirmar a súa licenza en liña. Conéctate a internet e preme Comprobar agora.";
+    TooManyAttempts: "Too many attempts. Try again in {} min.",
+        "Demasiados intentos. Téntao de novo en {} min.";
+    LicenceUnreachable: "The licence server can't be reached. Check your internet connection and try again.",
+        "Non se pode contactar co servidor de licenzas. Comproba a conexión a internet e téntao de novo.";
+    LicenceNotSaved: "The licence couldn't be saved on this computer. Try again; if it keeps failing, write to {}.",
+        "Non se puido gardar a licenza neste ordenador. Téntao de novo; se segue fallando, escribe a {}.";
+    LicenceNotConfirmed: "The licence couldn't be confirmed: the licence server can't be reached. Check your internet connection and try again.",
+        "Non se puido confirmar a licenza: non se pode contactar co servidor de licenzas. Comproba a conexión a internet e téntao de novo.";
+    LicenceActive: "Active", "Activa";
+    LicenceTest: "Test licence", "Licenza de proba";
+    Permanent: "permanent", "permanente";
+    EndsOn: "ends on {}", "remata o {}";
+    WorksOffline: "Works without internet until {}; it renews itself whenever you're online.",
+        "Funciona sen internet ata o {}; renóvase soa cando tes conexión.";
+    ConnectBefore: "Connect to the internet before {}, or Bromar will stop until it can confirm its licence.",
+        "Conéctate a internet antes do {}, ou Bromar parará ata que poida confirmar a súa licenza.";
+    EnterKey: "Enter a key", "Escribir unha clave";
 
     WorldSize: "Regions of the world", "Rexións do mundo";
     WorldHelp: "More regions make a longer game.", "Con máis rexións a partida é máis longa.";

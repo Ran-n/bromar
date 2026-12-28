@@ -1,24 +1,31 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:01:51.971206
-+ Revised: 	2026/12/28 01:01:51.971206
++ Revised: 	2026/12/28 12:11:18.435027
 */
 
 //! What the keys do.
 
+use crate::licence::submit;
 use crate::new_game::begin;
 use crate::top::end_turn;
 use bevy::prelude::*;
+use bromar_ui_shared::licence::Locking;
 use bromar_ui_shared::{Desk, Page, Stage};
 
 pub fn build(app: &mut App) {
-    app.add_systems(Update, (answer_page, answer_game, go_back));
+    app.add_systems(Update, (answer_page, answer_game, go_back).before(Locking));
 }
 
-/// Enter begins a game that is ready.
+/// Enter begins a game that is ready, and activates a key.
 fn answer_page(keys: Res<ButtonInput<KeyCode>>, page: Res<Page>, mut commands: Commands) {
-    if keys.any_just_pressed([KeyCode::Enter, KeyCode::NumpadEnter]) && *page == Page::NewGame {
-        commands.run_system_cached(begin);
+    if !keys.any_just_pressed([KeyCode::Enter, KeyCode::NumpadEnter]) {
+        return;
+    }
+    match *page {
+        Page::NewGame => commands.run_system_cached(begin),
+        Page::Licence => commands.run_system_cached(submit),
+        _ => {}
     }
 }
 

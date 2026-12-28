@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.388530
-+ Revised: 	2026/12/28 02:02:28.040058
++ Revised: 	2026/12/28 12:11:18.761835
 */
 
 //! The bar at the top with what one has, and the button that ends the turn.
@@ -14,7 +14,7 @@ use bromar_language::Text as Words;
 use bromar_rivals::Table;
 use bromar_rules::{Sight, land_to_win};
 use bromar_ui_shared::theme::{Role, Style};
-use bromar_ui_shared::{Desk, Page, Stage};
+use bromar_ui_shared::{Desk, Page, Permit, Stage};
 
 pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
     let node =
@@ -83,12 +83,14 @@ fn end_of_turn(kit: &mut Kit, desk: &Desk, stage: Stage) {
     });
 }
 
+/// Ends the turn, if the game may be played.
 pub fn end_turn(
     mut desk: ResMut<Desk>,
+    permit: Res<Permit>,
     stage: Res<State<Stage>>,
     mut next: ResMut<NextState<Stage>>,
 ) {
-    if *stage.get() == Stage::Orders {
+    if *stage.get() == Stage::Orders && permit.licensed() {
         desk.end_turn();
         next.set(Stage::March);
     }

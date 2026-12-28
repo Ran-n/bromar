@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.973334
-+ Revised: 	2026/12/28 02:02:28.349970
++ Revised: 	2026/12/28 12:11:18.823698
 */
 
 //! What the map and the panels share: the game on the table, colours, letters and buttons.
@@ -11,6 +11,7 @@ pub mod canvas;
 pub mod desk;
 pub mod flags;
 pub mod languages;
+pub mod licence;
 pub mod pages;
 pub mod prefs;
 pub mod shelf;
@@ -18,6 +19,7 @@ pub mod theme;
 pub mod upkeep;
 
 pub use desk::{Choice, Desk, Stage, WorldMap};
+pub use licence::{Lock, Permit};
 pub use pages::Page;
 pub use prefs::Prefs;
 
@@ -97,6 +99,7 @@ impl Plugin for SharedPlugin {
         flags::build(app);
         languages::build(app);
         desk::build(app);
+        licence::build(app);
         pages::build(app);
         prefs::build(app);
         shelf::build(app);

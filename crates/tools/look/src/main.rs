@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.400567
-+ Revised: 	2026/12/28 03:04:24.426682
++ Revised: 	2026/12/28 12:11:18.228282
 */
 
 //! Takes pictures of the running game without opening a window.
@@ -16,6 +16,7 @@ use bevy::prelude::*;
 use bevy::window::ExitCondition;
 use bevy::winit::WinitPlugin;
 use bromar::{Voice, game};
+use bromar_licence::test_support::Computer;
 use std::time::Duration;
 
 fn main() -> AppExit {
@@ -37,7 +38,7 @@ fn main() -> AppExit {
         .disable::<WinitPlugin>()
         .add(ScheduleRunnerPlugin::run_loop(Duration::from_millis(16)));
     let only = std::env::args().nth(2).unwrap_or_default();
-    let mut app = game(engine, None, Voice::Silent);
+    let mut app = game(engine, None, Voice::Silent, Computer::activated().client());
     scenes::build(&mut app, folder.into(), &only);
     app.run()
 }

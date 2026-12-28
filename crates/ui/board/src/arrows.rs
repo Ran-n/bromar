@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.511024
-+ Revised: 	2026/12/28 02:02:27.224144
++ Revised: 	2026/12/28 12:11:18.328061
 */
 
 //! Arrows for the marches being ordered, and dots along the sea lanes.
@@ -27,9 +27,9 @@ struct Buoy;
 const PIECES: u16 = 20;
 
 pub fn build(app: &mut App) {
-    let moved = resource_changed::<WorldMap>.or_else(resource_changed::<Prefs>);
-    app.add_systems(PostUpdate, mark_lanes.run_if(moved.or_else(resource_changed::<Theme>)));
-    let changed = resource_exists_and_changed::<Desk>.or_else(state_changed::<Stage>);
+    let moved = resource_changed::<WorldMap>.or_eager(resource_changed::<Prefs>);
+    app.add_systems(PostUpdate, mark_lanes.run_if(moved.or_eager(resource_changed::<Theme>)));
+    let changed = resource_exists_and_changed::<Desk>.or_eager(state_changed::<Stage>);
     app.add_systems(PostUpdate, draw.run_if(resource_exists::<Desk>.and_then(changed)));
 }
 

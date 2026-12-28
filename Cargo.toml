@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 21:30:47.095583
-#+ Revised: 	2026/12/28 02:02:24.490853
+#+ Revised: 	2026/12/28 12:11:17.616278
 # ------------------------------------------------------------------------------
 
 [workspace]
@@ -31,6 +31,7 @@ bevy = { version = "0.20.1", default-features = false, features = [
     "2d",
     "bevy_audio",
     "png",
+    "system_clipboard",
     "ui",
     "wav",
 ] }
@@ -38,6 +39,7 @@ blake2 = "0.10"
 blake3 = "1"
 bromar = { path = "crates/app/bromar" }
 bromar-language = { path = "crates/model/language" }
+bromar-licence = { path = "crates/platform/licence" }
 bromar-rivals = { path = "crates/model/rivals" }
 bromar-rules = { path = "crates/model/rules" }
 bromar-save = { path = "crates/model/save" }
@@ -49,9 +51,13 @@ bromar-ui-screen = { path = "crates/ui/screen" }
 bromar-ui-shared = { path = "crates/ui/shared" }
 bromar-updater = { path = "crates/platform/updater" }
 bromar-world = { path = "crates/model/world" }
+# The licence: https://github.com/Ran-n/clavren. Read its changelog before moving the tag.
+clavren-client = { git = "https://github.com/Ran-n/clavren", tag = "v0.8.0" }
+clavren-protocol = { git = "https://github.com/Ran-n/clavren", tag = "v0.8.0" }
 directories = "6"
 ed25519-dalek = "3"
 getrandom = "0.4"
+jiff = "1"
 minisign-verify = "0.2"
 proptest = "1"
 rpassword = "7"
@@ -63,6 +69,7 @@ tempfile = "3"
 thiserror = "2"
 tracing = "0.1"
 ureq = "3"
+uuid = "1"
 windows-sys = { version = "0.59", features = [
     "Win32_Foundation",
     "Win32_Security",

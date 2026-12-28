@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:01:59.964034
-+ Revised: 	2026/12/28 01:01:59.964034
++ Revised: 	2026/12/28 12:11:18.885463
 */
 
 //! Pages that open over the map.
@@ -24,6 +24,8 @@ pub enum Page {
     About,
     /// The menu during a game.
     Pause,
+    /// Asking for a licence key.
+    Licence,
 }
 
 impl Page {

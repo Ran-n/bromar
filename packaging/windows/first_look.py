@@ -2,14 +2,14 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/28 03:09:11.739735
-Revised: 2026/12/28 03:10:26.391655
+Revised: 2026/12/28 12:11:18.949013
 
 Opens the real program and looks at it as a person would, before a release:
 
     python packaging/windows/first_look.py <bromar.exe> <folder for the pictures> [light|dark]
 
-Fails if the window opens incomplete or without its icon, if a second copy opens beside the first, if a game that
-was begun isn't kept, or if the program doesn't close by itself. The pictures are for you to look at.
+Fails if the window opens incomplete or without its icon, if a second copy opens beside the first, if a game begins
+without a licence, or if the program doesn't close by itself. The pictures are for you to look at.
 It keeps its games in a folder of its own, plays no sound and never moves the mouse: clicks and keys go to the
 window as messages. Needs Pillow.
 """
@@ -168,14 +168,14 @@ def first_visit(program: str, data: Path, folder: Path) -> None:
             second.returncode == 0 and process.poll() is None,
             "a second copy did something else than step aside",
         )
-        # New game, then Begin.
+        # Where New game would be, then Begin. Without a licence neither is there.
         click(window, 232, 688)
         press(window, ENTER)
-        picture(window).save(folder / "game.png")
+        picture(window).save(folder / "locked.png")
         end(process, window)
     finally:
         process.kill()
-    check(any((data / "games").glob("*.json")), "the game that was begun isn't kept")
+    check(not any((data / "games").glob("*.json")), "a game began without a licence")
 
 
 def second_visit(program: str, data: Path, folder: Path) -> None:

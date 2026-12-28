@@ -16,6 +16,7 @@ bromar/
 │   │   ├── sound/           every effect and tune, computed from notes
 │   │   └── language/        every text, in Galician and English
 │   ├── platform/
+│   │   ├── licence/         which licence server and keys count, and what its answers mean
 │   │   ├── storage/         saved games and choices on this computer
 │   │   └── updater/         finds, checks and installs newer versions
 │   ├── ui/
@@ -43,7 +44,7 @@ bromar/
 | Command | What it does |
 | --- | --- |
 | `cargo run --release -p bromar` | Plays the game |
-| `cargo run --release -p bromar -- --data <folder> --silent` | Plays without touching your own games, and without sound |
+| `cargo run --release -p bromar -- --data <folder> --silent` | Plays without touching your own games or licence, and without sound |
 | `cargo test --workspace` | Runs every test, without a window |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Checks the code |
 | `cargo run --release -p bromar-look -- <folder> [word]` | Writes pictures of every screen to a folder, or of those with the word in their name |
@@ -80,19 +81,56 @@ In the data folder of the person signed in; on Windows, `%APPDATA%\Bromar\data`:
 A saved game carries the number of its format. A game from a newer format is not opened, and the updater then looks for
 a new version at once.
 
+The licence is apart, in `%APPDATA%\Breren\bromar\licence.dat`, or in the folder of `--data`. Windows encrypts it for the
+account.
+
+## The licence
+
+The game uses the client of [Clavren](https://github.com/Ran-n/clavren), pinned to a release in `Cargo.toml`. Its
+[integration guide](https://github.com/Ran-n/clavren/blob/main/docs/client-integration.md) says what the client does.
+
+- **Tests** talk to a server in memory (`test_support` in `crates/platform/licence`) and run with a licence, except those
+  in `crates/app/bromar/tests/it/licence.rs`.
+- **The real server** is tried only on request, with the test key of the product Bromar from Clavren's dashboard:
+  `BROMAR_LICENCE_TEST_KEY=<key> cargo test -p bromar-licence -- --ignored`. Never write a key in the repository.
+
 ## Releases
 
 1. Give the version its section in `CHANGELOG.md`, and set it in `Cargo.toml`.
 2. Look at the release build with `python packaging/windows/first_look.py target/release/bromar.exe <folder>`, once with
-   `light` and once with `dark` after it. It checks the launch, the icon, a second copy, saving and closing, and leaves
-   pictures. After a change to the packaging or the workflow, run the `release` workflow by hand too: it builds and tests
-   everything and publishes nothing.
+   `light` and once with `dark` after it. It checks the launch, the icon, a second copy, the lock without a licence and
+   closing, and leaves pictures. After a change to the packaging or the workflow, run the `release` workflow by hand too:
+   it builds and tests everything and publishes nothing. It can run on a temporary branch, so `main` gets only what
+   works.
 3. Push the tag `vX.Y.Z`. The `release` workflow builds the installer and the portable program, tries the installer out
    on a clean machine, and leaves a draft with a BLAKE3 checksum (`.b3`) for each.
-4. Download the draft, sign each file with `bromar-sign`, add the `.minisig` files and publish the draft.
-5. Make the same release on GitLab with the same files.
+4. Download the draft. Check each program with `b3sum --check` and that the workflow built it from this tag, with
+   `gh attestation verify <file> --repo Ran-n/bromar --source-ref refs/tags/vX.Y.Z`. That command may print nothing when
+   its output is redirected, so go by its exit code.
+5. Sign each program from Git Bash, `gpg --batch -q -d <key>.gpg | target/release/bromar-sign sign - <file>…`, and check
+   it with `bromar-sign verify <file>…`. Add the `.minisig` files.
+6. Make the release on GitLab with the same files, then publish the draft on GitHub.
+7. Open the published program: Settings › Updates must say that it is up to date.
 
 The signing key never reaches a server. The game accepts a version only when one of the public keys in
 `crates/platform/updater/src/signature/keys.rs` signed it.
 
 How anybody can check a download is in the [README](../README.md#download).
+
+### Trying the installer on your computer
+
+```
+cargo build --release --locked -p bromar
+powershell -File packaging\windows\build-installer.ps1 -OutputDir target\try
+powershell -File packaging\windows\test-installer.ps1 -Installer target\try\bromar-<version>-windows-x86_64-setup.exe
+```
+
+It needs Inno Setup 6 and `cargo install cargo-about --features cli`; without that feature cargo-about installs no
+program. Without administrator rights the installation for all users is left out, and only the workflow tries it.
+
+### Known and harmless
+
+- The first start of a fresh build can take several seconds, and far longer on a busy computer, while Windows reads and
+  scans the file. Measure the second one.
+- `cargo audit` warns that `ttf-parser` is unmaintained. It comes with winit's window frames for Linux and is not in the
+  Windows program.

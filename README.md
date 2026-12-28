@@ -6,12 +6,12 @@
 
 A strategy game on the map of the real world. Everyone gives orders in secret, and then all of them happen at once.
 
-[Download](#download) · [Why Bromar?](#why-bromar) · [How to play](#how-to-play) · [Privacy](#privacy-and-your-data) · [Questions](#questions) · [Run from source](#run-from-source)
+[Download](#download) · [Why Bromar?](#why-bromar) · [How to play](#how-to-play) · [Licence key](#licence-key) · [Privacy](#privacy-and-your-data) · [Questions](#questions) · [Run from source](#run-from-source)
 
 </div>
 
 > [!NOTE]
-> This is the first version. You play alone against the computer; playing with friends is planned, not built.
+> You play alone against the computer; playing with friends is planned, not built.
 
 ---
 
@@ -87,11 +87,27 @@ change.
 
 ---
 
+## Licence key
+
+Bromar asks for a licence key when it opens. **How to get a key**, on that same screen, opens the [page that tells you how](https://clavren.breren.com/apply?product=bromar).
+
+- **One key, one computer.** To move it to another one, write to ran.hash@proton.me and ask for it to be freed.
+- **It works for 30 days without internet.** The licence renews itself once a day whenever you are online.
+- **Your saved games wait for you.** Entering a key opens them again where you left them.
+
+Settings › Licence shows until when it is valid, and has a **Check now** button.
+
+---
+
 ## Privacy and your data
 
 - **No account and no telemetry.**
 - **Your games and choices stay on your computer**, in `%APPDATA%\Bromar\data`.
-- **It goes online only for updates.** It asks GitHub and GitLab for the latest version when it starts and every hour
+- **It goes online for the licence.** When you enter a key, the game sends it to Breren's licence server,
+  clavren.breren.com, with the name of your computer and the version of the game. After that it sends a signed check
+  once a day, with the version. The saved licence, in `%APPDATA%\Breren\bromar`, is
+  encrypted for your Windows account and useless if copied elsewhere.
+- **It goes online for updates.** It asks GitHub and GitLab for the latest version when it starts and every hour
   after that. They see your IP address, as with any page you open there; nothing about you or your games is sent. You
   can turn this off in the settings.
 
@@ -101,7 +117,8 @@ change.
 
 <details><summary><b>Is it free?</b></summary>
 
-Yes, for personal and other non-commercial use. Commercial use shares its revenue under the license.
+No, playing needs a [licence key](#licence-key). The source code can be read and changed under
+its [license](LICENSE); commercial use of it shares its revenue.
 </details>
 
 <details><summary><b>What does the name mean?</b></summary>
@@ -138,4 +155,4 @@ Contributions are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Cont
 ## License
 
 [PayBack License 2.1](LICENSE). The shapes of the land come from [Natural Earth](https://www.naturalearthdata.com),
-which is in the public domain. The letters are Fira Sans, under its [own license](assets/fonts/FiraSans-LICENSE.txt).
+which is in the public domain. The letters are Fira Sans and Fira Mono, under its [own license](assets/fonts/FiraSans-LICENSE.txt).

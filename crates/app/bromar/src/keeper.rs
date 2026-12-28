@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:58:59.684258
-+ Revised: 	2026/12/28 00:58:59.684258
++ Revised: 	2026/12/28 12:11:17.676531
 */
 
 //! Keeps the game and the person's choices on the disk, and brings them back.
@@ -15,7 +15,7 @@ use bromar_language::Language;
 use bromar_save::{Unreadable, read, summary, write};
 use bromar_storage::{GameId, Keeper, Settings, Storage, system_language};
 use bromar_ui_shared::shelf::{Ask, Kept, Shelf, Trouble};
-use bromar_ui_shared::{Choice, Desk, Page, Prefs, Speech, Stage};
+use bromar_ui_shared::{Choice, Desk, Page, Permit, Prefs, Speech, Stage};
 use bromar_updater::report_newer_data;
 use std::time::SystemTime;
 
@@ -117,13 +117,16 @@ fn answer(
     }
 }
 
-/// Goes on with a saved game.
+/// Goes on with a saved game, if the game may be played.
 fn lay_out(
     In((id, text)): In<(GameId, String)>,
-    mut disk: ResMut<Disk>,
+    (mut disk, permit): (ResMut<Disk>, Res<Permit>),
     (mut trouble, mut page, mut next): (ResMut<Trouble>, ResMut<Page>, ResMut<NextState<Stage>>),
     mut commands: Commands,
 ) {
+    if !permit.licensed() {
+        return;
+    }
     match read(&text) {
         Ok(saved) => {
             let desk = Desk::lay_out(saved);

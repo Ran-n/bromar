@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.453812
-+ Revised: 	2026/12/28 02:02:24.709396
++ Revised: 	2026/12/28 12:11:17.767363
 */
 
 //! Starts the game.
 //!
 //! `--version` prints the version. To try the program without touching the person's own games,
-//! `--data <folder>` keeps everything in another folder and `--silent` plays no sound.
+//! `--data <folder>` keeps everything, the licence too, in another folder and `--silent` plays no sound.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -15,6 +15,7 @@ use bevy::app::AppExit;
 use bevy::prelude::*;
 use bevy::window::PresentMode;
 use bromar::{VERSION, Voice, answer_calls, game};
+use bromar_licence::client;
 use bromar_storage::Storage;
 use bromar_ui_shared::prefs::window_mode;
 use bromar_updater::run_helper;
@@ -75,7 +76,8 @@ fn main() -> ExitCode {
     };
     let window = WindowPlugin { primary_window: Some(window), ..WindowPlugin::default() };
     let voice = if wishes.silent { Voice::Silent } else { Voice::Loud };
-    let mut app = game(DefaultPlugins.set(window), storage, voice);
+    let client = client(wishes.data.as_deref());
+    let mut app = game(DefaultPlugins.set(window), storage, voice, client);
     if let Some(claim) = claim.flatten() {
         answer_calls(&mut app, claim);
     }

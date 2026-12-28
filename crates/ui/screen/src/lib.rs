@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.939891
-+ Revised: 	2026/12/28 02:02:27.816048
++ Revised: 	2026/12/28 12:11:18.505479
 */
 
 //! The start screen, the panels around the map and the pages that open over it.
@@ -15,6 +15,7 @@ mod games;
 mod help;
 mod keys;
 mod kit;
+mod licence;
 mod new_game;
 mod news;
 mod over;
@@ -30,8 +31,9 @@ pub use about::Facts;
 
 use bevy::prelude::*;
 use bromar_ui_shared::flags::Flags;
+use bromar_ui_shared::licence::{Lock, Locking, Permit};
 use bromar_ui_shared::shelf::{Shelf, Trouble};
-use bromar_ui_shared::theme::Letters;
+use bromar_ui_shared::theme::{Letters, Theme};
 use bromar_ui_shared::upkeep::{Fetched, Upkeep};
 use bromar_ui_shared::{Choice, Desk, Page, Prefs, Speech, Stage, languages};
 
@@ -46,25 +48,39 @@ impl Plugin for ScreenPlugin {
         app.add_systems(Startup, corner);
         clock::build(app);
         keys::build(app);
+        licence::build(app);
+        // Eager, because a condition that is skipped finds its change a frame late: the panels would
+        // be laid out again, and lose the click or the letter of that moment.
         let game = resource_exists_and_changed::<Desk>
-            .or_else(state_changed::<Stage>)
-            .or_else(resource_changed::<Choice>);
+            .or_eager(state_changed::<Stage>)
+            .or_eager(resource_changed::<Choice>);
         let person = resource_changed::<Speech>
-            .or_else(resource_changed::<Prefs>)
-            .or_else(resource_changed::<Page>);
+            .or_eager(resource_changed::<Prefs>)
+            .or_eager(resource_changed::<Page>)
+            .or_eager(resource_changed::<Theme>);
         let files = resource_changed::<Shelf>
-            .or_else(resource_changed::<Trouble>)
-            .or_else(resource_changed::<Upkeep>)
-            .or_else(resource_changed::<games::Doomed>);
+            .or_eager(resource_changed::<Trouble>)
+            .or_eager(resource_changed::<Upkeep>)
+            .or_eager(resource_changed::<games::Doomed>);
+        let licence = resource_changed::<Permit>.or_eager(resource_changed::<Lock>);
+        let changed = game.or_eager(person).or_eager(files).or_eager(licence);
         let panels =
             (kit::clear, lay_out_stage, lay_out_page, trouble::lay_out, upkeep::lay_out).chain();
-        app.add_systems(Update, panels.run_if(game.or_else(person).or_else(files)));
+        app.add_systems(Update, panels.run_if(changed).after(Locking));
         app.add_systems(Update, upkeep::follow.run_if(resource_changed::<Fetched>));
     }
 }
 
-/// What belongs to the stage: the first screen, or the panels of the game.
-fn lay_out_stage(stage: Res<State<Stage>>, desk: Option<Res<Desk>>, mut commands: Commands) {
+/// What belongs to the stage: the first screen, or the panels of the game. Nothing while it is
+/// locked.
+fn lay_out_stage(
+    (stage, lock): (Res<State<Stage>>, Res<Lock>),
+    desk: Option<Res<Desk>>,
+    mut commands: Commands,
+) {
+    if lock.0 {
+        return;
+    }
     if *stage.get() == Stage::Start {
         commands.run_system_cached(start::lay_out);
     } else if desk.is_some() {
@@ -87,6 +103,7 @@ fn lay_out_page(page: Res<Page>, mut commands: Commands) {
         Page::Settings => commands.run_system_cached(settings::lay_out),
         Page::About => commands.run_system_cached(about::lay_out),
         Page::Pause => commands.run_system_cached(start::lay_out_pause),
+        Page::Licence => commands.run_system_cached(licence::lay_out),
     }
 }
 

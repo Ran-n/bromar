@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 21:30:51.417046
-#+ Revised: 	2026/12/28 02:02:28.111040
+#+ Revised: 	2026/12/28 12:11:18.792643
 # ------------------------------------------------------------------------------
 
 [package]
@@ -20,6 +20,7 @@ workspace = true
 [dependencies]
 bevy = { workspace = true }
 bromar-language = { workspace = true }
+bromar-licence = { workspace = true }
 bromar-rivals = { workspace = true }
 bromar-rules = { workspace = true }
 bromar-save = { workspace = true }

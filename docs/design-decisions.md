@@ -72,6 +72,29 @@ where it is.
 Music and effects are computed from notes when the game starts instead of being kept as recordings. That keeps the
 program small, and nothing in it belongs to anybody else.
 
+## Opening the window
+
+The graphics card prepares each kind of drawing apart, and the panels are ready before the map. So the window stays
+hidden until three pictures in a row had everything on them. It shows after five seconds in any case, because a hidden
+window can't be closed.
+
+The icon is set from the main thread: Bevy runs systems on any thread, and only the main one knows the open windows. On
+Windows it comes from the program itself, which has a drawing for each size.
+
+## The licence
+
+Bromar needs a licence key from Clavren, Breren's licence server, and nothing can be played without one.
+
+- **The lock is one page.** While the game is locked, only the pages for the licence, the settings and the game's own
+  description open, and everything else already stands still when a page is open: the map, the keys and the clock of a
+  turn. Beginning, opening and playing a game ask again by themselves.
+- **Closing waits two seconds at most for a check under way.** Whatever it would have saved is asked again at the next
+  start.
+- **The warning that the days without internet are ending** goes by the clock of the computer. The client decides by the
+  server's clock when the licence stops, but does not say how far apart the two are.
+- **Only Windows can keep a licence.** Nothing protects the file on other systems yet, and it must never lie there in
+  the open, so a key cannot be activated on them. Bromar is released for Windows only.
+
 ## Updates
 
 The updater offers a version only when a release key in the program signed the statement that names the file, its version

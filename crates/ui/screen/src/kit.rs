@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.897524
-+ Revised: 	2026/12/28 02:02:27.755354
++ Revised: 	2026/12/28 12:11:18.470495
 */
 
 //! What every panel is made with.
@@ -153,6 +153,13 @@ impl Kit<'_, '_> {
     ) {
         let one = small(&mut self.commands, parent, &self.letters, (role, words));
         self.commands.entity(one).observe(action);
+    }
+
+    /// A button that cannot be pressed now.
+    pub fn still(&mut self, parent: Entity, words: &str) {
+        let node = Node { padding: UiRect::axes(px(11), px(5)), min_height: px(36), ..row(0.0) };
+        let one = self.group(parent, node);
+        self.text(one, words, (Style::Small, Role::Faint));
     }
 
     /// A button that does something with the game.
