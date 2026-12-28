@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.944291
-+ Revised: 	2026/12/28 02:02:26.237967
++ Revised: 	2026/12/28 15:01:52.432279
 */
 
 //! Things that hold whatever the players do.
@@ -35,7 +35,7 @@ fn orders(game: &Game, wishes: &[Wish]) -> Vec<Orders> {
         let around = ATLAS.around(from);
         let to = around[usize::from(*way) % around.len()];
         if let Some(owner) = game.land(from).owner {
-            orders[owner.index()].marches.push(March { from, to, troops: *troops });
+            orders[owner.index()].marches.push(March::new((from, to), *troops));
         }
     }
     orders

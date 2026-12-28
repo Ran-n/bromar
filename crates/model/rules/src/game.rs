@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.545882
-+ Revised: 	2026/12/28 02:02:25.674836
++ Revised: 	2026/12/28 15:01:50.591092
 */
 
 //! Everything that is true at the start of a turn.
@@ -9,6 +9,7 @@
 use crate::pace;
 use crate::pact::{Pact, PactKind};
 use crate::realm::{Lean, Works};
+use crate::tactic::Habit;
 use bromar_world::{Atlas, RegionId, Terrain, World};
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
@@ -57,6 +58,9 @@ pub struct Game {
     /// What the people of each player work at.
     #[serde(default)]
     pub leans: Vec<Lean>,
+    /// How each player fought last.
+    #[serde(default)]
+    pub habits: Vec<Habit>,
     pub pacts: Vec<Pact>,
     /// How many treaties each player has broken.
     pub betrayals: Vec<u32>,
@@ -92,6 +96,7 @@ impl Game {
             lands,
             stores: vec![Stores { food, gold }; homes.len()],
             leans: vec![Lean::EVEN; homes.len()],
+            habits: vec![Habit::default(); homes.len()],
             pacts: Vec::new(),
             betrayals: vec![0; homes.len()],
             winners: Vec::new(),

@@ -15,7 +15,7 @@ use bevy::render::render_resource::{TextureFormat, TextureUsages};
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
 use bromar_language::Language::{self, English, Galician};
 use bromar_rivals::{Setup, Skill, Table, plan};
-use bromar_rules::{March, Offer, PactKind, PlayerId};
+use bromar_rules::{March, Offer, PactKind, PlayerId, Stance};
 use bromar_save::{Summary, Unreadable};
 use bromar_steward::Plan;
 use bromar_storage::Look::{self, OldAtlas, Painted, WarRoom};
@@ -291,7 +291,13 @@ fn desk(scene: Shot) -> Desk {
     match scene {
         Attack => {
             let near = desk.table.atlas.around(desk.chosen.expect("a home")).to_vec();
-            near.first().iter().for_each(|region| desk.click(**region));
+            if let Some(region) = near.first() {
+                let land = &mut desk.table.game.lands[region.index()];
+                (land.owner, land.troops) = (Some(PlayerId(2)), 7);
+                desk.sight = desk.table.sight();
+                desk.sight.habits[2].defence = Some(Stance::Ambush);
+                desk.click(*region);
+            }
         }
         Marching => play(&mut desk, 7),
         Realm => {
@@ -333,7 +339,7 @@ fn march_far(desk: &mut Desk) {
         .filter(|from| desk.idle(*from) > 0)
         .flat_map(|from| mine().map(move |to| (from, to)));
     let long = |(from, to): &(RegionId, RegionId)| {
-        let march = March { from: *from, to: *to, troops: 1 };
+        let march = March::new((*from, *to), 1);
         world.route(&desk.table.atlas, (Table::ME, &march)).len()
     };
     let Some((from, to)) = far.max_by_key(long) else { return };

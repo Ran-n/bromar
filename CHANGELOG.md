@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added control over food and gold: what people work at in the whole realm or in one region, farms and mines, and a market that gives one for two.
 - Added a panel for the whole realm (key R) that says where food and gold come from, where they go and what will be left next turn.
 - Added the food and gold of each region to the map, with its farms and mines. Key H or the settings hide them.
+- Added tactics: an attack is a charge, a flank or a siege, and land is defended with a shield wall, an ambush or a sortie. Each beats one and loses to another, and the plan suggests one.
+- Added what every rival did last in a fight, so that their habits can be learned.
+- Added strength for attacks from several sides, and weakness for land without supplies and for landings from the sea.
+- Added a forecast with the worst and the best end of an attack.
 
 ### Changed
 
@@ -26,6 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Soldiers now cross any distance within connected land of their own in one turn. Those that come from farther than next door arrive after the fights. Attacks still go next door.
 - Every new game proposes another home, picked by chance; a button picks again, and a click on the map still chooses.
 - The bar at the top shows food, gold and soldiers with pictures, and how much they change each turn.
+- The stronger army wins and keeps the part by which it was stronger, instead of every soldier cancelling one.
+- The rivals attack from several sides, and choose how to fight by their character and level.
 - The rivals use farms, mines and the work of their people too.
 
 ### Fixed

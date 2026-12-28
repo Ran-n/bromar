@@ -1,11 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:07.115740
-+ Revised: 	2026/12/28 00:59:07.115740
++ Revised: 	2026/12/28 15:01:49.678534
 */
 
 //! How well rivals play. They never see or get more than the person does.
 
+use crate::temper::Temper;
+use bromar_rules::{Game, PlayerId, Stance, Tactic};
+use bromar_steward::{stance_against, tactic_against};
 use serde::{Deserialize, Serialize};
 
 /// How well rivals play.
@@ -45,6 +48,25 @@ impl Skill {
         match self {
             Self::Gentle => 5,
             Self::Fair | Self::Fierce => 10,
+        }
+    }
+
+    /// How `me` attacks `foe`: always in the same way, in answer to what the other did last, or in
+    /// answer to somebody who thinks like that.
+    pub(crate) fn tactic(self, world: &Game, (me, foe): (PlayerId, PlayerId)) -> Tactic {
+        match (self, world.habit(me).attack) {
+            (Self::Gentle, _) => Temper::of(me).tactic(),
+            (Self::Fierce, Some(last)) => last.beaten_by().beaten_by(),
+            _ => tactic_against(world, foe),
+        }
+    }
+
+    /// How `me` defends against `foe`, chosen in the same way.
+    pub(crate) fn stance(self, world: &Game, (me, foe): (PlayerId, PlayerId)) -> Stance {
+        match (self, world.habit(me).defence) {
+            (Self::Gentle, _) => Temper::of(me).stance(),
+            (Self::Fierce, Some(last)) => last.beaten_by().beaten_by(),
+            _ => stance_against(world, foe),
         }
     }
 }

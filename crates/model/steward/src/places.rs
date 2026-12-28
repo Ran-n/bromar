@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:33:01.932895
-+ Revised: 	2026/12/28 14:04:48.259510
++ Revised: 	2026/12/28 15:01:53.135783
 */
 
 //! Which region something is for.
@@ -49,7 +49,7 @@ pub fn forward(front: &Front, idle: &[u32], flag: Option<RegionId>) -> Vec<March
         let to = flag.filter(|flag| near.contains(flag)).or_else(|| border.min_by_key(lacking));
         if let Some(to) = to {
             there[to.index()] += troops;
-            marches.push(March { from, to, troops });
+            marches.push(March::new((from, to), troops));
         }
     }
     marches

@@ -51,7 +51,10 @@ The first key signs the releases. The backup key only signs if the first one is 
 
 ## Why Bromar?
 
-- **No luck.** One soldier cancels one soldier. The game tells you beforehand how an attack ends, from what you can see.
+- **No luck, but skill.** Attack from several sides, cut land off from its supplies, and guess how the other side will
+  fight: a charge, a flank or a siege against a shield wall, an ambush or a sortie. The game tells you beforehand the
+  worst and the best end, from what you can see.
+- **Rivals with habits.** You see how each of them fought last. Learn what they do next.
 - **No waiting.** Everyone plans at the same time.
 - **Fog of war.** You see your own land and what lies next to it. The rest is dark.
 - **Treaties that matter.** Peace, alliance, trade, free passage and tribute, in public or in secret. Any of them can be
@@ -67,7 +70,8 @@ The first key signs the releases. The backup key only signs if the first one is 
 ## How to play
 
 1. Pick your home on the map, how finely the world is divided, and the rivals.
-2. Click one of your regions, then a region next to it, to send soldiers there.
+2. Click one of your regions, then a region next to it, to send soldiers there. Choose how they attack, or leave it to
+   the plan.
 3. Open **The realm** in the bar at the top and choose where new gold goes. Food and gold are one store for all your
    land; new soldiers go where the danger is, or where you plant your flag.
 4. Change any region by hand in its own panel, when you want to: recruits, castles, a farm or a mine, what people work at.

@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:45:21.375822
-+ Revised: 	2026/12/28 12:45:21.375822
++ Revised: 	2026/12/28 15:01:49.405366
 */
 
 //! Runs a realm: the plan, the market, what people work at, the flag, and a new home each game.
 
 use crate::{begin, desk, place, press, start, texts};
 use bevy::prelude::*;
-use bromar_rules::{Goods, Lean, PlayerId, Works, pace};
+use bromar_rules::{Forecast, Goods, Lean, PlayerId, Stance, Tactic, Works, pace};
 use bromar_steward::{Plan, Shares, Work};
 use bromar_storage::Storage;
 use bromar_ui_shared::{Choice, Desk, Prefs, Speech};
@@ -173,4 +173,25 @@ fn the_plan_of_the_last_game_waits_for_the_next() {
     begin(&mut again);
     let plan = *again.world().resource::<Desk>().plan();
     assert_eq!(plan, Plan { shares: Shares::GROW, ..Plan::default() }, "but not its flag");
+}
+
+#[test]
+fn an_attack_gets_a_tactic_that_can_be_changed() {
+    let mut desk = desk();
+    let gaul = &mut desk.table.game.lands[place("gaul").index()];
+    (gaul.owner, gaul.troops) = (Some(PlayerId(2)), 7);
+    desk.sight = desk.table.sight();
+    desk.click(place("gaul"));
+    assert_eq!(desk.march().and_then(|march| march.tactic), Some(Tactic::Flank));
+    let [worst, best] = desk.forecast().expect("a forecast");
+    assert!(
+        matches!((worst, best), (Forecast::Theirs(_), Forecast::Ours(_))),
+        "{worst:?} {best:?}"
+    );
+    desk.set_tactic(Tactic::Siege);
+    desk.send(5);
+    assert_eq!(desk.march().and_then(|march| march.tactic), Some(Tactic::Siege), "it stays");
+    desk.set_stance(place("iberia"), Stance::Sortie);
+    desk.undo();
+    assert_ne!(desk.draft.stances.get(&place("iberia")), Some(&Stance::Sortie));
 }

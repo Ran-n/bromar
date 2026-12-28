@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.475301
-+ Revised: 	2026/12/28 02:02:25.606924
++ Revised: 	2026/12/28 15:01:50.209685
 */
 
 //! What happened in a turn, in the order it happened.
@@ -9,8 +9,16 @@
 use crate::game::PlayerId;
 use crate::orders::March;
 use crate::pact::Pact;
+use crate::tactic::{Stance, Tactic};
 use bromar_world::RegionId;
 use serde::{Deserialize, Serialize};
+
+/// How a fight was fought, as far as anybody chose.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Clash {
+    pub tactic: Option<Tactic>,
+    pub stance: Option<Stance>,
+}
 
 /// One thing that happened.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -35,6 +43,8 @@ pub enum Event {
         by: PlayerId,
         from: Option<PlayerId>,
         left: u32,
+        #[serde(default)]
+        how: Clash,
     },
     /// An attack failed.
     Held {
@@ -42,6 +52,8 @@ pub enum Event {
         owner: Option<PlayerId>,
         against: Vec<PlayerId>,
         left: u32,
+        #[serde(default)]
+        how: Clash,
     },
     Built {
         player: PlayerId,

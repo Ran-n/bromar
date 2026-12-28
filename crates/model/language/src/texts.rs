@@ -189,8 +189,8 @@ texts! {
     HelpMove: "Soldiers attack the regions next to theirs. Within your own connected land they reach any region in one turn, and arrive after the fights.",
         "Os soldados atacan as rexións veciñas. Dentro da túa terra, se está unida, chegan a calquera rexión nunha quenda, despois dos combates.";
     HelpFightTitle: "Fights", "Os combates";
-    HelpFight: "There is no luck. Each soldier cancels one soldier, and the attacker needs more than the defence. Castles, mountains, forests and allies next door help to defend. A tie keeps the land.",
-        "Non hai azar. Cada soldado anula outro, e quen ataca precisa máis ca a defensa. Castelos, montañas, bosques e aliados do lado axudan a defender. Co empate a terra non cambia de mans.";
+    HelpFight: "There is no luck: the stronger side wins, and a tie keeps the land. Attack from several sides to be stronger. Land cut off from the rest and without a castle defends worse. Charge beats sortie, flank beats shield wall and siege beats ambush; the other way round you lose strength. Watch what your rivals do: they have habits.",
+        "Non hai azar: gaña o lado máis forte, e co empate a terra non cambia de mans. Ataca dende varios lados para ser máis forte. A terra illada do resto e sen castelo defende peor. A carga gáñalle á saída, o flanqueo ao muro de escudos e o asedio á emboscada; ao revés perdes forza. Fíxate no que fan os teus rivais: teñen costumes.";
     HelpFoodTitle: "Food and gold", "Comida e ouro";
     HelpFoodText: "One food feeds two soldiers each turn. Without food, soldiers go home. Gold pays for recruits and castles. Recruits cannot march in the turn in which they arrive.",
         "Unha de comida mantén dous soldados cada quenda. Sen comida, os soldados vanse. O ouro paga recrutas e castelos. Os recrutas non poden marchar na quenda en que chegan.";
@@ -259,8 +259,8 @@ texts! {
     Quit: "Quit", "Saír";
     Intro1: "Everyone gives orders in secret, and then they all happen at once.",
         "Todos dan ordes en segredo e logo ocorren todas á vez.";
-    Intro2: "There is no luck: one soldier cancels one soldier.",
-        "Non hai azar: cada soldado anula outro soldado.";
+    Intro2: "There is no luck: you win by where and how you fight.",
+        "Non hai azar: gáñase por onde e como se loita.";
     Intro3: "You see only your land and what lies next to it.",
         "Só ves a túa terra e a que está ao seu carón.";
 
@@ -290,8 +290,24 @@ texts! {
     Mountains: "Mountains: defend like 2 soldiers", "Montañas: defenden coma 2 soldados";
     PickRegion: "Click one of your regions to give it orders.",
         "Preme nunha das túas rexións para darlle ordes.";
-    MarchHint: "To attack, click a region next to it.",
-        "Para atacar, preme nunha rexión veciña.";
+    MarchHint: "To attack, click a region next to it. From several sides you are stronger.",
+        "Para atacar, preme nunha rexión veciña. Dende varios lados es máis forte.";
+    HowToAttack: "Attack", "Ataque";
+    HowToDefend: "Defence", "Defensa";
+    Charge: "Charge", "Carga";
+    Flank: "Flank", "Flanqueo";
+    Siege: "Siege", "Asedio";
+    ShieldWall: "Shield wall", "Muro de escudos";
+    Ambush: "Ambush", "Emboscada";
+    Sortie: "Sortie", "Saída";
+    BeatsAndLoses: "Beats: {}. Loses to: {}.", "Gáñalle a: {}. Perde contra: {}.";
+    LastDefended: "{} last defended with: {}", "A última defensa de {}: {}";
+    LastAttacked: "{} last attacked with: {}", "O último ataque de {}: {}";
+    HowFought: "{} against {}", "{} contra {}";
+    Landing: "They come over the sea and fight a quarter weaker.",
+        "Chegan por mar e loitan cun cuarto menos de forza.";
+    CutOff: "No supplies reach this land: it defends much worse.",
+        "A esta terra non lle chegan subministracións: defende moito peor.";
     Move: "Move soldiers…", "Mover soldados…";
     MoveHint: "Now click where they should go. They can cross all your connected land in one turn.",
         "Agora preme onde deben ir. Nunha quenda poden cruzar toda a túa terra que estea unida.";
@@ -306,6 +322,12 @@ texts! {
         "Polo que ves, gañas e quédanche {}.";
     TheyHold: "From what you can see, they hold with {} left.",
         "Polo que ves, aguantan e quédanlles {}.";
+    WeTakeWith: "From what you can see, you win with {} to {} left.",
+        "Polo que ves, gañas e quédanche entre {} e {}.";
+    TheyHoldWith: "From what you can see, they hold with {} to {} left.",
+        "Polo que ves, aguantan e quédanlles entre {} e {}.";
+    Depends: "It depends on how they defend: at best you win with {} left, at worst they hold with {}.",
+        "Depende de como defendan: no mellor caso gañas e quédanche {}, no peor aguantan e quédanlles {}.";
     WeHave: "You will have {} there.", "Terás {} alí.";
     WouldBetray: "This breaks your treaty with {}. It costs {} gold, and rivals will trust you less.",
         "Isto rompe o teu tratado con {}. Cústache {} de ouro, e os rivais fiaranse menos de ti.";

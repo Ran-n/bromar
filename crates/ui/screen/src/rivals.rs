@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.327188
-+ Revised: 	2026/12/28 02:02:27.928236
++ Revised: 	2026/12/28 15:01:53.411677
 */
 
 //! The rivals, and the treaties with each.
@@ -58,6 +58,9 @@ fn line(kit: &mut Kit, panel: Entity, (desk, rival): (&Desk, PlayerId)) {
         return;
     }
     kit.say(one, (Words::RegionsOf, &[&size]), (Style::Small, Role::Faint));
+    if let Some(known) = crate::fighting::known(*kit.speech, desk, rival) {
+        kit.text(one, known, (Style::Small, Role::Faint));
+    }
     let bound = desk.sight.pacts.iter().filter(|pact| pact.between(Table::ME, rival));
     let bound: Vec<_> = bound.map(|pact| kit.speech.pact(pact.kind)).collect();
     if !bound.is_empty() && !open {

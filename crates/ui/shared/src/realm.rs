@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:35:39.395769
-+ Revised: 	2026/12/28 14:04:49.131755
++ Revised: 	2026/12/28 15:01:53.481020
 */
 
 //! What the person decides for the whole realm: the plan, the flag, what people work at, farms
@@ -9,8 +9,10 @@
 
 use crate::Desk;
 use bromar_rivals::Table;
-use bromar_rules::{Game, Goods, Lean, Ledger, March, Orders, Stores, Swap, Works, pace};
-use bromar_steward::{Front, Plan, Work};
+use bromar_rules::{
+    Game, Goods, Lean, Ledger, March, Orders, Stance, Stores, Swap, Tactic, Works, pace,
+};
+use bromar_steward::{Front, Plan, Work, tactic_against};
 use bromar_world::RegionId;
 
 impl Desk {
@@ -40,7 +42,8 @@ impl Desk {
         let lean = if plan.work == Work::ByHand { self.draft.lean } else { new.lean };
         let marches = std::mem::take(&mut self.draft.marches);
         let (focus, swap) = (std::mem::take(&mut self.draft.focus), self.draft.swap);
-        self.draft = Orders { marches, focus, swap, lean, ..new };
+        let stances = std::mem::take(&mut self.draft.stances);
+        self.draft = Orders { marches, focus, swap, lean, stances, ..new };
         self.keep_within_means();
     }
 
@@ -49,6 +52,28 @@ impl Desk {
         let allowed = self.draft.allowed(&self.table.game, &self.table.atlas, Table::ME);
         let Orders { recruits, castles, works, .. } = allowed;
         self.draft = Orders { recruits, castles, works, ..std::mem::take(&mut self.draft) };
+    }
+
+    /// The attack that the plan suggests against whoever holds a region.
+    pub(crate) fn usual_tactic(&self, at: RegionId) -> Option<Tactic> {
+        let owner = self.sight.land(at)?.owner.filter(|owner| *owner != Table::ME)?;
+        Some(tactic_against(&self.sight.known_world(), owner))
+    }
+
+    /// Chooses how the march being prepared attacks. Every army that goes there follows.
+    pub fn set_tactic(&mut self, tactic: Tactic) {
+        let Some(march) = self.march().filter(|march| march.tactic != Some(tactic)) else { return };
+        self.note();
+        let together = self.draft.marches.iter_mut().filter(|other| other.to == march.to);
+        together.for_each(|other| other.tactic = Some(tactic));
+    }
+
+    /// Chooses how a region is defended this turn.
+    pub fn set_stance(&mut self, region: RegionId, stance: Stance) {
+        if self.draft.stances.get(&region) != Some(&stance) {
+            self.note();
+            self.draft.stances.insert(region, stance);
+        }
     }
 
     /// Plants the flag, or takes it away from where it stands.
@@ -154,7 +179,7 @@ impl Desk {
                 marches.iter().filter(|march| march.from == from).map(|march| march.troops).sum();
             let troops = world.land(from).troops.saturating_sub(leaving);
             if troops > 0 {
-                marches.push(March { from, to, troops });
+                marches.push(March::new((from, to), troops));
             }
         }
         marches

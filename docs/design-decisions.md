@@ -81,6 +81,20 @@ window can't be closed.
 The icon is set from the main thread: Bevy runs systems on any thread, and only the main one knows the open windows. On
 Windows it comes from the program itself, which has a drawing for each size.
 
+## Fighting without luck
+
+When every soldier cancelled one soldier, the larger army always won, and playing well only meant having more. Now a
+fight compares strength (`strength.rs`, in hundredths of a soldier), and the winner keeps the part of the army by which
+it was stronger. Everybody who judges a fight uses the same function: the rules, the forecast, the rivals and the plan.
+
+- **Tactics follow from what everybody can see.** A rival that chose at random would be luck under another name. Each
+  one looks at how the others fought last (`Habit`): the gentle ones always do what they like best, the fair ones answer
+  your last fight, and the fierce ones expect you to answer theirs. All of that can be learned and used against them.
+- **The right tactic is worth a quarter**, so numbers and position still count.
+- **Land is cut off** when it hangs together neither with the largest part of its owner's land nor with a castle. It
+  follows from the map at the start of the turn, so nothing about it has to be saved.
+- **The forecast shows the worst and the best end**, because the other side's defence is the one thing nobody can see.
+
 ## Running the realm
 
 Food and gold were always one store for the whole realm, but recruits were raised region by region, so it did not feel

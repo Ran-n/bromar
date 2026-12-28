@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.173056
-+ Revised: 	2026/12/28 14:04:48.069661
++ Revised: 	2026/12/28 15:01:49.544238
 */
 
 //! What a rival orders in a turn.
@@ -12,8 +12,11 @@
 use crate::diplomacy::would_betray;
 use crate::skill::Skill;
 use crate::temper::Temper;
-use bromar_rules::{Game, Lean, March, Orders, PlayerId, Sight, Works, defence, land_to_win, pace};
-use bromar_steward::{Front, fitting_lean, forward, most_fed, works_place};
+use bromar_rules::{
+    Band, Game, Ground, Lean, March, Orders, PlayerId, SOLDIER, Sight, Works, assault, defence,
+    land_to_win, pace,
+};
+use bromar_steward::{Front, fitting_lean, forward, most_fed, stances, works_place};
 use bromar_world::{Atlas, RegionId};
 use std::cmp::Reverse;
 
@@ -33,6 +36,7 @@ pub fn plan(sight: &Sight, atlas: &Atlas, skill: Skill) -> Orders {
     mind.build();
     mind.improve();
     mind.recruit();
+    mind.defend();
     mind.orders
 }
 
@@ -51,7 +55,11 @@ struct Mind<'a> {
 /// A region worth taking.
 struct Target {
     region: RegionId,
-    /// Soldiers it takes.
+    /// Who holds it.
+    owner: Option<PlayerId>,
+    /// The strength it is defended with, and some more to be sure.
+    hold: u32,
+    /// Plain soldiers that it takes.
     need: u32,
     worth: u32,
 }
@@ -110,13 +118,12 @@ impl<'a> Mind<'a> {
             _ => {}
         }
         let margin = land.owner.map_or(0, |_| Temper::of(self.me).margin() + self.skill.doubt());
-        let walls =
-            if land.troops + margin > 0 { defence(&self.world, self.atlas, region) } else { 0 };
+        let hold = Ground::of(&self.world, self.atlas, region).hold(land.troops + margin);
         let gives = region.region().food + region.region().gold;
         // Land of others weakens them too.
         let taken = land.owner.map_or(0, |owner| 2 + self.alarm(owner));
         let worth = gives + 2 + u32::from(land.castle) * 3 + taken;
-        Some(Target { region, need: land.troops + walls + margin + 1, worth })
+        Some(Target { region, owner: land.owner, hold, need: hold / SOLDIER + 1, worth })
     }
 
     /// How much more it is worth to take land from a player who is close to winning.
@@ -130,17 +137,43 @@ impl<'a> Mind<'a> {
             let mut near: Vec<_> = self.atlas.around(target.region).to_vec();
             near.retain(|region| self.free(*region) > 0);
             near.sort_by_key(|region| (Reverse(self.free(*region)), *region));
-            let ready: u32 = near.iter().map(|region| self.free(*region)).sum();
-            if ready < target.need {
-                continue;
-            }
-            let mut missing = target.need;
-            for from in near {
-                let troops = missing.min(self.free(from));
-                self.send(March { from, to: target.region, troops });
-                missing -= troops;
+            for band in self.enough(&target, &near) {
+                let Band { from, troops, tactic, .. } = band;
+                self.send(March { from, to: target.region, troops, tactic });
             }
         }
+    }
+
+    /// The smallest number of armies that takes a target, or none if all together do not.
+    fn enough(&self, target: &Target, near: &[RegionId]) -> Vec<Band> {
+        let tactic = target.owner.map(|owner| self.skill.tactic(&self.world, (self.me, owner)));
+        let strong =
+            |bands: &[Band]| assault(self.atlas, target.region, (None, bands)) > target.hold;
+        let mut bands = Vec::new();
+        for from in near {
+            bands.push(Band { player: self.me, from: *from, troops: self.free(*from), tactic });
+            if strong(&bands) {
+                break;
+            }
+        }
+        if !strong(&bands) {
+            return Vec::new();
+        }
+        // The last of them sends no more than it takes.
+        let last = bands.len() - 1;
+        for troops in 1..=bands[last].troops {
+            bands[last].troops = troops;
+            if strong(&bands) {
+                break;
+            }
+        }
+        bands
+    }
+
+    /// Chooses how to defend against whoever is next door.
+    fn defend(&mut self) {
+        let choose = |foe| self.skill.stance(&self.world, (self.me, foe));
+        self.orders.stances = stances(&self.front(), choose);
     }
 
     fn send(&mut self, march: March) {
@@ -158,7 +191,9 @@ impl<'a> Mind<'a> {
             let around = self.atlas.around(from).iter();
             let foes = around.filter(|next| **next != to && self.front().foe(**next).is_some());
             let spare = if foes.count() == 0 { self.idle[from.index()] } else { self.free(from) };
-            self.send(March { from, to, troops: spare });
+            let tactic = self.orders.marches.iter().find(|march| march.to == to);
+            let tactic = tactic.and_then(|march| march.tactic);
+            self.send(March { from, to, troops: spare, tactic });
         }
     }
 
@@ -176,7 +211,7 @@ impl<'a> Mind<'a> {
         let mut missing = (need + need / 4).saturating_sub(self.free(camp));
         for from in near {
             let troops = missing.min(self.free(from));
-            self.send(March { from, to: camp, troops });
+            self.send(March::new((from, camp), troops));
             missing -= troops;
         }
     }

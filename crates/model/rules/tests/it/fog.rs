@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.811358
-+ Revised: 	2026/12/27 21:30:48.811358
++ Revised: 	2026/12/28 15:01:52.305762
 */
 
 use crate::desk::{BLUE, Desk, GOLD, RED, place};
@@ -44,7 +44,7 @@ fn secret_treaties_are_known_to_the_two_only() {
 fn the_forecast_is_what_happens_when_nobody_interferes() {
     for troops in 1..=9 {
         let desk = Desk::new().put(RED, "gaul", 9).put(BLUE, "italy", 3).castle("italy");
-        let march = March { from: place("gaul"), to: place("italy"), troops };
+        let march = March::new((place("gaul"), place("italy")), troops);
         let orders = Orders { marches: vec![march], ..Orders::default() };
         let told = desk.game.sight(&desk.atlas, RED).forecast(&desk.atlas, &orders, march.to);
         let mut desk = desk.march(RED, ["gaul", "italy"], troops);

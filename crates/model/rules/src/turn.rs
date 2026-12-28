@@ -1,21 +1,24 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.711923
-+ Revised: 	2026/12/28 02:02:26.006041
++ Revised: 	2026/12/28 15:01:52.216563
 */
 
 //! Carries out the orders of all players at the same time.
 //!
 //! The order of the players never matters: every step looks at the world as it was before it.
 
-use crate::event::Event;
-use crate::fight::{Band, defence, fight};
+use crate::event::{Clash, Event};
+use crate::fight::{Band, Field, fight};
 use crate::game::{Game, Land, PlayerId};
 use crate::orders::{March, Orders};
 use crate::pace;
 use crate::pact::PactKind;
-use bromar_world::Atlas;
+use crate::strength::Ground;
+use crate::tactic::Stance;
+use bromar_world::{Atlas, RegionId};
 use std::cmp::Reverse;
+use std::collections::BTreeMap;
 
 /// Plays one turn. `orders` has one entry for each player; what the rules forbid is left out.
 pub fn play_turn(game: &mut Game, atlas: &Atlas, orders: &[Orders]) -> Vec<Event> {
@@ -36,7 +39,8 @@ pub fn play_turn(game: &mut Game, atlas: &Atlas, orders: &[Orders]) -> Vec<Event
         game.land(march.to).owner == Some(*player) && !atlas.touch(march.from, march.to)
     };
     let (far, near): (Vec<_>, Vec<_>) = marches.into_iter().partition(far);
-    arrive(game, atlas, &near, &mut events);
+    let stances = orders.iter().flat_map(|(_, orders)| orders.stances.clone()).collect();
+    arrive(game, atlas, (&near, &stances), &mut events);
     join(game, &far);
     build(game, &orders, &mut events);
     settle(game, &mut events);
@@ -118,17 +122,34 @@ fn meet(
 }
 
 /// Fights over every region at once.
-fn arrive(game: &mut Game, atlas: &Atlas, marches: &[(PlayerId, March)], events: &mut Vec<Event>) {
+fn arrive(
+    game: &mut Game,
+    atlas: &Atlas,
+    (marches, stances): (&[(PlayerId, March)], &BTreeMap<RegionId, Stance>),
+    events: &mut Vec<Event>,
+) {
+    let mut clashes: Vec<(u32, PlayerId, Clash)> = Vec::new();
     let mut lands = game.lands.clone();
     let mut back = Vec::new();
     for region in game.world.regions() {
         let bands: Vec<Band> = marches
             .iter()
             .filter(|(_, march)| march.to == region)
-            .map(|(player, march)| Band { player: *player, from: march.from, troops: march.troops })
+            .map(|(player, March { from, troops, tactic, .. })| Band {
+                player: *player,
+                from: *from,
+                troops: *troops,
+                tactic: *tactic,
+            })
             .collect();
-        let outcome = fight(game, region, &bands, defence(game, atlas, region));
+        if bands.is_empty() {
+            continue;
+        }
         let land = *game.land(region);
+        let stance = stances.get(&region).copied();
+        let field = Field { atlas, region, ground: Ground::of(game, atlas, region), stance };
+        let outcome = fight(game, field, &bands);
+        clashes.extend(heard(&land, &bands, stance));
         let focus = land.focus.filter(|_| land.owner == outcome.owner);
         lands[region.index()] =
             Land { owner: outcome.owner, troops: outcome.troops, focus, ..land };
@@ -142,6 +163,31 @@ fn arrive(game: &mut Game, atlas: &Atlas, marches: &[(PlayerId, March)], events:
         }
     }
     game.lands = lands;
+    talk(game, clashes);
+}
+
+/// Lets everybody hear how each player fought. The largest army of each is what they talk about.
+fn talk(game: &mut Game, mut clashes: Vec<(u32, PlayerId, Clash)>) {
+    clashes.sort_by_key(|(troops, player, _)| (*troops, *player));
+    for (_, player, how) in clashes {
+        let habit = game.habit_mut(player);
+        habit.attack = how.tactic.or(habit.attack);
+        habit.defence = how.stance.or(habit.defence);
+    }
+}
+
+/// How each player fought here, with the soldiers they had. Fights for free land and for land
+/// without soldiers teach nobody anything.
+fn heard(land: &Land, bands: &[Band], stance: Option<Stance>) -> Vec<(u32, PlayerId, Clash)> {
+    let Some(owner) = land.owner.filter(|_| land.troops > 0) else { return Vec::new() };
+    let foes = bands.iter().filter(|band| band.player != owner);
+    let mut heard: Vec<_> = foes
+        .map(|band| (band.troops, band.player, Clash { tactic: band.tactic, stance: None }))
+        .collect();
+    if !heard.is_empty() {
+        heard.push((land.troops, owner, Clash { tactic: None, stance }));
+    }
+    heard
 }
 
 /// Adds the soldiers that come from far away. Those that find the place lost go back, and are lost

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.578277
-+ Revised: 	2026/12/28 02:02:25.735854
++ Revised: 	2026/12/28 15:01:50.833442
 */
 
 //! The rules of the game: orders given in secret, fights without luck, treaties and fog.
@@ -17,16 +17,20 @@ mod orders;
 mod pact;
 mod realm;
 mod sight;
+mod strength;
+mod tactic;
 mod turn;
 
-pub use event::Event;
-pub use fight::defence;
+pub use event::{Clash, Event};
+pub use fight::{Band, defence};
 pub use game::{Game, Land, PlayerId, Stores, land_to_win};
 pub use ledger::Ledger;
 pub use orders::{March, Orders};
 pub use pact::{Offer, Pact, PactKind};
 pub use realm::{Goods, Lean, Swap, Works};
 pub use sight::{Forecast, Sight};
+pub use strength::{Ground, SOLDIER, assault};
+pub use tactic::{Habit, Stance, Tactic};
 pub use turn::play_turn;
 
 /// Numbers that set the pace of the game.
@@ -45,6 +49,16 @@ pub mod pace {
     pub const MUSTER: [u32; 2] = [4, 8];
     /// Defenders that a castle counts for.
     pub const CASTLE_WALLS: u32 = 4;
+    /// What the right tactic adds to a hundred of strength, and the wrong one takes away.
+    pub const TACTIC: u32 = 25;
+    /// What every further side that an attack comes from adds to a hundred of strength, and the
+    /// most that they add together.
+    pub const PINCER: u32 = 20;
+    pub const MOST_PINCER: u32 = 60;
+    /// What attackers that come over the sea lack of a hundred of strength.
+    pub const LANDING: u32 = 25;
+    /// What defenders without supplies lack of a hundred of strength.
+    pub const CUT_OFF: u32 = 40;
     /// Soldiers that one food keeps for a turn.
     pub const FED_BY_ONE: u32 = 2;
     /// Food and gold that a trade treaty gives each side every turn.

@@ -1,16 +1,17 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.296929
-+ Revised: 	2026/12/28 14:04:48.913122
++ Revised: 	2026/12/28 15:01:53.375399
 */
 
 //! The chosen region and the orders for it.
 
+use crate::fighting;
 use crate::kit::{Kit, column, row};
 use bevy::prelude::*;
 use bromar_language::Text as Words;
 use bromar_rivals::Table;
-use bromar_rules::{Forecast, Land, Lean, March, Works, pace};
+use bromar_rules::{Land, Lean, March, Works, pace};
 use bromar_ui_shared::icons::Icon;
 use bromar_ui_shared::theme::{Role, Style};
 use bromar_ui_shared::{Desk, Stage};
@@ -48,7 +49,10 @@ pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
         raise(&mut kit, panel, (&desk, region));
         match desk.march() {
             Some(march) => prepare(&mut kit, panel, (&desk, march)),
-            None => hint(&mut kit, panel, (&desk, region)),
+            None => {
+                fighting::defend(&mut kit, panel, (&desk, region));
+                hint(&mut kit, panel, (&desk, region));
+            }
         }
     }
 }
@@ -74,6 +78,9 @@ fn describe(kit: &mut Kit, panel: Entity, (desk, region, land): (&Desk, RegionId
         None => {}
         Some(Works::Farm) => kit.say(panel, (Words::HasFarm, &[&pace::WORKS_GIVE]), small),
         Some(Works::Mine) => kit.say(panel, (Words::HasMine, &[&pace::WORKS_GIVE]), small),
+    }
+    if desk.sight.known_world().cut_off(&desk.table.atlas, region) {
+        kit.say(panel, (Words::CutOff, &[]), (Style::Small, Role::Alarm));
     }
     if land.castle {
         kit.say(panel, (Words::Castle, &[]), small);
@@ -184,18 +191,12 @@ fn prepare(kit: &mut Kit, panel: Entity, (desk, march): (&Desk, March)) {
     let cancel = kit.speech.say(Words::CancelMarch);
     kit.act(line, (Role::Raised, cancel), |desk| desk.send(0));
 
-    let peaceful = desk.owns(march.to);
-    match desk.forecast() {
-        Some(Forecast::Ours(left)) if peaceful => {
-            kit.say(panel, (Words::WeHave, &[&left]), (Style::Body, Role::Ink));
-        }
-        Some(Forecast::Ours(left)) => {
-            kit.say(panel, (Words::WeTake, &[&left]), (Style::Strong, Role::Ink));
-        }
-        Some(Forecast::Theirs(left)) => {
-            kit.say(panel, (Words::TheyHold, &[&left]), (Style::Strong, Role::Accent));
-        }
-        None => {}
+    fighting::attack(kit, panel, (desk, march));
+    if desk.table.atlas.by_sea(march.from, march.to) && !desk.owns(march.to) {
+        kit.say(panel, (Words::Landing, &[]), (Style::Small, Role::Faint));
+    }
+    if let Some(ends) = desk.forecast() {
+        fighting::outcome(kit, panel, (ends, desk.owns(march.to)));
     }
     if let Some(victim) = desk.victim(march.to) {
         let name = kit.speech.player(victim);

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.873267
-+ Revised: 	2026/12/28 14:04:49.058223
++ Revised: 	2026/12/28 15:01:53.447022
 */
 
 //! The game on the table and what the person is doing with it.
@@ -246,11 +246,13 @@ impl Desk {
         let (Some(from), Some(to)) = (self.chosen, self.aim) else { return };
         let before = self.draft.clone();
         self.note();
+        let tactic = self.march().and_then(|march| march.tactic);
         let marches = &mut self.draft.marches;
         marches.retain(|march| (march.from, march.to) != (from, to));
         let troops = troops.min(self.idle(from));
         if troops > 0 {
-            self.draft.marches.push(March { from, to, troops });
+            let tactic = tactic.or_else(|| self.usual_tactic(to));
+            self.draft.marches.push(March { from, to, troops, tactic });
         } else {
             self.aim = None;
         }
@@ -340,10 +342,11 @@ impl Desk {
         }
     }
 
-    /// How the march being prepared would end, as far as the person can see.
+    /// How the march being prepared would end, as far as the person can see: at worst and at best,
+    /// because nobody knows how the other side will defend.
     #[must_use]
-    pub fn forecast(&self) -> Option<Forecast> {
-        Some(self.sight.forecast(&self.table.atlas, &self.draft, self.march()?.to))
+    pub fn forecast(&self) -> Option<[Forecast; 2]> {
+        Some(self.sight.outlook(&self.table.atlas, &self.draft, self.march()?.to))
     }
 
     /// The partner that a march to this region would betray.

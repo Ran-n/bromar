@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.976901
-+ Revised: 	2026/12/28 14:04:48.880199
++ Revised: 	2026/12/28 15:01:53.340578
 */
 
 //! What the last turn brought, and what rivals offer.
 
+use crate::fighting;
 use crate::kit::{Kit, column, row};
 use bevy::prelude::*;
 use bromar_language::Text as Words;
@@ -83,11 +84,12 @@ fn tell(speech: Speech, event: &Event) -> Option<(String, bool)> {
             (speech.say_with(Words::NewsBetrayed, &[&name(*by), &within(speech, *of)]), true)
         }
         Event::Taken { .. } => taken(speech, event)?,
-        Event::Held { region, owner, against, left } => {
+        Event::Held { region, owner, against, left, how } => {
             let held = *owner == Some(me);
             let words = if held { Words::NewsYouHeld } else { Words::NewsHeld };
             let told = speech.say_with(words, &[&speech.region(*region), left]);
-            (told, held || against.contains(&me))
+            let mine = held || against.contains(&me);
+            (with(told, fighting::told(speech, how).filter(|_| mine)), mine)
         }
         Event::Met { one, other } => {
             let march = one.1;
@@ -117,15 +119,21 @@ fn tell(speech: Speech, event: &Event) -> Option<(String, bool)> {
 
 /// Land that changed hands.
 fn taken(speech: Speech, event: &Event) -> Option<(String, bool)> {
-    let Event::Taken { region, by, from, left } = event else { return None };
+    let Event::Taken { region, by, from, left, how } = event else { return None };
+    let fought = fighting::told(speech, how);
     let (place, winner) = (speech.region(*region), speech.player(*by));
     Some(if *by == Table::ME {
-        (speech.say_with(Words::NewsYouTook, &[&place, left]), true)
+        (with(speech.say_with(Words::NewsYouTook, &[&place, left]), fought), true)
     } else if *from == Some(Table::ME) {
-        (speech.say_with(Words::NewsYouLost, &[&place, &winner]), true)
+        (with(speech.say_with(Words::NewsYouLost, &[&place, &winner]), fought), true)
     } else {
         (speech.say_with(Words::NewsTook, &[&place, &winner]), false)
     })
+}
+
+/// A line of news with how the fight was fought.
+fn with(told: String, how: Option<String>) -> String {
+    how.map_or_else(|| told.clone(), |how| format!("{told} ({how})"))
 }
 
 /// The name of a player inside a sentence, where "you" is not a name.

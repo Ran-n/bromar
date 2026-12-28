@@ -11,6 +11,7 @@
 mod about;
 mod chart;
 mod clock;
+mod fighting;
 mod games;
 mod help;
 mod keys;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:33:02.060339
-+ Revised: 	2026/12/28 14:04:48.345202
++ Revised: 	2026/12/28 15:01:53.194380
 */
 
 //! Lets the steward run small realms.
@@ -73,7 +73,9 @@ const fn by_hand() -> Plan {
 
 #[test]
 fn without_a_plan_nothing_is_ordered() {
-    assert_eq!(Realm::new(100).planned(by_hand()).arrange(), Orders::default());
+    let orders = Realm::new(100).planned(by_hand()).arrange();
+    // Only how to defend is chosen, and one may choose something else.
+    assert_eq!(orders, Orders { stances: orders.stances.clone(), ..Orders::default() });
 }
 
 #[test]
@@ -173,7 +175,7 @@ fn idle_soldiers_leave_the_inner_land() {
     assert!(realm.atlas.touch(*to, place("steppe")));
     let flag = Plan { flag: Some(place("isles")), ..forward };
     let marches = realm.planned(flag).arrange().marches;
-    assert!(marches.contains(&March { from: place("gaul"), to: place("isles"), troops: 7 }));
+    assert!(marches.contains(&March::new((place("gaul"), place("isles")), 7)));
 }
 
 #[test]

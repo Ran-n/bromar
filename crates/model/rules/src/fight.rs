@@ -1,15 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.512038
-+ Revised: 	2026/12/27 21:30:48.512038
++ Revised: 	2026/12/28 15:01:50.368955
 */
 
-//! Fights over one region. Every soldier cancels one soldier, and nothing is left to chance.
+//! Fights over one region. The stronger side wins and keeps the part of its army by which it was
+//! stronger, and nothing is left to chance.
 
-use crate::event::Event;
+use crate::event::{Clash, Event};
 use crate::game::{Game, PlayerId};
 use crate::pace;
 use crate::pact::PactKind;
+use crate::strength::{Ground, SOLDIER, assault};
+use crate::tactic::{Stance, Tactic};
 use bromar_world::{Atlas, RegionId, Terrain};
 use std::cmp::Reverse;
 
@@ -19,18 +22,24 @@ pub struct Band {
     pub player: PlayerId,
     pub from: RegionId,
     pub troops: u32,
+    pub tactic: Option<Tactic>,
+}
+
+/// Where a fight is and what helps the defenders.
+#[derive(Clone, Copy)]
+pub struct Field<'a> {
+    pub atlas: &'a Atlas,
+    pub region: RegionId,
+    pub ground: Ground,
+    pub stance: Option<Stance>,
 }
 
 /// Attackers that fight as one.
 struct Side {
     /// The players and their soldiers, the largest army first.
     armies: Vec<(PlayerId, u32)>,
-}
-
-impl Side {
-    fn strength(&self) -> u32 {
-        self.armies.iter().map(|(_, troops)| troops).sum()
-    }
+    bands: Vec<Band>,
+    strength: u32,
 }
 
 /// Defenders that a region counts besides its soldiers, while it has any: walls, rough land and
@@ -62,34 +71,55 @@ pub struct Outcome {
     pub back: Vec<Band>,
 }
 
-/// Fights over a region. The game still shows who stood where after all armies had left, and
-/// `extra` is what [`defence`] gave then.
-pub fn fight(game: &Game, region: RegionId, bands: &[Band], extra: u32) -> Outcome {
-    let owner = game.land(region).owner;
+/// Fights over a region. The game still shows who stood where after all armies had left, and the
+/// field is as it was then.
+pub fn fight(game: &Game, field: Field, bands: &[Band]) -> Outcome {
+    let owner = game.land(field.region).owner;
     let (friends, foes): (Vec<Band>, Vec<Band>) =
         bands.iter().partition(|band| Some(band.player) == owner);
-    let garrison = game.land(region).troops + friends.iter().map(|band| band.troops).sum::<u32>();
+    let garrison =
+        game.land(field.region).troops + friends.iter().map(|band| band.troops).sum::<u32>();
     if foes.is_empty() {
         return Outcome { event: None, owner, troops: garrison, back: Vec::new() };
     }
-    let sides = sides(game, &foes);
-    let best = sides[0].strength();
-    let second = sides.get(1).map_or(0, Side::strength);
-    let hold = if garrison > 0 { garrison + extra } else { 0 };
+    let sides = sides(game, field, &foes);
+    let how = Clash {
+        tactic: sides[0].bands.iter().max_by_key(|band| band.troops).and_then(|band| band.tactic),
+        stance: field.stance.filter(|_| garrison > 0),
+    };
+    let best = sides[0].strength;
+    let second = sides.get(1).map_or(0, |side| side.strength);
+    let hold = field.ground.hold(garrison);
     if best > hold && best > second {
-        return conquer(region, owner, &sides[0], (best - hold.max(second), &foes));
+        return conquer((field.region, owner, how), &sides[0], hold.max(second));
     }
-    let losses = best.saturating_sub(extra);
-    let troops = garrison.saturating_sub(losses).max(garrison.min(1));
+    let left = left_of(
+        garrison,
+        field.ground.garrison(garrison),
+        best.saturating_sub(field.ground.extra * SOLDIER),
+    );
+    let troops = left.max(garrison.min(1));
     let mut against: Vec<_> = foes.iter().map(|band| band.player).collect();
     against.sort_unstable();
     against.dedup();
-    let event = Some(Event::Held { region, owner, against, left: troops });
+    let event = Some(Event::Held { region: field.region, owner, against, left: troops, how });
     Outcome { event, owner, troops, back: Vec::new() }
 }
 
+/// Soldiers left of an army of this strength once this much of it is lost.
+pub const fn left_of(troops: u32, strength: u32, lost: u32) -> u32 {
+    if strength == 0 {
+        return 0;
+    }
+    let left = troops as u64 * strength.saturating_sub(lost) as u64 / strength as u64;
+    #[expect(clippy::cast_possible_truncation, reason = "never more than there were")]
+    {
+        left as u32
+    }
+}
+
 /// Groups the attackers with their allies, the strongest group first.
-fn sides(game: &Game, foes: &[Band]) -> Vec<Side> {
+fn sides(game: &Game, field: Field, foes: &[Band]) -> Vec<Side> {
     let mut armies: Vec<(PlayerId, u32)> = Vec::new();
     for band in foes {
         match armies.iter_mut().find(|(player, _)| *player == band.player) {
@@ -103,29 +133,33 @@ fn sides(game: &Game, foes: &[Band]) -> Vec<Side> {
         let present: Vec<_> = armies.iter().map(|(player, _)| *player).collect();
         let group = game.friends_of(leader, &present);
         let (side, rest) = armies.into_iter().partition(|(player, _)| group.contains(player));
-        sides.push(Side { armies: side });
+        let bands: Vec<_> =
+            foes.iter().filter(|band| group.contains(&band.player)).copied().collect();
+        let strength = assault(field.atlas, field.region, (field.stance, &bands));
+        sides.push(Side { armies: side, bands, strength });
         armies = rest;
     }
-    sides.sort_by_key(|side| Reverse(side.strength()));
+    sides.sort_by_key(|side| Reverse(side.strength));
     sides
 }
 
 /// Shares out what is left of the winners. The land goes to the largest army among them.
 fn conquer(
-    region: RegionId,
-    from: Option<PlayerId>,
+    (region, from, how): (RegionId, Option<PlayerId>, Clash),
     side: &Side,
-    (left, foes): (u32, &[Band]),
+    lost: u32,
 ) -> Outcome {
     let by = side.armies[0].0;
+    let all: u32 = side.armies.iter().map(|(_, troops)| troops).sum();
+    let left = left_of(all, side.strength, lost).max(1);
     let mut back = Vec::new();
     for (player, troops) in &side.armies[1..] {
-        let troops = left * troops / side.strength();
-        if let Some(band) = foes.iter().find(|band| band.player == *player && troops > 0) {
+        let troops = left * troops / all;
+        if let Some(band) = side.bands.iter().find(|band| band.player == *player && troops > 0) {
             back.push(Band { troops, ..*band });
         }
     }
     let troops = left - back.iter().map(|band| band.troops).sum::<u32>();
-    let event = Some(Event::Taken { region, by, from, left: troops });
+    let event = Some(Event::Taken { region, by, from, left: troops, how });
     Outcome { event, owner: Some(by), troops, back }
 }

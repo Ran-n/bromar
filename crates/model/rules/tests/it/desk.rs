@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.744486
-+ Revised: 	2026/12/28 02:02:26.081291
++ Revised: 	2026/12/28 15:01:52.262843
 */
 
 //! A small world to try things in.
@@ -57,7 +57,7 @@ impl Desk {
     }
 
     pub fn march(mut self, player: PlayerId, way: [&str; 2], troops: u32) -> Self {
-        let march = March { from: place(way[0]), to: place(way[1]), troops };
+        let march = March::new((place(way[0]), place(way[1])), troops);
         self.orders[player.index()].marches.push(march);
         self
     }

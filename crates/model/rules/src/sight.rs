@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.676174
-+ Revised: 	2026/12/28 02:02:25.927429
++ Revised: 	2026/12/28 15:01:51.582672
 */
 
 //! What one player knows. Everything out of sight is dark: nothing is remembered.
@@ -11,6 +11,7 @@ use crate::game::{Game, Land, PlayerId, Stores};
 use crate::orders::Orders;
 use crate::pact::{Pact, PactKind};
 use crate::realm::Lean;
+use crate::tactic::{Habit, Stance};
 use crate::turn::play_turn;
 use bromar_world::{Atlas, RegionId, World};
 
@@ -25,6 +26,8 @@ pub struct Sight {
     pub stores: Stores,
     /// What the player's people work at.
     pub lean: Lean,
+    /// How each player fought last.
+    pub habits: Vec<Habit>,
     /// Public treaties, and the player's own.
     pub pacts: Vec<Pact>,
     /// How many treaties each player has broken.
@@ -77,6 +80,7 @@ impl Game {
                 .collect(),
             stores: self.stores[player.index()],
             lean: self.lean(player),
+            habits: self.habits.clone(),
             pacts: self.pacts.iter().filter(|p| !p.secret || p.binds(player)).copied().collect(),
             betrayals: self.betrayals.clone(),
             sizes: self.players().map(|player| self.held_by(player).count()).collect(),
@@ -103,6 +107,7 @@ impl Sight {
             lands: self.lands.iter().map(|land| land.unwrap_or_default()).collect(),
             stores,
             leans,
+            habits: self.habits.clone(),
             pacts: self.pacts.clone(),
             betrayals: self.betrayals.clone(),
             winners: Vec::new(),
@@ -112,11 +117,34 @@ impl Sight {
     /// How these orders would end at a region, by the very rules that will decide it.
     #[must_use]
     pub fn forecast(&self, atlas: &Atlas, orders: &Orders, at: RegionId) -> Forecast {
+        self.foretell(atlas, (orders, at), None)
+    }
+
+    /// The same for the worst and the best way in which the owner could defend it.
+    #[must_use]
+    pub fn outlook(&self, atlas: &Atlas, orders: &Orders, at: RegionId) -> [Forecast; 2] {
+        let mut ends = Stance::ALL.map(|stance| self.foretell(atlas, (orders, at), Some(stance)));
+        ends.sort_by_key(|end| match end {
+            Forecast::Ours(left) => i64::from(*left),
+            Forecast::Theirs(left) => -1 - i64::from(*left),
+        });
+        [ends[0], ends[2]]
+    }
+
+    fn foretell(
+        &self,
+        atlas: &Atlas,
+        (orders, at): (&Orders, RegionId),
+        stance: Option<Stance>,
+    ) -> Forecast {
         let mut world = self.known_world();
         // Hunger comes after the fights and is shown elsewhere.
         world.stores[self.me.index()].food = u32::MAX / 2;
         let mut all = vec![Orders::default(); self.sizes.len()];
         all[self.me.index()] = orders.clone();
+        if let Some(owner) = world.land(at).owner.filter(|owner| *owner != self.me) {
+            all[owner.index()].stances.extend(stance.map(|stance| (at, stance)));
+        }
         let events = play_turn(&mut world, atlas, &all);
         let kept = events.iter().find_map(|event| match event {
             Event::Taken { region, by, left, .. } if *region == at && *by == self.me => {

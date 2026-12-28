@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.612479
-+ Revised: 	2026/12/28 14:04:48.169725
++ Revised: 	2026/12/28 15:01:51.435585
 */
 
 //! What a player wants to happen this turn.
@@ -10,6 +10,7 @@ use crate::game::{Game, PlayerId, Stores};
 use crate::pace;
 use crate::pact::PactKind;
 use crate::realm::{Lean, Swap, Works};
+use crate::tactic::{Stance, Tactic};
 use bromar_world::{Atlas, RegionId};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -20,6 +21,17 @@ pub struct March {
     pub from: RegionId,
     pub to: RegionId,
     pub troops: u32,
+    /// How they attack, if anybody chose.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tactic: Option<Tactic>,
+}
+
+impl March {
+    /// A march without a tactic of its own.
+    #[must_use]
+    pub const fn new((from, to): (RegionId, RegionId), troops: u32) -> Self {
+        Self { from, to, troops, tactic: None }
+    }
 }
 
 /// The secret orders of one player.
@@ -40,6 +52,9 @@ pub struct Orders {
     /// The visit to the market, before anything is paid.
     #[serde(default)]
     pub swap: Option<Swap>,
+    /// How regions are defended this turn. The others just stand their ground.
+    #[serde(default)]
+    pub stances: BTreeMap<RegionId, Stance>,
 }
 
 impl Orders {
@@ -80,6 +95,12 @@ impl Orders {
         let mut allowed = Self {
             marches: self.allowed_marches(game, atlas, player),
             lean: self.lean,
+            stances: self
+                .stances
+                .iter()
+                .filter(|(r, _)| mine(**r))
+                .map(|(r, s)| (*r, *s))
+                .collect(),
             focus: focus.map(|(region, lean)| (*region, *lean)).collect(),
             swap: self.swap.map(|swap| swap.within(stores)).filter(|swap| swap.amount > 0),
             ..Self::default()
@@ -111,21 +132,22 @@ impl Orders {
     }
 
     fn allowed_marches(&self, game: &Game, atlas: &Atlas, player: PlayerId) -> Vec<March> {
-        let mut ways: BTreeMap<(RegionId, RegionId), u32> = BTreeMap::new();
+        let mut ways: BTreeMap<(RegionId, RegionId), (u32, Option<Tactic>)> = BTreeMap::new();
         let mine = |region: RegionId| game.land(region).owner == Some(player);
         for march in self.marches.iter().filter(|march| mine(march.from)) {
             if game.reach(atlas, player, march.from).contains(&march.to) {
-                let troops = ways.entry((march.from, march.to)).or_default();
+                let (troops, tactic) = ways.entry((march.from, march.to)).or_default();
                 *troops = troops.saturating_add(march.troops);
+                *tactic = (*tactic).max(march.tactic);
             }
         }
         let mut home: Vec<u32> = game.lands.iter().map(|land| land.troops).collect();
         let mut marches = Vec::new();
-        for ((from, to), wanted) in ways {
+        for ((from, to), (wanted, tactic)) in ways {
             let troops = wanted.min(home[from.index()]);
             home[from.index()] -= troops;
             if troops > 0 {
-                marches.push(March { from, to, troops });
+                marches.push(March { from, to, troops, tactic });
             }
         }
         marches

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:33:01.974703
-+ Revised: 	2026/12/28 14:04:48.304063
++ Revised: 	2026/12/28 15:01:53.165824
 */
 
 //! The plan of a player, and the orders that follow from it.
@@ -9,6 +9,7 @@
 use crate::front::Front;
 use crate::places::{forward, muster_places, works_place};
 use crate::purse::Purse;
+use crate::reading::{stance_against, stances};
 use bromar_rules::{Game, Lean, Orders, PlayerId, Sight, Works, pace};
 use bromar_world::{Atlas, RegionId};
 use serde::{Deserialize, Serialize};
@@ -145,6 +146,7 @@ pub fn arrange(plan: &Plan, sight: &Sight, atlas: &Atlas) -> Orders {
             troops -= raised;
         }
     }
+    orders.stances = stances(&front, |foe| stance_against(&world, foe));
     if plan.forward {
         let idle: Vec<u32> = world.lands.iter().map(|land| land.troops).collect();
         orders.marches = forward(&front, &idle, plan.flag);

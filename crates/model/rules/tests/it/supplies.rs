@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.909936
-+ Revised: 	2026/12/27 21:30:48.909936
++ Revised: 	2026/12/28 15:01:52.401468
 */
 
 use crate::desk::{Desk, RED, place};
@@ -34,9 +34,9 @@ fn orders_beyond_the_means_are_cut_down() {
     desk.game.stores[0].gold = 17;
     let mut orders = Orders::default();
     for (to, troops) in [("italy", 3), ("danube", 3), ("china", 1)] {
-        orders.marches.push(March { from: place("gaul"), to: place(to), troops });
+        orders.marches.push(March::new((place("gaul"), place(to)), troops));
     }
-    orders.marches.push(March { from: place("cape"), to: place("congo"), troops: 1 });
+    orders.marches.push(March::new((place("cape"), place("congo")), 1));
     orders.castles.insert(place("gaul"));
     orders.castles.insert(place("alaska"));
     orders.recruits.insert(place("gaul"), 50);

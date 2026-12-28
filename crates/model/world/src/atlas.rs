@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.010221
-+ Revised: 	2026/12/28 02:02:26.429998
++ Revised: 	2026/12/28 15:01:53.224100
 */
 
 //! The drawn map: which region every dot belongs to, and what follows from that.
@@ -92,6 +92,12 @@ impl Atlas {
     #[must_use]
     pub fn lanes(&self) -> &[(RegionId, RegionId)] {
         &self.lanes
+    }
+
+    /// Whether one comes from one region to the other only over the sea.
+    #[must_use]
+    pub fn by_sea(&self, one: RegionId, other: RegionId) -> bool {
+        self.lanes.contains(&(one, other)) || self.lanes.contains(&(other, one))
     }
 
     /// The region at a dot, if there is land.

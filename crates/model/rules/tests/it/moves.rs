@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:35:38.092069
-+ Revised: 	2026/12/28 12:35:38.092069
++ Revised: 	2026/12/28 15:01:52.370408
 */
 
 use crate::desk::{BLUE, Desk, RED, place};
@@ -54,7 +54,7 @@ fn who_comes_from_far_away_is_too_late_for_the_fight() {
 #[test]
 fn a_route_follows_the_own_land() {
     let desk = line();
-    let march = |from, to| March { from: place(from), to: place(to), troops: 1 };
+    let march = |from, to| March::new((place(from), place(to)), 1);
     let route = desk.game.route(&desk.atlas, (RED, &march("iberia", "anatolia")));
     assert_eq!(route, ["iberia", "gaul", "danube", "anatolia"].map(place));
     let next = desk.game.route(&desk.atlas, (RED, &march("iberia", "maghreb")));
