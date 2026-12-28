@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 10:37:44.700531
-+ Revised: 	2026/12/28 18:44:23.732318
++ Revised: 	2026/12/28 19:03:48.964427
 */
 
 //! What the answers of the licence server mean. The client crate tests how it gets them.
@@ -135,6 +135,15 @@ fn a_trial_starts_online_and_runs_out_offline_while_the_program_is_open() {
     computer.server.set(Mode::Normal);
     client.activate(KEY).expect("room in memory");
     assert!(computer.client().status().is_licensed());
+}
+
+/// As the program starts. Nothing is sent, so no trial is used up.
+#[cfg(windows)]
+#[test]
+fn this_computer_has_a_name_for_the_trial_unless_it_is_virtual() {
+    let config = bromar_licence::config().with_trial();
+    assert_eq!(config.trial_computer.is_none(), bromar_licence::is_virtual_machine());
+    assert_eq!(bromar_licence::config().trial_computer, None, "nothing is asked for by itself");
 }
 
 #[test]

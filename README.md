@@ -105,7 +105,7 @@ Settings › Licence shows until when it is valid, and has a **Check now** butto
 
 ## Privacy and your data
 
-- **No account and no telemetry.**
+- **No account, no ads and no analytics.** Everything that is sent, and to whom, is listed here.
 - **Your games and choices stay on your computer**, in `%APPDATA%\Bromar\data`.
 - **It goes online for the trial.** Without a key, the game sends Breren's licence server, clavren.breren.com, the
   time you have played, a random code for this installation and a code for the computer. That code is made from
