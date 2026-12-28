@@ -2180,6 +2180,7 @@ dependencies = [
  "bromar-save",
  "bromar-steward",
  "bromar-storage",
+ "bromar-ui-board",
  "bromar-ui-shared",
  "bromar-updater",
  "bromar-world",
@@ -2246,6 +2247,7 @@ name = "bromar-storage"
 version = "0.1.0"
 dependencies = [
  "bromar-rivals",
+ "bromar-rules",
  "bromar-steward",
  "bromar-world",
  "directories",

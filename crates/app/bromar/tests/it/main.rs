@@ -25,7 +25,7 @@ use bromar::{Voice, game};
 use bromar_language::Language;
 use bromar_licence::Client;
 use bromar_licence::test_support::Computer;
-use bromar_rules::PactKind;
+use bromar_rules::{Kind, PactKind};
 use bromar_steward::{Plan, Shares, Work};
 use bromar_storage::Storage;
 use bromar_ui_shared::{Choice, Desk, Page, Prefs, Speech, Stage};
@@ -152,19 +152,19 @@ fn desk() -> Desk {
 fn orders_never_spend_more_than_there_is() {
     let mut desk = desk();
     let home = place("iberia");
-    desk.recruit(home, 99);
-    assert_eq!((desk.draft.recruits[&home], desk.purse()), (5, 0), "ten gold pay five");
+    desk.recruit((home, Kind::Foot), 99);
+    assert_eq!((desk.draft.recruits[&home].count(), desk.purse()), (5, 0), "ten gold pay five");
     desk.build_castle(home);
     assert!(desk.draft.castles.is_empty());
-    desk.recruit(home, -99);
+    desk.recruit((home, Kind::Foot), -99);
     assert!(desk.draft.recruits.is_empty());
 
     desk.click(place("gaul"));
-    assert_eq!(desk.march().map(|march| march.troops), Some(8));
+    assert_eq!(desk.march().map(|march| march.troops.count()), Some(8));
     desk.send(3);
     desk.click(home);
     desk.click(place("maghreb"));
-    assert_eq!(desk.march().map(|march| march.troops), Some(5));
+    assert_eq!(desk.march().map(|march| march.troops.count()), Some(5));
     desk.send(0);
     assert_eq!(desk.draft.marches.len(), 1);
     desk.click(place("china"));
@@ -187,12 +187,12 @@ fn a_march_against_a_partner_is_pointed_out() {
 fn orders_can_be_taken_back_one_by_one() {
     let mut desk = desk();
     let empty = desk.draft.clone();
-    desk.recruit(place("iberia"), 2);
+    desk.recruit((place("iberia"), Kind::Foot), 2);
     let recruits = desk.draft.clone();
     desk.click(place("gaul"));
     desk.send(3);
     desk.undo();
-    assert_eq!(desk.draft.marches[0].troops, 8);
+    assert_eq!(desk.draft.marches[0].troops.count(), 8);
     desk.undo();
     assert_eq!(desk.draft, recruits);
     desk.undo();

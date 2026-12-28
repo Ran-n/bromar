@@ -1,21 +1,23 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.711923
-+ Revised: 	2026/12/28 15:01:52.216563
++ Revised: 	2026/12/28 16:33:17.692941
 */
 
 //! Carries out the orders of all players at the same time.
 //!
 //! The order of the players never matters: every step looks at the world as it was before it.
 
+use crate::army::Footing;
 use crate::event::{Clash, Event};
-use crate::fight::{Band, Field, fight};
+use crate::fight::{Band, Field, fight, left_of};
 use crate::game::{Game, Land, PlayerId};
 use crate::orders::{March, Orders};
 use crate::pace;
 use crate::pact::PactKind;
 use crate::strength::Ground;
 use crate::tactic::Stance;
+use crate::victory::hand_over;
 use bromar_world::{Atlas, RegionId};
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
@@ -44,6 +46,7 @@ pub fn play_turn(game: &mut Game, atlas: &Atlas, orders: &[Orders]) -> Vec<Event
     join(game, &far);
     build(game, &orders, &mut events);
     settle(game, &mut events);
+    hand_over(game, &orders, &mut events);
     finish(game, &mut events);
     events
 }
@@ -83,7 +86,7 @@ fn depart(game: &mut Game, orders: &[(PlayerId, Orders)]) -> Vec<(PlayerId, Marc
             marches.push((*player, *march));
         }
         for (region, troops) in &orders.recruits {
-            game.lands[region.index()].troops += troops;
+            game.lands[region.index()].troops += *troops;
         }
     }
     marches
@@ -113,8 +116,10 @@ fn meet(
         if player < other.0 {
             events.push(Event::Met { one: (player, march), other });
         }
-        let troops = march.troops.saturating_sub(other.1.troops);
-        if troops > 0 {
+        let [ours, theirs] = [(march.troops, other.1.troops), (other.1.troops, march.troops)]
+            .map(|(one, against)| one.strength(against, Footing::Open));
+        let troops = left_of(march.troops, ours, theirs);
+        if !troops.is_empty() {
             after.push((player, March { troops, ..march }));
         }
     }
@@ -179,13 +184,13 @@ fn talk(game: &mut Game, mut clashes: Vec<(u32, PlayerId, Clash)>) {
 /// How each player fought here, with the soldiers they had. Fights for free land and for land
 /// without soldiers teach nobody anything.
 fn heard(land: &Land, bands: &[Band], stance: Option<Stance>) -> Vec<(u32, PlayerId, Clash)> {
-    let Some(owner) = land.owner.filter(|_| land.troops > 0) else { return Vec::new() };
+    let Some(owner) = land.owner.filter(|_| !land.troops.is_empty()) else { return Vec::new() };
     let foes = bands.iter().filter(|band| band.player != owner);
     let mut heard: Vec<_> = foes
-        .map(|band| (band.troops, band.player, Clash { tactic: band.tactic, stance: None }))
+        .map(|band| (band.troops.count(), band.player, Clash { tactic: band.tactic, stance: None }))
         .collect();
     if !heard.is_empty() {
-        heard.push((land.troops, owner, Clash { tactic: None, stance }));
+        heard.push((land.troops.count(), owner, Clash { tactic: None, stance }));
     }
     heard
 }
@@ -260,10 +265,12 @@ fn feed(game: &mut Game, player: PlayerId, events: &mut Vec<Event>) {
     let leaving = (missing * pace::FED_BY_ONE).min(game.army(player));
     let mine: Vec<_> = game.held_by(player).collect();
     for _ in 0..leaving {
-        let largest =
-            mine.iter().max_by_key(|region| (game.land(**region).troops, Reverse(**region)));
+        let largest = mine
+            .iter()
+            .max_by_key(|region| (game.land(**region).troops.count(), Reverse(**region)));
         if let Some(region) = largest {
-            game.lands[region.index()].troops -= 1;
+            let troops = &mut game.lands[region.index()].troops;
+            *troops = troops.less_one();
         }
     }
     events.push(Event::Deserted { player, troops: leaving });

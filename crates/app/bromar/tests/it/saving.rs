@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:01.858384
-+ Revised: 	2026/12/28 00:59:01.858384
++ Revised: 	2026/12/28 15:32:42.163019
 */
 
 //! Closes the program in the middle of a game and goes on with it.
@@ -9,9 +9,11 @@
 use crate::{begin, place, press, start, texts, until};
 use bevy::app::AppExit;
 use bevy::prelude::*;
-use bromar_storage::{GameId, Storage};
+use bromar_language::Language;
+use bromar_storage::{GameId, Settings, Storage};
 use bromar_ui_shared::shelf::{Ask, Shelf, Trouble};
-use bromar_ui_shared::{Desk, Prefs, Stage};
+use bromar_ui_shared::{Desk, Prefs, Speech, Stage};
+use std::fs;
 use std::time::{Duration, Instant};
 
 fn ask(app: &mut App, wish: Ask) {
@@ -32,6 +34,36 @@ fn turn(app: &mut App) {
     until(app, Stage::Orders);
 }
 
+/// Opens the game and says which language it speaks.
+fn spoken(storage: &Storage) -> (App, Language) {
+    let app = start(storage.clone());
+    let spoken = app.world().resource::<Speech>().0;
+    (app, spoken)
+}
+
+#[test]
+fn the_game_opens_in_the_language_of_the_installer() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let storage = Storage::at(&folder.path().join("data")).installed_in(folder.path());
+    let install = |note: &str| fs::write(folder.path().join("language.txt"), note);
+    for (language, other) in [(Language::English, "gl"), (Language::Galician, "en")] {
+        // Over the choices of an older copy in the other language.
+        let old = Settings { language: Some(other.to_owned()), ..Settings::default() };
+        storage.remember(&old).expect("room on the disk");
+        install(&format!("{} 2026-12-28 17:00:00", language.code())).expect("room on the disk");
+        let (app, first) = spoken(&storage);
+        close(app);
+        assert_eq!(first, language);
+        assert_eq!(storage.settings().language.as_deref(), Some(language.code()));
+        // Another one chosen in the game stays, as an update leaves the note alone.
+        let (mut app, _) = spoken(&storage);
+        app.world_mut().resource_mut::<Speech>().0 = Language::from_code(other);
+        app.update();
+        close(app);
+        assert_eq!(spoken(&storage).1, Language::from_code(other));
+    }
+}
+
 #[test]
 fn a_game_goes_on_after_the_program_was_closed() {
     let folder = tempfile::tempdir().expect("a folder");
@@ -42,7 +74,7 @@ fn a_game_goes_on_after_the_program_was_closed() {
     app.world_mut().resource_mut::<Desk>().click(place("gaul"));
     turn(&mut app);
     // Orders that were not carried out yet are kept too.
-    app.world_mut().resource_mut::<Desk>().recruit(place("iberia"), 2);
+    app.world_mut().resource_mut::<Desk>().recruit((place("iberia"), bromar_rules::Kind::Foot), 2);
     let before = app.world().resource::<Desk>().clone();
     close(app);
     assert_eq!(storage.games().len(), 1);

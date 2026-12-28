@@ -11,12 +11,14 @@
 //! has no plan is served too: the rivals use its parts from `bromar-rivals`.
 
 mod front;
+mod kinds;
 mod places;
 mod plan;
 mod purse;
 mod reading;
 
 pub use front::Front;
+pub use kinds::fitting_kind;
 pub use places::{forward, muster_places, works_place};
 pub use plan::{Plan, Purpose, Shares, Work, arrange, close, fitting_lean, most_fed};
 pub use purse::Purse;

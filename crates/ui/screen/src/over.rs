@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/28 16:35:12.283571
++ Revised: 	2026/12/28 16:35:12.283571
+*/
+
 //! The end of a game.
 
 use crate::chart;
@@ -6,7 +12,6 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
 use bromar_rivals::Table;
-use bromar_rules::land_to_win;
 use bromar_ui_shared::shelf::Ask;
 use bromar_ui_shared::theme::{Role, Style, Theme};
 use bromar_ui_shared::{Desk, Page};
@@ -54,7 +59,8 @@ fn growth(
     images: &mut Assets<Image>,
 ) {
     kit.say(panel, (Words::Growth, &[]), (Style::Small, Role::Faint));
-    let goal = land_to_win(desk.table.game.world, 1);
+    let game = &desk.table.game;
+    let goal = game.victory.land(game.world, 1);
     let picture = images.add(chart::draw(&desk.table.history, goal, theme.paper));
     let node = Node { width: px(540), height: px(213), ..default() };
     kit.commands.spawn((ImageNode::new(picture), node, ChildOf(panel)));

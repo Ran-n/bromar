@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.327188
-+ Revised: 	2026/12/28 15:01:53.411677
++ Revised: 	2026/12/28 17:46:03.924566
 */
 
 //! The rivals, and the treaties with each.
@@ -102,14 +102,31 @@ fn deals(kit: &mut Kit, panel: Entity, (desk, rival): (&Desk, PlayerId)) {
     }
     offers(kit, panel, (desk, rival));
     if let Some(reply) = desk.reply.filter(|reply| reply.from == rival) {
-        let (words, role) = match reply.refusal {
-            None => (Words::Signed, Role::Ink),
-            Some(Refusal::Distrust) => (Words::Distrust, Role::Accent),
-            Some(Refusal::TooStrong) => (Words::TooStrong, Role::Accent),
-            Some(Refusal::NoUse) => (Words::NoUse, Role::Accent),
-            Some(Refusal::Impossible) => (Words::Impossible, Role::Accent),
-        };
-        kit.say(panel, (words, &[]), (Style::Strong, role));
+        answered(kit, panel, reply.refusal);
+    }
+}
+
+/// What the rival said, and what would change its mind.
+fn answered(kit: &mut Kit, panel: Entity, refusal: Option<Refusal>) {
+    let Some(refusal) = refusal else {
+        kit.say(panel, (Words::Signed, &[]), (Style::Strong, Role::Ink));
+        return;
+    };
+    let (words, hint) = match refusal {
+        Refusal::Distrust => (Words::Distrust, Some(Words::DistrustHint)),
+        Refusal::TooStrong => (Words::TooStrong, Some(Words::TooStrongHint)),
+        Refusal::NoUse => (Words::NoUse, Some(Words::NoUseHint)),
+        Refusal::Stranger => (Words::Stranger, Some(Words::StrangerHint)),
+        Refusal::Prey => (Words::Prey, Some(Words::PreyHint)),
+        Refusal::Taken => (Words::Taken, Some(Words::TakenHint)),
+        Refusal::Unthreatened => (Words::Unthreatened, Some(Words::UnthreatenedHint)),
+        Refusal::Unafraid => (Words::Unafraid, Some(Words::UnafraidHint)),
+        Refusal::LastFoe => (Words::LastFoe, Some(Words::LastFoeHint)),
+        Refusal::Impossible => (Words::Impossible, None),
+    };
+    kit.say(panel, (words, &[]), (Style::Strong, Role::Accent));
+    if let Some(hint) = hint {
+        kit.say(panel, (hint, &[]), (Style::Small, Role::Ink));
     }
 }
 

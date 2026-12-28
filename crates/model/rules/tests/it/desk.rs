@@ -6,7 +6,7 @@
 
 //! A small world to try things in.
 
-use bromar_rules::{Event, Game, Land, March, Offer, Orders, PactKind, PlayerId, play_turn};
+use bromar_rules::{Army, Event, Game, Land, March, Offer, Orders, PactKind, PlayerId, play_turn};
 use bromar_world::{Atlas, RegionId, World};
 
 pub const RED: PlayerId = PlayerId(0);
@@ -37,12 +37,13 @@ impl Desk {
 
     pub fn put(mut self, player: PlayerId, key: &str, troops: u32) -> Self {
         self.game.lands[place(key).index()] =
-            Land { owner: Some(player), troops, ..Land::default() };
+            Land { owner: Some(player), troops: Army::foot(troops), ..Land::default() };
         self
     }
 
     pub fn free(mut self, key: &str, troops: u32) -> Self {
-        self.game.lands[place(key).index()] = Land { troops, ..Land::default() };
+        self.game.lands[place(key).index()] =
+            Land { troops: Army::foot(troops), ..Land::default() };
         self
     }
 
@@ -70,6 +71,6 @@ impl Desk {
     /// The owner and soldiers of a region.
     pub fn at(&self, key: &str) -> (Option<PlayerId>, u32) {
         let land = self.game.land(place(key));
-        (land.owner, land.troops)
+        (land.owner, land.troops.count())
     }
 }

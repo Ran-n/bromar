@@ -92,7 +92,7 @@ fn an_ally_next_door_helps_to_defend() {
 #[test]
 fn recruits_defend_at_once_but_do_not_march() {
     let mut desk = Desk::new().put(RED, "gaul", 5).put(BLUE, "danube", 2);
-    desk.orders[1].recruits.insert(place("danube"), 9);
+    desk.orders[1].recruits.insert(place("danube"), 9.into());
     desk = desk.march(BLUE, ["danube", "steppe"], 6).march(RED, ["gaul", "danube"], 5);
     desk.play();
     assert_eq!(desk.at("steppe"), (Some(BLUE), 2));

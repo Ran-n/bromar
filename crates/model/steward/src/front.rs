@@ -35,7 +35,7 @@ impl Front<'_> {
     pub fn threat(&self, region: RegionId) -> u32 {
         let around = self.atlas.around(region).iter();
         let foes = around.filter(|next| self.foe(**next).is_some());
-        foes.map(|next| self.world.land(*next).troops).max().unwrap_or(0)
+        foes.map(|next| self.world.land(*next).troops.worth()).max().unwrap_or(0)
     }
 
     /// Whether free land or land of a possible foe lies next door.

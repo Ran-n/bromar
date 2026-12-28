@@ -161,7 +161,7 @@ fn a_licence_that_stops_locks_a_running_game_and_a_check_opens_it() {
     let mut app = open(&computer, &storage);
     app.world_mut().resource_mut::<Choice>().0.clock = Some(45);
     begin(&mut app);
-    app.world_mut().resource_mut::<Desk>().recruit(place("iberia"), 2);
+    app.world_mut().resource_mut::<Desk>().recruit((place("iberia"), bromar_rules::Kind::Foot), 2);
     let draft = app.world().resource::<Desk>().draft.clone();
     app.insert_resource(Page::Help);
     let turn = app.world().resource::<Desk>().sight.turn;

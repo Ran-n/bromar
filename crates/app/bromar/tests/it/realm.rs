@@ -8,7 +8,7 @@
 
 use crate::{begin, desk, place, press, start, texts};
 use bevy::prelude::*;
-use bromar_rules::{Forecast, Goods, Lean, PlayerId, Stance, Tactic, Works, pace};
+use bromar_rules::{Army, Forecast, Goods, Kind, Lean, PlayerId, Stance, Tactic, Works, pace};
 use bromar_steward::{Plan, Shares, Work};
 use bromar_storage::Storage;
 use bromar_ui_shared::{Choice, Desk, Prefs, Speech};
@@ -21,7 +21,7 @@ const ME: PlayerId = PlayerId(0);
 fn grant(desk: &mut Desk, lands: &[(&str, u32)]) {
     for (key, troops) in lands {
         let land = &mut desk.table.game.lands[place(key).index()];
-        (land.owner, land.troops) = (Some(ME), *troops);
+        (land.owner, land.troops) = (Some(ME), Army::foot(*troops));
     }
     desk.sight = desk.table.sight();
 }
@@ -32,7 +32,7 @@ fn a_plan_orders_at_once_and_keeps_what_was_sent_by_hand() {
     desk.click(place("gaul"));
     desk.send(3);
     desk.plan_anew(|plan| plan.shares = Shares::WAR);
-    assert!(desk.draft.recruits.values().sum::<u32>() > 0, "gold becomes soldiers");
+    assert!(!desk.draft.recruits.is_empty(), "gold becomes soldiers");
     assert_eq!(desk.draft.marches.len(), 1);
     assert!(desk.draft.cost() <= desk.sight.stores.gold);
     desk.undo();
@@ -59,7 +59,7 @@ fn soldiers_gather_where_the_flag_is() {
     grant(&mut desk, &[("gaul", 1), ("maghreb", 1)]);
     desk.plan_anew(|plan| plan.shares = Shares::WAR);
     desk.plant_flag(place("maghreb"));
-    let most = desk.draft.recruits.iter().max_by_key(|(_, troops)| **troops);
+    let most = desk.draft.recruits.iter().max_by_key(|(_, troops)| troops.count());
     assert_eq!(most.map(|(region, _)| *region), Some(place("maghreb")));
     desk.plant_flag(place("maghreb"));
     assert_eq!(desk.plan().flag, None, "a second time takes it away");
@@ -86,7 +86,7 @@ fn the_market_never_takes_what_is_already_spent() {
     let before = desk.sight.stores;
     desk.sell(Goods::Food, 2);
     assert_eq!(desk.purse(), before.gold + 1);
-    desk.recruit(place("iberia"), 99);
+    desk.recruit((place("iberia"), Kind::Foot), 99);
     let orders = desk.draft.clone();
     desk.sell(Goods::Gold, 99);
     assert!(desk.draft.cost() <= desk.draft.market(before).gold);
@@ -119,7 +119,7 @@ fn idle_soldiers_come_from_the_whole_inner_land() {
     let lands: Vec<_> = world.regions().filter(|region| *region != far).collect();
     for region in lands {
         let land = &mut desk.table.game.lands[region.index()];
-        (land.owner, land.troops) = (Some(ME), 2);
+        (land.owner, land.troops) = (Some(ME), Army::foot(2));
     }
     desk.sight = desk.table.sight();
     assert!(desk.can_gather(place("iberia")));
@@ -179,7 +179,7 @@ fn the_plan_of_the_last_game_waits_for_the_next() {
 fn an_attack_gets_a_tactic_that_can_be_changed() {
     let mut desk = desk();
     let gaul = &mut desk.table.game.lands[place("gaul").index()];
-    (gaul.owner, gaul.troops) = (Some(PlayerId(2)), 7);
+    (gaul.owner, gaul.troops) = (Some(PlayerId(2)), Army::foot(7));
     desk.sight = desk.table.sight();
     desk.click(place("gaul"));
     assert_eq!(desk.march().and_then(|march| march.tactic), Some(Tactic::Flank));
@@ -194,4 +194,23 @@ fn an_attack_gets_a_tactic_that_can_be_changed() {
     desk.set_stance(place("iberia"), Stance::Sortie);
     desk.undo();
     assert_ne!(desk.draft.stances.get(&place("iberia")), Some(&Stance::Sortie));
+}
+
+#[test]
+fn every_kind_can_be_raised_and_sent_by_itself() {
+    let mut desk = desk();
+    let home = place("iberia");
+    desk.table.game.lands[home.index()].troops = Army::new([4, 3, 1]);
+    desk.sight = desk.table.sight();
+    desk.recruit((home, Kind::Riders), 2);
+    desk.recruit((home, Kind::Engines), 9);
+    assert_eq!(desk.draft.recruits[&home], Army::new([0, 2, 1]), "ten gold pay no more");
+    desk.click(place("gaul"));
+    assert_eq!(desk.march().map(|march| march.troops), Some(Army::new([4, 3, 1])));
+    desk.send_kind(Kind::Foot, -4);
+    desk.send_kind(Kind::Riders, 5);
+    assert_eq!(desk.march().map(|march| march.troops), Some(Army::new([0, 3, 1])));
+    desk.plan_anew(|plan| (plan.shares, plan.kind) = (Shares::WAR, Some(Kind::Riders)));
+    let raised: Army = desk.draft.recruits.values().copied().sum();
+    assert_eq!(raised, Army::of(Kind::Riders, raised.count()));
 }

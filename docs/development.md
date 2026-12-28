@@ -48,8 +48,9 @@ bromar/
 | `cargo run --release -p bromar -- --data <folder> --silent --no-trial` | Runs without touching your own games, licence or trial, and without sound |
 | `cargo test --workspace` | Runs every test, without a window |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Checks the code |
-| `cargo run --release -p bromar-look -- <folder> [word]` | Writes pictures of every screen to a folder, or of those with the word in their name |
+| `cargo run --release -p bromar-look -- <folder> [word] [fine]` | Writes pictures of every screen to a folder, or of those with the word in their name; `fine` for a screen with twice the dots |
 | `cargo run --release -p bromar-rivals --example pace` | Measures how long games last and which characters win |
+| `cargo run --release -p bromar-rivals --example odds` | Measures how often a person who plays simply wins at each level |
 | `scripts/ci.sh` | Runs everything that a push must pass |
 
 ## Making the map
@@ -62,7 +63,7 @@ belongs to the region with the nearest point. After changing a point or the orde
 cargo run --release -p bromar-atlas -- assets/map/land-50m.json assets/map
 ```
 
-It prints the neighbours of every region. `land-50m.json` is the land of Natural Earth at 1:50 million, as packed in
+It prints the neighbours of every region. The `-fine` maps show the same with twice the dots, for the eye only. `land-50m.json` is the land of Natural Earth at 1:50 million, as packed in
 [`world-atlas`](https://www.npmjs.com/package/world-atlas) 2.0.2.
 
 ## Setting the pace

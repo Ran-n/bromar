@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.976901
-+ Revised: 	2026/12/28 15:01:53.340578
++ Revised: 	2026/12/28 19:06:12.723922
 */
 
 //! What the last turn brought, and what rivals offer.
@@ -18,8 +18,10 @@ use bromar_ui_shared::{Desk, Speech, Stage};
 /// More would cover the map.
 const MOST: usize = 9;
 
+/// The news where nothing stands below it. Over the chosen region, that panel makes the room.
 pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
-    if *stage.get() == Stage::March {
+    let stage = *stage.get();
+    if stage == Stage::March || (stage == Stage::Orders && !desk.at_realm) {
         return;
     }
     let node = Node {
@@ -30,11 +32,15 @@ pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
         ..column(10.0)
     };
     let side = kit.commands.spawn((crate::kit::Panel, node, Pickable::IGNORE)).id();
-    if *stage.get() == Stage::Orders {
-        offers(&mut kit, side, &desk);
+    fill(&mut kit, side, (&desk, stage));
+}
+
+pub fn fill(kit: &mut Kit, side: Entity, (desk, stage): (&Desk, Stage)) {
+    if stage == Stage::Orders {
+        offers(kit, side, desk);
     }
     if desk.sight.turn > 1 {
-        news(&mut kit, side, &desk);
+        news(kit, side, desk);
     }
 }
 
@@ -80,9 +86,7 @@ fn tell(speech: Speech, event: &Event) -> Option<(String, bool)> {
     let name = |player: PlayerId| speech.player(player);
     let told = match event {
         Event::Marched { .. } | Event::Won(_) | Event::Fallen(Table::ME) => return None,
-        Event::Betrayed { by, of } => {
-            (speech.say_with(Words::NewsBetrayed, &[&name(*by), &within(speech, *of)]), true)
-        }
+        Event::Betrayed { by, of } => (between(speech, Words::NewsBetrayed, [*by, *of]), true),
         Event::Taken { .. } => taken(speech, event)?,
         Event::Held { region, owner, against, left, how } => {
             let held = *owner == Some(me);
@@ -94,7 +98,7 @@ fn tell(speech: Speech, event: &Event) -> Option<(String, bool)> {
         Event::Met { one, other } => {
             let march = one.1;
             let places = [speech.region(march.from), speech.region(march.to)];
-            let numbers = [march.troops, other.1.troops];
+            let numbers = [march.troops.count(), other.1.troops.count()];
             let values: [&dyn std::fmt::Display; 4] =
                 [&places[0], &places[1], &numbers[0], &numbers[1]];
             (speech.say_with(Words::NewsMet, &values), one.0 == me || other.0 == me)
@@ -112,9 +116,17 @@ fn tell(speech: Speech, event: &Event) -> Option<(String, bool)> {
             let mine = pact.binds(me);
             (speech.say_with(Words::NewsPactEnded, &[&names[0], &names[1], &kind]), mine)
         }
+        Event::Surrendered { player, to } => {
+            (between(speech, Words::NewsSurrendered, [*player, *to]), true)
+        }
         Event::Fallen(player) => (speech.say_with(Words::NewsFallen, &[&name(*player)]), true),
     };
     Some(told)
+}
+
+/// What one player did to another.
+fn between(speech: Speech, words: Words, [one, other]: [PlayerId; 2]) -> String {
+    speech.say_with(words, &[&speech.player(one), &within(speech, other)])
 }
 
 /// Land that changed hands.

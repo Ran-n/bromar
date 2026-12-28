@@ -1,16 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.612479
-+ Revised: 	2026/12/28 15:01:51.435585
++ Revised: 	2026/12/28 16:33:17.465692
 */
 
 //! What a player wants to happen this turn.
 
+use crate::army::{Army, Kind};
 use crate::game::{Game, PlayerId, Stores};
 use crate::pace;
 use crate::pact::PactKind;
 use crate::realm::{Lean, Swap, Works};
 use crate::tactic::{Stance, Tactic};
+use crate::victory::Victory;
 use bromar_world::{Atlas, RegionId};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -20,7 +22,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 pub struct March {
     pub from: RegionId,
     pub to: RegionId,
-    pub troops: u32,
+    pub troops: Army,
     /// How they attack, if anybody chose.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tactic: Option<Tactic>,
@@ -29,8 +31,8 @@ pub struct March {
 impl March {
     /// A march without a tactic of its own.
     #[must_use]
-    pub const fn new((from, to): (RegionId, RegionId), troops: u32) -> Self {
-        Self { from, to, troops, tactic: None }
+    pub fn new((from, to): (RegionId, RegionId), troops: impl Into<Army>) -> Self {
+        Self { from, to, troops: troops.into(), tactic: None }
     }
 }
 
@@ -38,7 +40,7 @@ impl March {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Orders {
     pub marches: Vec<March>,
-    pub recruits: BTreeMap<RegionId, u32>,
+    pub recruits: BTreeMap<RegionId, Army>,
     pub castles: BTreeSet<RegionId>,
     /// Farms and mines to build.
     #[serde(default)]
@@ -55,12 +57,15 @@ pub struct Orders {
     /// How regions are defended this turn. The others just stand their ground.
     #[serde(default)]
     pub stances: BTreeMap<RegionId, Stance>,
+    /// Gives all land to whoever holds half of the world. Only for a war of conquest.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub surrender: bool,
 }
 
 impl Orders {
     /// Soldiers that leave a region.
     #[must_use]
-    pub fn leaving(&self, from: RegionId) -> u32 {
+    pub fn leaving(&self, from: RegionId) -> Army {
         self.marches.iter().filter(|march| march.from == from).map(|march| march.troops).sum()
     }
 
@@ -68,7 +73,7 @@ impl Orders {
     #[must_use]
     pub fn cost(&self) -> u32 {
         let count = |many: usize| u32::try_from(many).unwrap_or(u32::MAX);
-        self.recruits.values().sum::<u32>() * pace::RECRUIT
+        self.recruits.values().copied().sum::<Army>().price()
             + count(self.castles.len()) * pace::CASTLE
             + count(self.works.len()) * pace::WORKS
     }
@@ -95,6 +100,7 @@ impl Orders {
         let mut allowed = Self {
             marches: self.allowed_marches(game, atlas, player),
             lean: self.lean,
+            surrender: self.surrender && game.victory == Victory::Conquest,
             stances: self
                 .stances
                 .iter()
@@ -122,36 +128,44 @@ impl Orders {
             }
         }
         for (region, wanted) in self.recruits.iter().filter(|(region, _)| mine(**region)) {
-            let most = (*wanted).min(game.muster(*region));
-            let troops = (0..most).take_while(|_| pay(pace::RECRUIT)).count();
-            if troops > 0 {
-                allowed.recruits.insert(*region, u32::try_from(troops).unwrap_or(most));
+            let raised = affordable(wanted.part(game.muster(*region)), &mut pay);
+            if !raised.is_empty() {
+                allowed.recruits.insert(*region, raised);
             }
         }
         allowed
     }
 
     fn allowed_marches(&self, game: &Game, atlas: &Atlas, player: PlayerId) -> Vec<March> {
-        let mut ways: BTreeMap<(RegionId, RegionId), (u32, Option<Tactic>)> = BTreeMap::new();
+        let mut ways: BTreeMap<(RegionId, RegionId), (Army, Option<Tactic>)> = BTreeMap::new();
         let mine = |region: RegionId| game.land(region).owner == Some(player);
         for march in self.marches.iter().filter(|march| mine(march.from)) {
             if game.reach(atlas, player, march.from).contains(&march.to) {
                 let (troops, tactic) = ways.entry((march.from, march.to)).or_default();
-                *troops = troops.saturating_add(march.troops);
+                *troops += march.troops;
                 *tactic = (*tactic).max(march.tactic);
             }
         }
-        let mut home: Vec<u32> = game.lands.iter().map(|land| land.troops).collect();
+        let mut home: Vec<Army> = game.lands.iter().map(|land| land.troops).collect();
         let mut marches = Vec::new();
         for ((from, to), (wanted, tactic)) in ways {
-            let troops = wanted.min(home[from.index()]);
+            let troops = wanted.within(home[from.index()]);
             home[from.index()] -= troops;
-            if troops > 0 {
+            if !troops.is_empty() {
                 marches.push(March { from, to, troops, tactic });
             }
         }
         marches
     }
+}
+
+/// The part of the recruits that `pay` has the gold for.
+fn affordable(wanted: Army, mut pay: impl FnMut(u32) -> bool) -> Army {
+    let raised = Kind::ALL.map(|kind| {
+        let paid = (0..wanted.get(kind)).take_while(|_| pay(kind.price())).count();
+        Army::of(kind, u32::try_from(paid).unwrap_or(0))
+    });
+    raised.into_iter().sum()
 }
 
 impl Game {

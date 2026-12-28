@@ -9,6 +9,7 @@
 mod desk;
 mod fights;
 mod fog;
+mod kinds;
 mod moves;
 mod pacts;
 mod realm;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:41.768845
-+ Revised: 	2026/12/28 14:04:48.424607
++ Revised: 	2026/12/28 15:32:42.008726
 */
 
 //! What a person chose, remembered between games.
@@ -45,6 +45,8 @@ impl Scheme {
 pub struct Settings {
     /// The code of the language, once one was chosen.
     pub language: Option<String>,
+    /// The installer's note whose language was taken last.
+    pub installer: Option<String>,
     pub look: Look,
     pub scheme: Scheme,
     /// Whether the game runs in a window instead of filling the screen.
@@ -101,6 +103,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             language: None,
+            installer: None,
             look: Look::default(),
             scheme: Scheme::default(),
             windowed: false,

@@ -47,7 +47,13 @@ sly one breaks treaties. Rivals use no chance: the same game with the same order
 ## The map
 
 The regions are not countries and take their names from geography. The map is a picture whose dots hold region numbers.
-It answers what lies under the pointer, gives the neighbours, and is painted anew whenever a region changes hands.
+It answers what lies under the pointer and gives the neighbours.
+
+The dots are not what is seen, because from near each would cover five dots of a screen, or ten of a fine one. The
+graphics card (`map.wgsl`) looks at the nine dots around a place, lets each weigh in the more the nearer it is, and
+gives the place to the region that weighs most. That turns the stairs between dots into smooth lines at any distance.
+Borders come from a map with twice the dots each way (`few-fine.bin` and the others), which is only there to be looked
+at; the shapes of the land have little more detail than that. When a region changes hands, only its colour is sent.
 
 There are three maps, because the size of the world sets how long a game lasts. Joining the regions of the finest one
 gives the middle one, so both agree on every coast. On the finer maps free land has larger garrisons: with the same ones,
@@ -91,9 +97,33 @@ it was stronger. Everybody who judges a fight uses the same function: the rules,
   one looks at how the others fought last (`Habit`): the gentle ones always do what they like best, the fair ones answer
   your last fight, and the fierce ones expect you to answer theirs. All of that can be learned and used against them.
 - **The right tactic is worth a quarter**, so numbers and position still count.
+- **Three kinds of soldiers, each beating one.** The advantage grows with how much of the other army is of the kind that
+  is beaten, so what a rival raised is worth looking at. Riders cost more and lose their extra strength on rough land;
+  engines take away defenders' places on the walls. The plan picks a kind by itself, because choosing one for every
+  recruit would bring the clicking back.
+- **Gentle rivals play worse on purpose** (`skill.rs`), but get nothing less than the others: they wait, doubt and leave
+  gold unused. They make no treaties among themselves, because every treaty forbids attacks: the person would be left as
+  the only one to attack. `cargo run --release -p bromar-rivals --example odds` tells how often a person who plays simply wins
+  against each level.
+- **A refusal names what is in the way** (`diplomacy.rs`), chosen so that changing it is enough where one thing is. Without
+  that, alliances looked impossible. The easier rivals sign more gladly with the person (`ease`); the fierce ones weigh
+  everybody alike.
 - **Land is cut off** when it hangs together neither with the largest part of its owner's land nor with a castle. It
   follows from the map at the start of the turn, so nothing about it has to be saved.
 - **The forecast shows the worst and the best end**, because the other side's defence is the one thing nobody can see.
+
+## Winning
+
+A game is a conquest of the whole world unless one chooses half of it. The program calls whoever holds half the master of
+the world, because nobody can catch up from there.
+
+- **The end must not drag.** A rival with a twentieth of the world or less surrenders to the master (`victory.rs`), and
+  the master can order all sure attacks at once. Free land does not count: with no rival left there is nobody to fight.
+- **Allies only win a conquest when the whole world is theirs.** If it were enough that everybody left is an ally, a
+  treaty with the only rival would win on the first turn.
+- **Somebody is always left to fight.** Once hardly any land is free, a rival signs nothing with its last foe. Before
+  that rule, up to a third of the games among rivals ended in peace among all of them, and never.
+- **Rivals judge danger by half of the world under both goals**, but in a conquest they sign treaties for longer.
 
 ## Running the realm
 
@@ -129,6 +159,16 @@ says, and then nothing can be played.
   server's clock when the licence stops, but does not say how far apart the two are.
 - **Only Windows can keep a licence.** Nothing protects the file on other systems yet, and it must never lie there in
   the open, so a key cannot be activated on them. Bromar is released for Windows only.
+
+## The language from the installer
+
+The installer leaves `language.txt` beside the program, with the language picked in its first window and when it was
+picked. The game takes each pick once, and remembers which one it took last.
+
+- **Beside the program, not in the person's settings.** An installation for everybody runs as an administrator, who may
+  be another person, and everybody who plays gets that first language.
+- **An update writes nothing**, because nobody is asked, so a language chosen in the game stays. Running the installer by
+  hand asks again, and that answer counts.
 
 ## Updates
 

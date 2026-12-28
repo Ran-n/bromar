@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.296929
-+ Revised: 	2026/12/28 15:01:53.375399
++ Revised: 	2026/12/28 19:06:12.753810
 */
 
 //! The chosen region and the orders for it.
@@ -11,9 +11,9 @@ use crate::kit::{Kit, column, row};
 use bevy::prelude::*;
 use bromar_language::Text as Words;
 use bromar_rivals::Table;
-use bromar_rules::{Land, Lean, March, Works, pace};
+use bromar_rules::{Army, Kind, Land, Lean, March, Works, pace};
 use bromar_ui_shared::icons::Icon;
-use bromar_ui_shared::theme::{Role, Style};
+use bromar_ui_shared::theme::{Role, Style, sheet};
 use bromar_ui_shared::{Desk, Stage};
 use bromar_world::{RegionId, Terrain};
 
@@ -21,18 +21,11 @@ pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
     if *stage.get() != Stage::Orders {
         return;
     }
-    let node = Node {
-        position_type: PositionType::Absolute,
-        bottom: px(14),
-        left: px(14),
-        width: px(450),
-        ..column(9.0)
-    };
     if desk.at_realm {
         crate::realm::lay_out(&mut kit, &desk);
         return;
     }
-    let panel = kit.panel(node);
+    let panel = below_news(&mut kit, &desk);
     let Some(region) = desk.chosen else {
         kit.say(panel, (Words::PickRegion, &[]), (Style::Body, Role::Ink));
         return;
@@ -57,6 +50,25 @@ pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
     }
 }
 
+/// The panel, at the bottom of the left side. The news above gets the room that is left, and rolls
+/// when it needs more.
+fn below_news(kit: &mut Kit, desk: &Desk) -> Entity {
+    let side = Node {
+        position_type: PositionType::Absolute,
+        top: px(104),
+        bottom: px(14),
+        left: px(14),
+        justify_content: JustifyContent::SpaceBetween,
+        ..column(14.0)
+    };
+    let side = kit.commands.spawn((crate::kit::Panel, side, Pickable::IGNORE)).id();
+    let told = kit.roll(side, Node { width: px(340), ..column(10.0) });
+    crate::news::fill(kit, told, (desk, Stage::Orders));
+    let node =
+        Node { width: px(450), flex_shrink: 0.0, padding: UiRect::all(px(16)), ..column(9.0) };
+    kit.commands.spawn((sheet(node), ChildOf(side))).id()
+}
+
 fn describe(kit: &mut Kit, panel: Entity, (desk, region, land): (&Desk, RegionId, &Land)) {
     let line = kit.group(panel, row(8.0));
     kit.swatch(line, land.owner);
@@ -66,7 +78,13 @@ fn describe(kit: &mut Kit, panel: Entity, (desk, region, land): (&Desk, RegionId
         Some(owner) => (Words::HeldBy, kit.speech.player(owner)),
     };
     kit.say(line, (words, &[&name]), (Style::Strong, Role::Ink));
-    kit.say(line, (Words::Soldiers, &[&land.troops]), (Style::Body, Role::Ink));
+    if land.troops.is_empty() {
+        kit.say(line, (Words::Soldiers, &[&0]), (Style::Body, Role::Ink));
+    }
+    for kind in Kind::ALL.into_iter().filter(|kind| land.troops.get(*kind) > 0) {
+        let count = land.troops.get(kind).to_string();
+        kit.amount(line, kind.into(), (&count, (Style::Strong, Role::Ink)));
+    }
     let gives = desk.harvest(region);
     let small = (Style::Small, Role::Faint);
     let line = kit.group(panel, row(12.0));
@@ -128,18 +146,18 @@ fn work(kit: &mut Kit, panel: Entity, (desk, region, land): (&Desk, RegionId, &L
 
 /// Recruits and castles.
 fn raise(kit: &mut Kit, panel: Entity, (desk, region): (&Desk, RegionId)) {
-    let line = kit.group(panel, row(7.0));
-    kit.say(line, (Words::Recruit, &[&pace::RECRUIT]), (Style::Body, Role::Ink));
-    let recruits = desk.draft.recruits.get(&region).copied().unwrap_or(0);
-    kit.act(line, (Role::Raised, "−"), move |desk| desk.recruit(region, -1));
-    kit.text(
-        line,
-        format!("{recruits} / {}", desk.table.game.muster(region)),
-        (Style::Strong, Role::Ink),
-    );
-    kit.act(line, (Role::Raised, "+"), move |desk| desk.recruit(region, 1));
-    let all = kit.speech.say(Words::All);
-    kit.act(line, (Role::Raised, all), move |desk| desk.recruit(region, 99));
+    let recruits = desk.draft.recruits.get(&region).copied().unwrap_or_default();
+    let line = kit.group(panel, row(9.0));
+    kit.say(line, (Words::Recruit, &[]), (Style::Body, Role::Ink));
+    let room = format!("{} / {}", recruits.count(), desk.table.game.muster(region));
+    kit.text(line, room, (Style::Strong, Role::Ink));
+    let (all, usual) = (kit.speech.say(Words::All), desk.usual_kind());
+    kit.act(line, (Role::Raised, all), move |desk| desk.recruit((region, usual), 99));
+    let change = move |kind, by| move |desk: &mut Desk| desk.recruit((region, kind), by);
+    kinds(kit, panel, (recruits, &Kind::ALL), change);
+    let prices = Kind::ALL.map(Kind::price);
+    let values: [&dyn std::fmt::Display; 3] = [&prices[0], &prices[1], &prices[2]];
+    kit.say(panel, (Words::Prices, &values), (Style::Small, Role::Faint));
     if desk.draft.castles.contains(&region) {
         let words = kit.speech.say(Words::CastleOrdered);
         kit.act(panel, (Role::Raised, words), move |desk| desk.build_castle(region));
@@ -151,12 +169,29 @@ fn raise(kit: &mut Kit, panel: Entity, (desk, region): (&Desk, RegionId)) {
     }
 }
 
+/// A number of soldiers of each kind, with less and more.
+fn kinds<A: Fn(&mut Desk) + Send + Sync + 'static>(
+    kit: &mut Kit,
+    panel: Entity,
+    (army, shown): (Army, &[Kind]),
+    change: impl Fn(Kind, i32) -> A,
+) {
+    let line = kit.group(panel, row(16.0));
+    for kind in shown.iter().copied() {
+        let one = kit.group(line, Node { flex_wrap: FlexWrap::NoWrap, ..row(6.0) });
+        kit.icon(one, kind.into(), 26.0);
+        kit.act(one, (Role::Raised, "−"), change(kind, -1));
+        kit.text(one, army.get(kind).to_string(), (Style::Strong, Role::Ink));
+        kit.act(one, (Role::Raised, "+"), change(kind, 1));
+    }
+}
+
 fn hint(kit: &mut Kit, panel: Entity, (desk, region): (&Desk, RegionId)) {
     if desk.moving {
         kit.say(panel, (Words::MoveHint, &[]), (Style::Strong, Role::Accent));
         return;
     }
-    let idle = desk.idle(region) > 0;
+    let idle = !desk.idle(region).is_empty();
     if idle {
         kit.say(panel, (Words::MarchHint, &[]), (Style::Body, Role::Ink));
     }
@@ -180,7 +215,7 @@ fn prepare(kit: &mut Kit, panel: Entity, (desk, march): (&Desk, March)) {
     let names = [kit.speech.region(march.from), kit.speech.region(march.to)];
     kit.say(panel, (Words::March, &[&names[0], &names[1]]), (Style::Strong, Role::Ink));
     let line = kit.group(panel, row(7.0));
-    let (troops, most) = (march.troops, desk.most());
+    let (troops, most) = (march.troops.count(), desk.most().count());
     kit.act(line, (Role::Raised, "−"), move |desk| desk.send((troops - 1).max(1)));
     kit.text(line, format!("{troops} / {most}"), (Style::Strong, Role::Ink));
     kit.act(line, (Role::Raised, "+"), move |desk| desk.send(troops + 1));
@@ -191,6 +226,11 @@ fn prepare(kit: &mut Kit, panel: Entity, (desk, march): (&Desk, March)) {
     let cancel = kit.speech.say(Words::CancelMarch);
     kit.act(line, (Role::Raised, cancel), |desk| desk.send(0));
 
+    let present: Vec<_> = Kind::ALL.into_iter().filter(|kind| desk.most().get(*kind) > 0).collect();
+    if present.len() > 1 {
+        let change = |kind, by| move |desk: &mut Desk| desk.send_kind(kind, by);
+        kinds(kit, panel, (march.troops, &present), change);
+    }
     fighting::attack(kit, panel, (desk, march));
     if desk.table.atlas.by_sea(march.from, march.to) && !desk.owns(march.to) {
         kit.say(panel, (Words::Landing, &[]), (Style::Small, Role::Faint));

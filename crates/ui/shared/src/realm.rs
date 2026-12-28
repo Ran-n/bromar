@@ -10,9 +10,9 @@
 use crate::Desk;
 use bromar_rivals::Table;
 use bromar_rules::{
-    Game, Goods, Lean, Ledger, March, Orders, Stance, Stores, Swap, Tactic, Works, pace,
+    Army, Game, Goods, Kind, Lean, Ledger, March, Orders, Stance, Stores, Swap, Tactic, Works, pace,
 };
-use bromar_steward::{Front, Plan, Work, tactic_against};
+use bromar_steward::{Front, Plan, Work, fitting_kind, most_fed, tactic_against};
 use bromar_world::RegionId;
 
 impl Desk {
@@ -34,8 +34,8 @@ impl Desk {
         let new = self.table.arranged();
         self.draft.marches.retain(|march| !old.marches.contains(march));
         for march in &new.marches {
-            let troops = march.troops.min(self.idle(march.from));
-            if troops > 0 {
+            let troops = march.troops.within(self.idle(march.from));
+            if !troops.is_empty() {
                 self.draft.marches.push(March { troops, ..*march });
             }
         }
@@ -74,6 +74,15 @@ impl Desk {
             self.note();
             self.draft.stances.insert(region, stance);
         }
+    }
+
+    /// The soldiers that the plan raises now.
+    #[must_use]
+    pub fn usual_kind(&self) -> Kind {
+        let world = self.sight.known_world();
+        let front = Front { world: &world, atlas: &self.table.atlas, me: Table::ME };
+        let means = (self.sight.stores.gold, most_fed(&world, Table::ME));
+        self.plan().kind.unwrap_or_else(|| fitting_kind(&front, means))
     }
 
     /// Plants the flag, or takes it away from where it stands.
@@ -175,10 +184,10 @@ impl Desk {
         let mut marches = self.draft.marches.clone();
         marches.retain(|march| front.is_border(march.from) || !self.owns(march.to));
         for from in inner {
-            let leaving: u32 =
+            let leaving: Army =
                 marches.iter().filter(|march| march.from == from).map(|march| march.troops).sum();
-            let troops = world.land(from).troops.saturating_sub(leaving);
-            if troops > 0 {
+            let troops = world.land(from).troops - leaving;
+            if !troops.is_empty() {
                 marches.push(March::new((from, to), troops));
             }
         }

@@ -1,31 +1,30 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.717512
-+ Revised: 	2026/12/28 02:02:27.537033
++ Revised: 	2026/12/28 16:50:06.444642
 */
 
 //! The land on screen, and the clicks on it.
 
 use crate::brush::Brush;
+use crate::canvas::Canvas;
 use crate::ground::{Coat, Ground, Outline};
 use crate::place::region_at;
-use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
-use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::sprite::{SpritePickingMode, SpritePickingSettings};
 use bromar_rivals::Table;
 use bromar_ui_shared::theme::Theme;
 use bromar_ui_shared::{Choice, Desk, Page, Prefs, Stage, WorldMap, colour_of};
 use bromar_world::{RegionId, World};
 
-/// The painted ground and the picture it goes to.
+/// The ground and the canvas it is drawn on.
 #[derive(Resource)]
 struct Painter {
     /// The division that the ground has now.
     world: World,
     ground: Ground,
-    picture: Handle<Image>,
-    /// What is on the picture now.
+    canvas: Handle<Canvas>,
+    /// What is on the canvas now.
     shown: Option<(World, Vec<Coat>, Brush)>,
 }
 
@@ -40,26 +39,46 @@ pub fn build(app: &mut App) {
         ..default()
     });
     app.add_systems(Startup, lay_out);
-    app.add_systems(PostUpdate, paint);
+    app.add_systems(PostUpdate, (paint, fit).chain());
 }
 
-fn lay_out(map: Res<WorldMap>, mut images: ResMut<Assets<Image>>, mut commands: Commands) {
+#[expect(clippy::cast_precision_loss, reason = "a map is a few thousand dots wide")]
+fn lay_out(
+    map: Res<WorldMap>,
+    (mut images, mut canvases): (ResMut<Assets<Image>>, ResMut<Assets<Canvas>>),
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut commands: Commands,
+) {
     let ground = Ground::new(&map.0);
-    let side = |dots: usize| u32::try_from(dots).unwrap_or(1);
-    let size =
-        Extent3d { width: side(map.0.width), height: side(map.0.height), depth_or_array_layers: 1 };
-    let picture = images.add(Image::new_fill(
-        size,
-        TextureDimension::D2,
-        &[60, 90, 110, 255],
-        TextureFormat::Rgba8UnormSrgb,
-        RenderAssetUsages::default(),
+    let canvas = canvases.add(Canvas::new(&ground, &mut images));
+    let size = Vec2::new(map.0.width as f32, map.0.height as f32);
+    let sheet = meshes.add(Rectangle::from_size(size));
+    commands.spawn((
+        Mesh2d(sheet),
+        MeshMaterial2d(canvas.clone()),
+        Transform::from_xyz(0.0, 0.0, -1.0),
     ));
+    // Clear glass over the map, because only sprites feel the pointer.
     commands
-        .spawn((Sprite::from_image(picture.clone()), Pickable::default()))
+        .spawn((Sprite::from_color(Color::NONE, size), Pickable::default()))
         .observe(|_: On<PointerPress>, mut dragged: ResMut<Dragged>| dragged.0 = false)
         .observe(click);
-    commands.insert_resource(Painter { world: map.0.world, ground, picture, shown: None });
+    commands.insert_resource(Painter { world: map.0.world, ground, canvas, shown: None });
+}
+
+/// Keeps lines equally wide on screens with small dots.
+fn fit(
+    painter: Res<Painter>,
+    camera: Single<&Camera, With<Camera2d>>,
+    mut canvases: ResMut<Assets<Canvas>>,
+) {
+    let density = camera.target_scaling_factor().unwrap_or(1.0);
+    let old = canvases.get(&painter.canvas).map(Canvas::density);
+    if old.is_some_and(|old| (old - density).abs() > 0.001)
+        && let Some(mut canvas) = canvases.get_mut(&painter.canvas)
+    {
+        canvas.set_density(density);
+    }
 }
 
 fn click(
@@ -98,7 +117,7 @@ type Now<'w> = (
 fn paint(
     now: Now,
     mut painter: ResMut<Painter>,
-    mut images: ResMut<Assets<Image>>,
+    (mut images, mut canvases): (ResMut<Assets<Image>>, ResMut<Assets<Canvas>>),
     mut commands: Commands,
 ) {
     let (stage, (theme, prefs), (choice, map), desk) = now;
@@ -122,8 +141,11 @@ fn paint(
     if painter.shown == wanted {
         return;
     }
+    let painter = &mut *painter;
+    let Some(mut canvas) = canvases.get_mut(&painter.canvas) else { return };
     if painter.world != world {
-        painter.ground.divide(&map.0);
+        painter.ground.divide(world);
+        canvas.divide(&painter.ground, &mut images);
         painter.world = world;
     }
     painter.shown = wanted;
@@ -131,10 +153,7 @@ fn paint(
     // Beyond the map lies the same sea.
     let sea = brush.open_sea().map(|part| part / 255.0);
     commands.insert_resource(ClearColor(Color::srgb(sea[0], sea[1], sea[2])));
-    let bytes = painter.ground.paint(coats, *brush);
-    if let Some(mut picture) = images.get_mut(&painter.picture) {
-        picture.data = Some(bytes);
-    }
+    canvas.colour(coats, *brush);
 }
 
 /// A region before the game begins, when nothing is hidden and nobody holds anything.

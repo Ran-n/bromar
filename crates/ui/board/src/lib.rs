@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.760929
-+ Revised: 	2026/12/28 02:02:27.611332
++ Revised: 	2026/12/28 16:00:21.414271
 */
 
 //! The painted map: land in the colours of its owners, the dark, flags, arrows and the armies on
@@ -10,6 +10,7 @@
 mod arrows;
 mod brush;
 mod camera;
+mod canvas;
 mod flags;
 mod ground;
 mod land;
@@ -25,6 +26,7 @@ pub struct BoardPlugin;
 impl Plugin for BoardPlugin {
     fn build(&self, app: &mut App) {
         camera::build(app);
+        canvas::build(app);
         land::build(app);
         flags::build(app);
         arrows::build(app);

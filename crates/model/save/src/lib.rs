@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:08.521158
-+ Revised: 	2026/12/28 00:59:08.521158
++ Revised: 	2026/12/28 16:33:18.189089
 */
 
 //! A game as text, and back.
@@ -118,7 +118,9 @@ pub fn read(text: &str) -> Result<Saved, Unreadable> {
     check_format(text)?;
     let read: Read = serde_json::from_str(text)?;
     read.check()?;
-    let Read { setup, game, plan, offers, history, draft, news } = read;
+    let Read { mut setup, game, plan, offers, history, draft, news } = read;
+    // Older games do not say it in both places.
+    setup.victory = game.victory;
     let atlas = Atlas::of(game.world);
     Ok(Saved { table: Table { setup, game, atlas, plan, offers, history }, draft, news })
 }

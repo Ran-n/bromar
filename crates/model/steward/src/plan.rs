@@ -7,10 +7,11 @@
 //! The plan of a player, and the orders that follow from it.
 
 use crate::front::Front;
+use crate::kinds::fitting_kind;
 use crate::places::{forward, muster_places, works_place};
 use crate::purse::Purse;
 use crate::reading::{stance_against, stances};
-use bromar_rules::{Game, Lean, Orders, PlayerId, Sight, Works, pace};
+use bromar_rules::{Army, Game, Kind, Lean, Orders, PlayerId, Sight, Works, pace};
 use bromar_world::{Atlas, RegionId};
 use serde::{Deserialize, Serialize};
 
@@ -100,6 +101,9 @@ pub struct Plan {
     pub forward: bool,
     /// Where soldiers gather, instead of where most are lacking.
     pub flag: Option<RegionId>,
+    /// The soldiers to raise, or those that fit best against whoever is near.
+    #[serde(default)]
+    pub kind: Option<Kind>,
     /// The gold put aside at the end of the last turn.
     pub purse: Purse,
 }
@@ -111,6 +115,7 @@ impl Default for Plan {
             work: Work::Fitting,
             forward: true,
             flag: None,
+            kind: None,
             purse: Purse::default(),
         }
     }
@@ -131,24 +136,26 @@ pub fn arrange(plan: &Plan, sight: &Sight, atlas: &Atlas) -> Orders {
     let purse = plan.purse.holding(sight.stores.gold, plan.shares);
     let mut orders = Orders::default();
     if plan.work == Work::Fitting {
-        let army = world.army(sight.me) + purse.soldiers() / pace::RECRUIT;
+        let army = world.army(sight.me) + purse.soldiers() / Kind::Foot.price();
         let lean = fitting_lean(&world, sight.me, army);
         orders.lean = Some(lean).filter(|lean| *lean != sight.lean);
         world.set_lean(sight.me, lean);
     }
     let front = Front { world: &world, atlas, me: sight.me };
     build(&mut orders, &front, purse);
-    let mut troops = most_fed(&world, sight.me).min(purse.soldiers() / pace::RECRUIT);
+    let fed = most_fed(&world, sight.me);
+    let kind = plan.kind.unwrap_or_else(|| fitting_kind(&front, (purse.soldiers(), fed)));
+    let mut troops = fed.min(purse.soldiers() / kind.price());
     for region in muster_places(&front, plan.flag) {
         let raised = troops.min(world.muster(region));
         if raised > 0 {
-            orders.recruits.insert(region, raised);
+            orders.recruits.insert(region, Army::of(kind, raised));
             troops -= raised;
         }
     }
     orders.stances = stances(&front, |foe| stance_against(&world, foe));
     if plan.forward {
-        let idle: Vec<u32> = world.lands.iter().map(|land| land.troops).collect();
+        let idle: Vec<Army> = world.lands.iter().map(|land| land.troops).collect();
         orders.marches = forward(&front, &idle, plan.flag);
     }
     orders
@@ -200,7 +207,7 @@ pub fn close(plan: &mut Plan, sight: &Sight, orders: &Orders) {
     let purse = plan.purse.holding(sight.stores.gold, plan.shares);
     let count = |many: usize| u32::try_from(many).unwrap_or(u32::MAX);
     let paid = (
-        orders.recruits.values().sum::<u32>() * pace::RECRUIT,
+        orders.recruits.values().copied().sum::<Army>().price(),
         count(orders.castles.len()) * pace::CASTLE,
         count(orders.works.len()) * pace::WORKS,
     );

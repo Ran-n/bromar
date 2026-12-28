@@ -54,6 +54,8 @@ The first key signs the releases. The backup key only signs if the first one is 
 - **No luck, but skill.** Attack from several sides, cut land off from its supplies, and guess how the other side will
   fight: a charge, a flank or a siege against a shield wall, an ambush or a sortie. The game tells you beforehand the
   worst and the best end, from what you can see.
+- **Three kinds of soldiers.** Foot soldiers stop riders, riders ride down siege engines, and engines break foot soldiers
+  and walls.
 - **Rivals with habits.** You see how each of them fought last. Learn what they do next.
 - **No waiting.** Everyone plans at the same time.
 - **Fog of war.** You see your own land and what lies next to it. The rest is dark.
@@ -78,7 +80,8 @@ The first key signs the releases. The backup key only signs if the first one is 
 5. Click a rival to propose a treaty.
 6. End the turn and watch the armies march.
 
-Hold half of the regions to win, or two thirds together with your allies. The game is saved by itself after every
+Conquer the whole world to win, alone or together with your allies. For a shorter game, choose half of the world as the
+goal. The game is saved by itself after every
 change.
 
 | Input | What it does |

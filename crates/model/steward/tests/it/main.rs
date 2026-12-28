@@ -6,7 +6,9 @@
 
 //! Lets the steward run small realms.
 
-use bromar_rules::{Game, Goods, Land, Lean, March, Orders, PlayerId, Sight, Swap, Works, pace};
+use bromar_rules::{
+    Army, Game, Goods, Kind, Land, Lean, March, Orders, PlayerId, Sight, Swap, Works, pace,
+};
 use bromar_steward::{Plan, Purpose, Shares, Work, arrange, close};
 use bromar_world::{Atlas, RegionId, World};
 
@@ -37,7 +39,7 @@ impl Realm {
     }
 
     fn put(mut self, player: PlayerId, key: &str, troops: u32) -> Self {
-        let land = Land { owner: Some(player), troops, ..Land::default() };
+        let land = Land { owner: Some(player), troops: Army::foot(troops), ..Land::default() };
         self.game.lands[place(key).index()] = land;
         self
     }
@@ -67,6 +69,7 @@ const fn by_hand() -> Plan {
         work: Work::ByHand,
         forward: false,
         flag: None,
+        kind: Some(Kind::Foot),
         purse: bromar_steward::Purse::EMPTY,
     }
 }
@@ -90,7 +93,7 @@ fn soldiers_go_where_danger_is_or_to_the_flag() {
     assert_eq!(first(&Realm::new(8).planned(flag)), place("iberia"));
 
     let many: Vec<_> = Realm::new(20).planned(flag).arrange().recruits.into_iter().collect();
-    assert_eq!(many.iter().map(|(_, troops)| troops).sum::<u32>(), 10);
+    assert_eq!(many.iter().map(|(_, troops)| troops.count()).sum::<u32>(), 10);
     let near = |region: &RegionId| {
         *region == place("iberia") || realm.atlas.touch(*region, place("iberia"))
     };
@@ -102,7 +105,7 @@ fn no_more_are_raised_than_can_eat() {
     // Enough soldiers that food ends before the places to raise more do.
     let mut realm = Realm::new(500).put(ME, "iberia", 30).planned(only(Shares::WAR));
     realm.game.stores[0].food = 0;
-    let raised: u32 = realm.arrange().recruits.values().sum();
+    let raised: u32 = realm.arrange().recruits.values().map(|army| army.count()).sum();
     let fed = realm.game.income(ME).food * pace::FED_BY_ONE;
     assert_eq!(raised + realm.game.army(ME), fed);
 }
@@ -171,7 +174,8 @@ fn idle_soldiers_leave_the_inner_land() {
     let realm = Realm::new(0).planned(forward).put(ME, "gaul", 7);
     let marches = realm.arrange().marches;
     let from_gaul: Vec<_> = marches.iter().filter(|march| march.from == place("gaul")).collect();
-    let [March { to, troops: 7, .. }] = from_gaul[..] else { panic!("{marches:?}") };
+    let [March { to, troops, .. }] = from_gaul[..] else { panic!("{marches:?}") };
+    assert_eq!(troops.count(), 7);
     assert!(realm.atlas.touch(*to, place("steppe")));
     let flag = Plan { flag: Some(place("isles")), ..forward };
     let marches = realm.planned(flag).arrange().marches;

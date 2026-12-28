@@ -11,7 +11,7 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
 use bromar_rivals::Skill;
-use bromar_rules::land_to_win;
+use bromar_rules::Victory;
 use bromar_ui_shared::theme::{Role, Style};
 use bromar_ui_shared::{Choice, Desk, Page, Permit, Prefs, Stage, WorldMap};
 use bromar_world::{Atlas, World};
@@ -47,9 +47,7 @@ pub fn lay_out(choice: Res<Choice>, mut kit: Kit) {
     let clocks = CLOCKS.map(|clock| (clock, time_for(&kit, clock)));
     pick(&mut kit, (panel, Words::Clock), (&clocks, setup.clock), |c, to| c.0.clock = to);
 
-    let world = setup.home.world();
-    let goal: [&dyn std::fmt::Display; 2] = [&land_to_win(world, 1), &land_to_win(world, 2)];
-    kit.say(panel, (Words::Goal, &goal), (Style::Small, Role::Faint));
+    goals(&mut kit, panel, setup.victory);
     let words = kit.speech.say(Words::Begin);
     kit.main_button(panel, words, |_: On<Activate>, mut commands: Commands| {
         commands.run_system_cached(begin);
@@ -57,6 +55,18 @@ pub fn lay_out(choice: Res<Choice>, mut kit: Kit) {
     let last = kit.group(panel, row(8.0));
     let back = kit.speech.say(Words::Back);
     kit.button(last, (Role::Raised, back), open(Page::Table));
+}
+
+/// What it takes to win.
+fn goals(kit: &mut Kit, panel: Entity, now: Victory) {
+    let goals = [(Victory::Conquest, Words::Conquest), (Victory::Dominion, Words::Dominion)]
+        .map(|(goal, words)| (goal, kit.speech.say(words).to_owned()));
+    pick(kit, (panel, Words::VictoryBy), (&goals, now), |c, to| c.0.victory = to);
+    let help = match now {
+        Victory::Conquest => Words::ConquestHelp,
+        Victory::Dominion => Words::DominionHelp,
+    };
+    kit.say(panel, (help, &[]), (Style::Small, Role::Faint));
 }
 
 /// How well the rivals play, and what that means.

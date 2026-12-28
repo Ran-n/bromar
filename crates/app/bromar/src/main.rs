@@ -22,7 +22,7 @@ use bromar_storage::Storage;
 use bromar_ui_shared::Permit;
 use bromar_ui_shared::prefs::window_mode;
 use bromar_updater::run_helper;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Duration;
 
@@ -64,6 +64,11 @@ fn main() -> ExitCode {
     let storage = match &wishes.data {
         Some(folder) => Some(Storage::at(folder)),
         None => Storage::of_this_user(),
+    };
+    let program = std::env::current_exe().ok();
+    let storage = match program.as_deref().and_then(Path::parent) {
+        Some(program) => storage.map(|storage| storage.installed_in(program)),
+        None => storage,
     };
     let claim = storage.as_ref().map(|storage| storage.claim(PATIENCE));
     if let Some(None) = claim {

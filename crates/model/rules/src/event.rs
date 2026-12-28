@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.475301
-+ Revised: 	2026/12/28 15:01:50.209685
++ Revised: 	2026/12/28 16:33:17.089869
 */
 
 //! What happened in a turn, in the order it happened.
@@ -70,6 +70,11 @@ pub enum Event {
         troops: u32,
     },
     PactEnded(Pact),
+    /// A player gave up, and all the land went to the master of the world.
+    Surrendered {
+        player: PlayerId,
+        to: PlayerId,
+    },
     /// A player lost the last region.
     Fallen(PlayerId),
     Won(Vec<PlayerId>),
@@ -81,7 +86,9 @@ impl Event {
     pub fn reaches(&self, player: PlayerId, seen: &[bool]) -> bool {
         let sees = |region: &RegionId| seen[region.index()];
         match self {
-            Self::Betrayed { .. } | Self::Fallen(_) | Self::Won(_) => true,
+            Self::Betrayed { .. } | Self::Surrendered { .. } | Self::Fallen(_) | Self::Won(_) => {
+                true
+            }
             Self::Marched { player: who, march } => {
                 *who == player || (sees(&march.from) && sees(&march.to))
             }

@@ -1,15 +1,17 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.545882
-+ Revised: 	2026/12/28 15:01:50.591092
++ Revised: 	2026/12/28 16:33:17.230123
 */
 
 //! Everything that is true at the start of a turn.
 
+use crate::army::Army;
 use crate::pace;
 use crate::pact::{Pact, PactKind};
 use crate::realm::{Lean, Works};
 use crate::tactic::Habit;
+use crate::victory::Victory;
 use bromar_world::{Atlas, RegionId, Terrain, World};
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
@@ -30,7 +32,7 @@ impl PlayerId {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Land {
     pub owner: Option<PlayerId>,
-    pub troops: u32,
+    pub troops: Army,
     pub castle: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub works: Option<Works>,
@@ -64,6 +66,9 @@ pub struct Game {
     pub pacts: Vec<Pact>,
     /// How many treaties each player has broken.
     pub betrayals: Vec<u32>,
+    /// What it takes to win.
+    #[serde(default = "Victory::before_the_choice")]
+    pub victory: Victory,
     /// Who has won, once somebody has.
     pub winners: Vec<PlayerId>,
 }
@@ -81,13 +86,17 @@ impl Game {
             .map(|region| {
                 let rough = u32::from(region.terrain != Terrain::Open);
                 let troops = 1 + (region.food + region.gold) / 3 - rough + pace::wary(atlas.world);
-                Land { troops, ..Land::default() }
+                Land { troops: Army::foot(troops), ..Land::default() }
             })
             .collect();
         for (player, home) in (0_u8..).zip(&homes) {
             let owner = Some(PlayerId(player));
-            lands[home.index()] =
-                Land { owner, troops: pace::FIRST_TROOPS, castle: true, ..Land::default() };
+            lands[home.index()] = Land {
+                owner,
+                troops: Army::foot(pace::FIRST_TROOPS),
+                castle: true,
+                ..Land::default()
+            };
         }
         let (food, gold) = pace::FIRST_STORES;
         Self {
@@ -99,6 +108,7 @@ impl Game {
             habits: vec![Habit::default(); homes.len()],
             pacts: Vec::new(),
             betrayals: vec![0; homes.len()],
+            victory: Victory::default(),
             winners: Vec::new(),
         }
     }
@@ -153,31 +163,13 @@ impl Game {
     /// All soldiers of a player.
     #[must_use]
     pub fn army(&self, player: PlayerId) -> u32 {
-        self.held_by(player).map(|region| self.land(region).troops).sum()
+        self.forces(player).count()
     }
 
-    /// The players that hold enough land to win, alone or as allies of each other.
+    /// The soldiers of a player by their kind.
     #[must_use]
-    pub fn victors(&self) -> Vec<PlayerId> {
-        let held = |player| self.held_by(player).count();
-        let mut alive: Vec<_> = self.players().filter(|player| held(*player) > 0).collect();
-        alive.sort_by_key(|player| Reverse(held(*player)));
-        if let [only] = alive[..] {
-            return vec![only];
-        }
-        if let Some(first) =
-            alive.first().filter(|first| held(**first) >= land_to_win(self.world, 1))
-        {
-            return vec![*first];
-        }
-        alive
-            .iter()
-            .map(|player| self.friends_of(*player, &alive))
-            .find(|group| {
-                let together: usize = group.iter().map(|player| held(*player)).sum();
-                group.len() > 1 && together >= land_to_win(self.world, group.len())
-            })
-            .unwrap_or_default()
+    pub fn forces(&self, player: PlayerId) -> Army {
+        self.held_by(player).map(|region| self.land(region).troops).sum()
     }
 
     /// A player and those that are allies of everybody in the group.
@@ -191,13 +183,6 @@ impl Game {
         }
         group
     }
-}
-
-/// Regions needed to win: half of them alone, two thirds as a group of allies.
-#[must_use]
-pub fn land_to_win(world: World, players: usize) -> usize {
-    let all = world.list().len();
-    if players < 2 { all.div_ceil(2) } else { (all * 2).div_ceil(3) }
 }
 
 /// One home for each player, as far from each other as the map allows.

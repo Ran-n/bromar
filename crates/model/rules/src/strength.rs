@@ -9,11 +9,12 @@
 //!
 //! Strength is counted in hundredths of a soldier.
 
+use crate::army::{Army, Footing, Kind};
 use crate::fight::{Band, defence};
 use crate::game::{Game, PlayerId};
 use crate::pace;
 use crate::tactic::Stance;
-use bromar_world::{Atlas, RegionId};
+use bromar_world::{Atlas, RegionId, Terrain};
 use std::cmp::Reverse;
 
 /// The strength of a soldier whom nothing helps.
@@ -24,41 +25,70 @@ pub const SOLDIER: u32 = 100;
 pub struct Ground {
     /// Defenders that it counts besides its soldiers.
     pub extra: u32,
+    /// How many of those are walls, which siege engines bring down.
+    pub walls: u32,
     /// Whether no supplies reach it.
     pub cut_off: bool,
+    pub footing: Footing,
 }
 
 impl Ground {
     #[must_use]
     pub fn of(game: &Game, atlas: &Atlas, region: RegionId) -> Self {
-        Self { extra: defence(game, atlas, region), cut_off: game.cut_off(atlas, region) }
+        Self {
+            extra: defence(game, atlas, region),
+            walls: if game.land(region).castle { pace::CASTLE_WALLS } else { 0 },
+            cut_off: game.cut_off(atlas, region),
+            footing: footing(region),
+        }
     }
 
-    /// The strength of soldiers here without the help of the land.
+    /// The strength of soldiers here against others, without the help of the land.
     #[must_use]
-    pub const fn garrison(self, troops: u32) -> u32 {
-        troops * if self.cut_off { SOLDIER - pace::CUT_OFF } else { SOLDIER }
+    pub fn garrison(self, troops: Army, foes: Army) -> u32 {
+        let strength = troops.strength(foes, self.footing);
+        strength * if self.cut_off { SOLDIER - pace::CUT_OFF } else { SOLDIER } / SOLDIER
+    }
+
+    /// The strength that the land lends its defenders against these soldiers.
+    #[must_use]
+    pub fn help(self, foes: Army) -> u32 {
+        (self.extra - self.walls.min(foes.get(Kind::Engines))) * SOLDIER
     }
 
     /// The strength of soldiers who defend this land. Without any, it defends itself no more.
     #[must_use]
-    pub const fn hold(self, troops: u32) -> u32 {
-        if troops == 0 { 0 } else { self.garrison(troops) + self.extra * SOLDIER }
+    pub fn hold(self, troops: Army, foes: Army) -> u32 {
+        if troops.is_empty() { 0 } else { self.garrison(troops, foes) + self.help(foes) }
     }
 }
 
-/// The strength of armies that attack a region together. It grows with every side they come from.
+fn footing(region: RegionId) -> Footing {
+    if region.region().terrain == Terrain::Open { Footing::Open } else { Footing::Rough }
+}
+
+/// The strength of armies that attack a region together, against the soldiers there. It grows with
+/// every side they come from.
 #[must_use]
-pub fn assault(atlas: &Atlas, to: RegionId, (stance, bands): (Option<Stance>, &[Band])) -> u32 {
+pub fn assault(
+    atlas: &Atlas,
+    to: RegionId,
+    (stance, against): (Option<Stance>, Army),
+    bands: &[Band],
+) -> u32 {
     let mut from: Vec<_> = bands.iter().map(|band| band.from).collect();
     from.sort_unstable();
     from.dedup();
     let more = u32::try_from(from.len().saturating_sub(1)).unwrap_or(0);
     let pincer = (more * pace::PINCER).min(pace::MOST_PINCER);
-    bands.iter().map(|band| band.troops * (help(atlas, to, (stance, band)) + pincer)).sum()
+    let strength = |band: &Band| {
+        let each = help(atlas, to, (stance, band)) + pincer;
+        band.troops.strength(against, footing(to)) * each / SOLDIER
+    };
+    bands.iter().map(strength).sum()
 }
 
-/// What each soldier of an army counts for, before other sides join.
+/// What each soldier of an army counts for in hundredths, before other sides join.
 fn help(atlas: &Atlas, to: RegionId, (stance, band): (Option<Stance>, &Band)) -> u32 {
     let landing = if atlas.by_sea(band.from, to) { pace::LANDING } else { 0 };
     let base = SOLDIER - landing;
@@ -92,7 +122,7 @@ impl Game {
             parts.push(part);
         }
         let troops = |part: &[RegionId]| -> u32 {
-            part.iter().map(|region| self.land(*region).troops).sum()
+            part.iter().map(|region| self.land(*region).troops.count()).sum()
         };
         parts
             .into_iter()

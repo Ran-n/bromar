@@ -72,9 +72,9 @@ fn the_market_gives_half_and_pays_for_the_orders_of_the_turn() {
     let mut desk = Desk::new().put(RED, "gaul", 1);
     desk.game.stores[0] = goods(9, 0);
     desk.orders[0].swap = Some(Swap { sell: Goods::Food, amount: 8 });
-    desk.orders[0].recruits.insert(place("gaul"), 4);
+    desk.orders[0].recruits.insert(place("gaul"), 4.into());
     let allowed = desk.orders[0].allowed(&desk.game, &desk.atlas, RED);
-    assert_eq!(allowed.recruits[&place("gaul")], 2);
+    assert_eq!(allowed.recruits[&place("gaul")], 2.into());
     assert_eq!(allowed.left(desk.game.stores[0]), goods(1, 0));
 }
 
@@ -99,7 +99,7 @@ fn the_ledger_knows_what_a_quiet_turn_brings() {
     orders.focus.insert(place("italy"), Some(Lean::FOOD));
     orders.works.insert(place("gaul"), Works::Mine);
     orders.castles.insert(place("gaul"));
-    orders.recruits.insert(place("italy"), 3);
+    orders.recruits.insert(place("italy"), 3.into());
     let ledger = desk.game.ledger(RED, &desk.orders[0]);
     assert_eq!((ledger.market, ledger.paid, ledger.tribute), ((-20, 10), [6, 15, 12], -3));
     desk.play();

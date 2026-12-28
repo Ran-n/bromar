@@ -30,7 +30,8 @@ pub fn stance_against(world: &Game, foe: PlayerId) -> Stance {
 #[must_use]
 pub fn feared(front: &Front, region: RegionId) -> Option<PlayerId> {
     let around = front.atlas.around(region).iter();
-    let foes = around.filter_map(|next| Some((front.world.land(*next).troops, front.foe(*next)?)));
+    let foes =
+        around.filter_map(|next| Some((front.world.land(*next).troops.worth(), front.foe(*next)?)));
     foes.max_by_key(|(troops, foe)| (*troops, Reverse(*foe))).map(|(_, foe)| foe)
 }
 

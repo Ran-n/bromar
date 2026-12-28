@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.250938
-+ Revised: 	2026/12/28 02:02:25.343999
++ Revised: 	2026/12/28 16:33:16.814417
 */
 
 //! A game between one person and rivals.
@@ -9,7 +9,7 @@
 use crate::diplomacy::{Refusal, answer, propose};
 use crate::plan::plan;
 use crate::skill::Skill;
-use bromar_rules::{Event, Game, Offer, Orders, PlayerId, Sight, play_turn};
+use bromar_rules::{Event, Game, Offer, Orders, PlayerId, Sight, Victory, play_turn};
 use bromar_steward::{Plan, arrange, close};
 use bromar_world::{Atlas, RegionId};
 use serde::{Deserialize, Serialize};
@@ -25,6 +25,8 @@ pub struct Setup {
     pub clock: Option<u16>,
     /// Decides where the rivals start.
     pub seed: u64,
+    #[serde(default)]
+    pub victory: Victory,
 }
 
 /// A running game. The person is always the first player.
@@ -56,7 +58,8 @@ impl Table {
     /// Starts a game. The map has to be that of the home.
     #[must_use]
     pub fn new(atlas: Atlas, setup: Setup) -> Self {
-        let game = Game::new(&atlas, setup.home, (setup.rivals, setup.seed));
+        let mut game = Game::new(&atlas, setup.home, (setup.rivals, setup.seed));
+        game.victory = setup.victory;
         let history = vec![sizes(&game)];
         Self { setup, game, atlas, plan: Plan::default(), offers: Vec::new(), history }
     }
@@ -99,12 +102,13 @@ impl Table {
 
     /// Lets rivals sign treaties with each other and leave offers for the person.
     fn negotiate(&mut self) {
+        let skill = self.setup.skill;
         for rival in self.game.players().skip(1) {
-            let wish = propose(&self.game.sight(&self.atlas, rival), &self.atlas);
+            let wish = propose(&self.game.sight(&self.atlas, rival), &self.atlas, skill);
             let Some(offer) = wish.filter(|offer| offer.stands(&self.game)) else { continue };
             if offer.to == Self::ME {
                 self.offers.push(offer);
-            } else if answer(&self.game.sight(&self.atlas, offer.to), &self.atlas, &offer).is_ok() {
+            } else if self.asked(&offer).is_ok() {
                 offer.sign(&mut self.game);
             }
         }
@@ -118,9 +122,15 @@ impl Table {
         if !offer.stands(&self.game) {
             return Err(Refusal::Impossible);
         }
-        answer(&self.game.sight(&self.atlas, offer.to), &self.atlas, &offer)?;
+        self.asked(&offer)?;
         offer.sign(&mut self.game);
         Ok(())
+    }
+
+    /// What the rival that an offer is made to says.
+    fn asked(&self, offer: &Offer) -> Result<(), Refusal> {
+        let sight = self.game.sight(&self.atlas, offer.to);
+        answer(&sight, &self.atlas, offer, self.setup.skill)
     }
 
     /// Signs an offer of a rival.

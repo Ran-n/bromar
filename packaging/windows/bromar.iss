@@ -1,7 +1,7 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/28 00:32:15.197083
-;+ Revised: 	2026/12/28 01:57:01.456246
+;+ Revised: 	2026/12/28 15:32:42.197500
 ; ------------------------------------------------------------------------------
 
 ; Bromar installer: for all users, into Program Files with administrator rights. The dialog, or /CURRENTUSER,
@@ -17,6 +17,7 @@
 ;     /ALLUSERS and the silent ones;
 ;   BROMAR_USER_TMP and BROMAR_USER_TEMP, the user's own folders when Setup is given another TMP and TEMP;
 ;   the names under [UninstallDelete].
+; The game itself (crates/platform/storage) reads language.txt beside the program: see TellLanguage.
 
 #ifndef AppVersion
   #error AppVersion must be passed: /DAppVersion=X.Y.Z
@@ -109,6 +110,8 @@ Name: "{autodesktop}\{#AppDisplayName}"; Filename: "{app}\bromar.exe"; Tasks: de
 Filename: "{app}\bromar.exe"; Description: "{cm:LaunchProgram,Bromar}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallDelete]
+; The language picked here, for the game.
+Type: files; Name: "{app}\language.txt"
 ; What an update leaves beside the program: the old program set aside until the next restart, a staged copy or write
 ; test from an interrupted update, and what an administrator's run leaves here, never in the user's folders: the setup
 ; it started, that setup's log and temporary folder, and why a run stopped.
@@ -122,6 +125,9 @@ Type: filesandordirs; Name: "{app}\bromar-update-temp"
 ; Uninstalling removes only what was installed. Saved games and settings stay in %APPDATA%\Bromar.
 
 [CustomMessages]
+; The game's own code for the language.
+english.LanguageCode=en
+galician.LanguageCode=gl
 english.StillRunning=Bromar is running. Save your game and quit Bromar, then click OK to go on, or Cancel to stop.
 galician.StillRunning=Bromar está en marcha. Garda a partida e sae de Bromar, e despois preme Aceptar para seguir ou Cancelar para parar.
 english.Elsewhere=Bromar is running in another person's session on this computer. Quit it there, then try again.
@@ -373,6 +379,19 @@ begin
     Result := CloseOwnCopies();
 end;
 
+// Tells the game which language was picked, and when: it takes each pick once, so one chosen in the game later stays.
+// A silent setup, such as the game's own update, asks nobody and leaves the old note, unless /LANG names a language.
+procedure TellLanguage();
+var
+  Note: String;
+begin
+  if WizardSilent() and (SwitchValue('LANG') = '') then
+    Exit;
+  Note := CustomMessage('LanguageCode') + ' ' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':');
+  if not SaveStringToFile(ExpandConstant('{app}\language.txt'), Note, False) then
+    Log('The game could not be told the language: ' + Note);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Note: String;
@@ -394,6 +413,7 @@ begin
   end;
   if CurStep <> ssPostInstall then
     Exit;
+  TellLanguage();
   MatchShortcutName(ExpandConstant('{autoprograms}'));
   MatchShortcutName(ExpandConstant('{autodesktop}'));
 end;

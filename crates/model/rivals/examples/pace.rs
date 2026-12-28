@@ -1,19 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:05.762104
-+ Revised: 	2026/12/28 14:04:48.016034
++ Revised: 	2026/12/28 16:33:16.471459
 */
 
 //! Plays many games between rivals and prints how long they last and who wins them:
 //! `cargo run --release -p bromar-rivals --example pace`. With `steward` after `--`, the first player
-//! marches like the others and leaves the rest to the plan that every new game starts with.
+//! marches like the others and leaves the rest to the plan that every new game starts with. With `half`, half
+//! of the world is enough to win.
 
 use bromar_rivals::{Setup, Skill, Table, plan};
-use bromar_rules::Orders;
+use bromar_rules::{Orders, Victory};
 use bromar_world::{Atlas, World};
 
 const GAMES: u64 = 30;
-const LONGEST: u32 = 300;
+const LONGEST: u32 = 600;
 
 /// Gives the orders of the first player.
 type First = fn(&Table) -> Orders;
@@ -28,6 +29,8 @@ fn with_a_plan(table: &Table) -> Orders {
 
 fn main() {
     let steward = std::env::args().any(|word| word == "steward");
+    let half = std::env::args().any(|word| word == "half");
+    let victory = if half { Victory::Dominion } else { Victory::Conquest };
     let first: First = if steward { with_a_plan } else { like_a_rival };
     for (world, rivals) in World::ALL.into_iter().flat_map(|world| [2, 4, 5].map(|r| (world, r))) {
         let atlas = Atlas::of(world);
@@ -36,7 +39,7 @@ fn main() {
         for seed in 0..GAMES {
             let home = world.regions().nth(seed as usize * 11 % world.list().len());
             let home = home.expect("a region");
-            let setup = Setup { home, rivals, skill: Skill::Fair, clock: None, seed };
+            let setup = Setup { home, rivals, skill: Skill::Fair, clock: None, seed, victory };
             let mut table = Table::new(atlas.clone(), setup);
             while table.game.winners.is_empty() && table.game.turn < LONGEST {
                 let orders = first(&table);

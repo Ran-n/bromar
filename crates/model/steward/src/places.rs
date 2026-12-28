@@ -7,7 +7,7 @@
 //! Which region something is for.
 
 use crate::front::Front;
-use bromar_rules::March;
+use bromar_rules::{Army, March};
 use bromar_world::RegionId;
 use std::cmp::Reverse;
 
@@ -22,7 +22,7 @@ pub fn muster_places(front: &Front, flag: Option<RegionId>) -> Vec<RegionId> {
     places.sort_by_key(|region| {
         let land = front.world.land(*region);
         let away = if near.contains(region) { steps[region.index()] } else { u32::MAX };
-        let lacks = Reverse(front.lacks(*region, land.troops));
+        let lacks = Reverse(front.lacks(*region, land.troops.worth()));
         (away, Reverse(front.is_border(*region)), lacks, Reverse(land.castle), *region)
     });
     places
@@ -31,12 +31,12 @@ pub fn muster_places(front: &Front, flag: Option<RegionId>) -> Vec<RegionId> {
 /// The marches that bring idle soldiers from the inner land to the flag, or to the border they can
 /// walk to that lacks most. `idle` holds the soldiers without orders of every region.
 #[must_use]
-pub fn forward(front: &Front, idle: &[u32], flag: Option<RegionId>) -> Vec<March> {
-    let mut there: Vec<u32> = front.world.lands.iter().map(|land| land.troops).collect();
+pub fn forward(front: &Front, idle: &[Army], flag: Option<RegionId>) -> Vec<March> {
+    let mut there: Vec<u32> = front.world.lands.iter().map(|land| land.troops.worth()).collect();
     let mut marches = Vec::new();
     for from in front.world.held_by(front.me) {
         let troops = idle[from.index()];
-        if troops == 0 || flag == Some(from) || front.is_border(from) {
+        if troops.is_empty() || flag == Some(from) || front.is_border(from) {
             continue;
         }
         let near = front.world.connected(front.atlas, from);
@@ -48,7 +48,7 @@ pub fn forward(front: &Front, idle: &[u32], flag: Option<RegionId>) -> Vec<March
         let border = near.iter().copied().filter(|region| front.is_border(*region));
         let to = flag.filter(|flag| near.contains(flag)).or_else(|| border.min_by_key(lacking));
         if let Some(to) = to {
-            there[to.index()] += troops;
+            there[to.index()] += troops.worth();
             marches.push(March::new((from, to), troops));
         }
     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.578277
-+ Revised: 	2026/12/28 15:01:50.833442
++ Revised: 	2026/12/28 16:33:17.375220
 */
 
 //! The rules of the game: orders given in secret, fights without luck, treaties and fog.
@@ -9,6 +9,7 @@
 //! Nothing here draws, decides for a player or uses chance beyond the starting places. The
 //! players that the computer plays are in `bromar-rivals`.
 
+mod army;
 mod event;
 mod fight;
 mod game;
@@ -20,10 +21,12 @@ mod sight;
 mod strength;
 mod tactic;
 mod turn;
+mod victory;
 
+pub use army::{Army, Footing, Kind};
 pub use event::{Clash, Event};
 pub use fight::{Band, defence};
-pub use game::{Game, Land, PlayerId, Stores, land_to_win};
+pub use game::{Game, Land, PlayerId, Stores};
 pub use ledger::Ledger;
 pub use orders::{March, Orders};
 pub use pact::{Offer, Pact, PactKind};
@@ -32,11 +35,19 @@ pub use sight::{Forecast, Sight};
 pub use strength::{Ground, SOLDIER, assault};
 pub use tactic::{Habit, Stance, Tactic};
 pub use turn::play_turn;
+pub use victory::{Victory, half};
 
 /// Numbers that set the pace of the game.
 pub mod pace {
-    /// Gold for one recruit.
-    pub const RECRUIT: u32 = 2;
+    /// Gold for one foot soldier, one rider and one siege engine.
+    pub const PRICES: [u32; 3] = [2, 3, 4];
+    /// The strength of one of each, in hundredths of a plain soldier.
+    pub const STRENGTH: [u32; 3] = [100, 130, 110];
+    /// Rivals give up once they hold one region in this many of a world with a master.
+    pub const HOPELESS: usize = 20;
+    /// What soldiers add to a hundred of strength when all they fight are of the kind that they
+    /// are strong against.
+    pub const PREY: u32 = 50;
     /// Gold for a castle.
     pub const CASTLE: u32 = 15;
     /// Gold for a farm or a mine.

@@ -44,13 +44,17 @@ pub struct Disk {
 
 /// Reads the choices and the list of games before anything is shown.
 pub fn open(app: &mut App, storage: Option<Storage>) {
-    let settings = storage.as_ref().map(Storage::settings).unwrap_or_default();
+    let mut settings = storage.as_ref().map(Storage::settings).unwrap_or_default();
+    // As on the disk, so that a language taken from the installer is written there.
+    let remembered = Some(settings.clone());
+    if let Some(storage) = &storage {
+        storage.follow_installer(&mut settings);
+    }
     let language = settings.language.clone().unwrap_or_else(system_language);
     app.insert_resource(Speech(Language::from_code(&language)));
     if let Some(setup) = settings.setup.filter(|setup| (1..=5).contains(&setup.rivals)) {
         app.insert_resource(Choice(setup));
     }
-    let remembered = Some(settings.clone());
     app.insert_resource(Prefs(settings));
     let kept = storage.as_ref().map(list).unwrap_or_default();
     if kept.iter().any(|kept| matches!(kept.summary, Err(Unreadable::TooNew(_)))) {

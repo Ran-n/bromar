@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.676174
-+ Revised: 	2026/12/28 15:01:51.582672
++ Revised: 	2026/12/28 16:33:17.554169
 */
 
 //! What one player knows. Everything out of sight is dark: nothing is remembered.
@@ -13,6 +13,7 @@ use crate::pact::{Pact, PactKind};
 use crate::realm::Lean;
 use crate::tactic::{Habit, Stance};
 use crate::turn::play_turn;
+use crate::victory::Victory;
 use bromar_world::{Atlas, RegionId, World};
 
 /// The world as one player sees it.
@@ -34,6 +35,7 @@ pub struct Sight {
     pub betrayals: Vec<u32>,
     /// How many regions each player holds. Everybody knows that much.
     pub sizes: Vec<usize>,
+    pub victory: Victory,
 }
 
 /// How a march would end if nobody else did anything and nothing were hidden.
@@ -84,6 +86,7 @@ impl Game {
             pacts: self.pacts.iter().filter(|p| !p.secret || p.binds(player)).copied().collect(),
             betrayals: self.betrayals.clone(),
             sizes: self.players().map(|player| self.held_by(player).count()).collect(),
+            victory: self.victory,
         }
     }
 }
@@ -110,6 +113,7 @@ impl Sight {
             habits: self.habits.clone(),
             pacts: self.pacts.clone(),
             betrayals: self.betrayals.clone(),
+            victory: self.victory,
             winners: Vec::new(),
         }
     }
@@ -153,6 +157,6 @@ impl Sight {
             Event::Held { region, left, .. } if *region == at => Some(Forecast::Theirs(*left)),
             _ => None,
         });
-        kept.unwrap_or_else(|| Forecast::Ours(world.land(at).troops))
+        kept.unwrap_or_else(|| Forecast::Ours(world.land(at).troops.count()))
     }
 }

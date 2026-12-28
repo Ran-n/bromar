@@ -90,5 +90,5 @@ fn the_mouse_picks_a_home_begins_and_attacks() {
 
     let half = text(&mut app, "Half");
     click(&mut app, half);
-    assert_eq!(app.world().resource::<Desk>().march().map(|march| march.troops), Some(4));
+    assert_eq!(app.world().resource::<Desk>().march().map(|march| march.troops.count()), Some(4));
 }

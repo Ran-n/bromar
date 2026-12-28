@@ -12,7 +12,7 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
 use bromar_rivals::Table;
-use bromar_rules::{Orders, Sight, land_to_win};
+use bromar_rules::{Orders, Sight};
 use bromar_ui_shared::icons::Icon;
 use bromar_ui_shared::theme::{Role, Style};
 use bromar_ui_shared::{Desk, Page, Permit, Stage};
@@ -46,9 +46,9 @@ fn goods(kit: &mut Kit, bar: Entity, (sight, orders): (&Sight, &Orders)) {
     let left = orders.left(sight.stores);
     let (food, gold) = ledger.steady();
     let hungry = ledger.next().0 < 0;
-    let recruits: u32 = orders.recruits.values().sum();
+    let recruits: u32 = orders.recruits.values().map(|army| army.count()).sum();
     let regions = sight.sizes[Table::ME.index()];
-    let goal = land_to_win(sight.world, 1);
+    let goal = sight.victory.land(sight.world, 1);
     let coming = if recruits > 0 { format!("+{recruits}") } else { String::new() };
     for (words, icon, (value, change), alarming) in [
         (Words::Food, Some(Icon::Food), (left.food.to_string(), format!("{food:+}")), hungry),
@@ -96,6 +96,10 @@ fn end_of_turn(kit: &mut Kit, desk: &Desk, stage: Stage) {
     if desk.can_undo() {
         let words = kit.speech.say(Words::Undo);
         kit.act(line, (Role::Raised, words), Desk::undo);
+    }
+    if desk.can_sweep() {
+        let words = kit.speech.say(Words::Sweep);
+        kit.act(line, (Role::Raised, words), Desk::sweep);
     }
     let words = kit.speech.say(Words::EndTurn);
     kit.main_button(panel, words, |_: On<Activate>, mut commands: Commands| {

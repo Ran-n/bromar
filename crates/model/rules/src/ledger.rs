@@ -6,6 +6,7 @@
 
 //! What a turn will bring and take, before it is played.
 
+use crate::army::Army;
 use crate::game::{Game, PlayerId, Stores};
 use crate::orders::Orders;
 use crate::pace;
@@ -75,21 +76,21 @@ impl Game {
         let sold = orders.market(stores);
         let change = |now: u32, then: u32| i64::from(then) - i64::from(now);
         let count = |many: usize| u32::try_from(many).unwrap_or(u32::MAX);
-        let recruits: u32 = orders.recruits.values().sum();
+        let recruits: Army = orders.recruits.values().copied().sum();
         let trade = self.trade(player);
         let income = after.income(player);
         Ledger {
             stores,
             market: (change(stores.food, sold.food), change(stores.gold, sold.gold)),
             paid: [
-                recruits * pace::RECRUIT,
+                recruits.price(),
                 count(orders.castles.len()) * pace::CASTLE,
                 count(orders.works.len()) * pace::WORKS,
             ],
             land: Stores { food: income.food - trade, gold: income.gold - trade },
             trade,
             tribute: self.tribute(player),
-            eaten: (self.army(player) + recruits).div_ceil(pace::FED_BY_ONE),
+            eaten: (self.army(player) + recruits.count()).div_ceil(pace::FED_BY_ONE),
         }
     }
 

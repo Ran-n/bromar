@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.109434
-+ Revised: 	2026/12/28 02:02:26.633083
++ Revised: 	2026/12/28 16:50:06.230445
 */
 
 //! Checks the map that comes with the game.
 
-use bromar_world::{Atlas, SEA, World};
+use bromar_world::{Atlas, Drawing, SEA, World};
 
 /// Fewest dots of land that a region may have in each world.
 const SMALLEST: [(World, usize); 3] = [(World::Few, 900), (World::More, 700), (World::Many, 400)];
@@ -53,6 +53,23 @@ fn the_file_keeps_the_whole_map() {
     let atlas = Atlas::of(World::Few);
     assert!(atlas.dots.contains(&SEA));
     assert_eq!(atlas.to_bytes(), include_bytes!("../../../../../assets/map/few.bin"));
+}
+
+#[test]
+fn the_fine_maps_show_what_a_click_finds() {
+    for world in World::ALL {
+        let (atlas, fine) = (Atlas::of(world), Drawing::fine(world));
+        assert_eq!(fine.width, atlas.width * Drawing::FINER);
+        assert_eq!(fine.height, atlas.height * Drawing::FINER);
+        let (mut land, mut other) = (0, 0);
+        for (at, dot) in fine.dots.iter().enumerate().filter(|(_, dot)| **dot != SEA) {
+            let (x, y) = (at % fine.width / Drawing::FINER, at / fine.width / Drawing::FINER);
+            land += 1;
+            other += usize::from(atlas.at(x, y).is_some_and(|there| there != world.region(*dot)));
+        }
+        // Half a dot along the borders at most.
+        assert!(other * 60 < land, "{world:?}: {other} of {land} dots belong to another region");
+    }
 }
 
 #[test]

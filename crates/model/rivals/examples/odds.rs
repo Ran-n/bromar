@@ -1,42 +1,51 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 14:05:13.650534
-+ Revised: 	2026/12/28 14:05:13.650534
++ Revised: 	2026/12/28 16:33:16.366583
 */
 
 //! Tells how often a person who plays simply wins against each skill:
-//! `cargo run --release -p bromar-rivals --example odds`.
+//! `cargo run --release -p bromar-rivals --example odds`. With
+//! `half` after `--`, half of the world is enough to win.
 
 #[path = "../tests/it/beginner.rs"]
 mod beginner;
 
+use beginner::{Manner, play};
 use bromar_rivals::{Setup, Skill};
+use bromar_rules::Victory;
 use bromar_world::{Atlas, World};
 
 const GAMES: u64 = 40;
 
 fn main() {
+    let half = std::env::args().any(|word| word == "half");
+    let victory = if half { Victory::Dominion } else { Victory::Conquest };
     std::thread::scope(|scope| {
-        for world in World::ALL {
-            scope.spawn(move || measure(world));
+        for manner in [Manner::Alone, Manner::Friendly] {
+            for world in World::ALL {
+                scope.spawn(move || measure(world, manner, victory));
+            }
         }
     });
 }
 
-fn measure(world: World) {
+fn measure(world: World, manner: Manner, victory: Victory) {
     let atlas = Atlas::of(world);
     for (skill, rivals) in Skill::ALL.into_iter().flat_map(|skill| [2, 4, 5].map(|r| (skill, r))) {
         let games = (0..GAMES).map(|seed| {
             let home = world.regions().nth(seed as usize * 11 % world.list().len());
             let home = home.expect("a region");
-            beginner::play(&atlas, Setup { home, rivals, skill, clock: None, seed })
+            play(&atlas, Setup { home, rivals, skill, clock: None, seed, victory }, manner)
         });
-        let (won, mut turns): (Vec<_>, Vec<_>) = games.unzip();
-        turns.sort_unstable();
-        let won = won.into_iter().filter(|won| *won).count() * 100 / turns.len();
+        let mut games: Vec<_> = games.collect();
+        games.sort_unstable_by_key(|game| game.turns);
+        let share = |count: usize| count * 100 / games.len();
+        let won = share(games.iter().filter(|game| game.won).count());
+        let allied = share(games.iter().filter(|game| game.allied).count());
+        let turns = games[games.len() / 2].turns;
         println!(
-            "{world:?} {skill:?} {rivals} rivals: wins {won} %, {} turns",
-            turns[turns.len() / 2]
+            "{manner:?} {world:?} {skill:?} {rivals} rivals: wins {won} %, allied {allied} %, {turns} turns"
         );
     }
 }

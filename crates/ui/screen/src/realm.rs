@@ -11,7 +11,7 @@ use crate::kit::{Kit, column, row};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
-use bromar_rules::{Goods, Lean, Ledger, Orders, Works, pace};
+use bromar_rules::{Goods, Kind, Lean, Ledger, Orders, Works, pace};
 use bromar_steward::{Purpose, Shares, Work};
 use bromar_ui_shared::Desk;
 use bromar_ui_shared::icons::Icon;
@@ -108,13 +108,31 @@ fn plan(kit: &mut Kit, panel: Entity, desk: &Desk) {
         };
         kit.bars(line, (now, Shares::WHOLE), set);
     }
+    raising(kit, part, desk.plan().kind);
     kit.say(part, (Words::Saved, &[&(u32::from(shares.saved()) * 10)]), SMALL);
     this_turn(kit, part, &desk.draft);
 }
 
+/// The kind of soldiers that the plan raises.
+fn raising(kit: &mut Kit, part: Entity, now: Option<Kind>) {
+    let line = kit.group(part, row(7.0));
+    kit.say(line, (Words::Raise, &[]), (Style::Small, Role::Ink));
+    for (kind, words) in [
+        (None, Words::BestKind),
+        (Some(Kind::Foot), Words::Foot),
+        (Some(Kind::Riders), Words::Riders),
+        (Some(Kind::Engines), Words::Engines),
+    ] {
+        let role = if kind == now { Role::Accent } else { Role::Raised };
+        let words = kit.speech.say(words);
+        kit.act(line, (role, words), move |desk| desk.plan_anew(|plan| plan.kind = kind));
+    }
+    kit.say(part, (Words::KindsHelp, &[]), SMALL);
+}
+
 /// What is ordered this turn, by the plan or by hand.
 fn this_turn(kit: &mut Kit, part: Entity, orders: &Orders) {
-    let recruits: u32 = orders.recruits.values().sum();
+    let recruits: u32 = orders.recruits.values().map(|army| army.count()).sum();
     let mut told = Vec::new();
     if recruits > 0 {
         told.push(kit.speech.say_with(Words::OrderedSoldiers, &[&recruits]));

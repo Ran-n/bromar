@@ -57,7 +57,7 @@ fn orders(desk: Res<Desk>, mut before: Local<Before>, mut heard: MessageWriter<H
     let now = Before {
         turn: desk.sight.turn,
         marches: desk.draft.marches.len(),
-        recruits: desk.draft.recruits.values().sum(),
+        recruits: desk.draft.recruits.values().map(|army| army.count()).sum(),
         castles: desk.draft.castles.len(),
         offers: desk.table.offers.len(),
         chosen: desk.chosen,

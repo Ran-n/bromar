@@ -1,19 +1,26 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:11.154674
-+ Revised: 	2026/12/28 00:59:11.154674
++ Revised: 	2026/12/28 16:33:18.366056
 */
 
 //! Keeps games as text and plays on from them.
 
 use bromar_rivals::{Setup, Skill, Table, plan};
-use bromar_rules::Orders;
+use bromar_rules::{Orders, Victory};
 use bromar_save::{Saved, Unreadable, read, summary, write};
 use bromar_world::{Atlas, World};
 
 fn game(world: World, turns: u32) -> Saved {
     let home = world.region(5);
-    let setup = Setup { home, rivals: 4, skill: Skill::Fair, clock: Some(90), seed: u64::MAX };
+    let setup = Setup {
+        home,
+        rivals: 4,
+        skill: Skill::Fair,
+        clock: Some(90),
+        seed: u64::MAX,
+        victory: Victory::Conquest,
+    };
     let mut table = Table::new(Atlas::of(world), setup);
     let mut news = Vec::new();
     for _ in 0..turns {
@@ -102,7 +109,8 @@ fn a_game_of_the_first_version_goes_on() {
         names.iter().for_each(|name| drop(part.remove(*name).expect("it was there")));
     };
     drop(&mut old, &["plan"]);
-    drop(&mut old["game"], &["leans"]);
+    drop(&mut old["game"], &["leans", "victory"]);
+    drop(&mut old["setup"], &["victory"]);
     drop(&mut old["draft"], &["works", "lean", "focus", "swap"]);
     for land in old["game"]["lands"].as_array_mut().expect("a list") {
         let land = land.as_object_mut().expect("an object");
@@ -111,6 +119,9 @@ fn a_game_of_the_first_version_goes_on() {
     }
     let mut old = read(&old.to_string()).expect("it can be read");
     assert_eq!(old.table.plan, bromar_steward::Plan::default());
+    // It goes on under the rule that it began with.
+    assert_eq!(old.table.game.victory, Victory::Dominion);
+    assert_eq!(old.table.setup.victory, Victory::Dominion);
     assert_eq!(old.table.game.stores, new.table.game.stores);
     let draft = old.table.arranged();
     old.table.end_turn(draft);

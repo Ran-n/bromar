@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.010221
-+ Revised: 	2026/12/28 15:01:53.224100
++ Revised: 	2026/12/28 16:50:06.057750
 */
 
 //! The drawn map: which region every dot belongs to, and what follows from that.
 //!
-//! The file is made by `bromar-atlas`. It holds the width and height, then runs of equal dots.
+//! The file is made by `bromar-atlas`; `drawing` says what is in it.
 
+use crate::drawing::{Drawing, to_bytes};
 use crate::{RegionId, World};
 use std::collections::VecDeque;
 
@@ -43,14 +44,7 @@ impl Atlas {
             World::More => include_bytes!("../../../../assets/map/more.bin"),
             World::Many => include_bytes!("../../../../assets/map/many.bin"),
         };
-        let number = |at: usize| usize::from(u16::from_le_bytes([bytes[at], bytes[at + 1]]));
-        let (width, height) = (number(0), number(2));
-        let mut dots = Vec::with_capacity(width * height);
-        for run in bytes[4..].as_chunks::<3>().0 {
-            let long = usize::from(u16::from_le_bytes([run[1], run[2]]));
-            dots.extend(std::iter::repeat_n(run[0], long));
-        }
-        assert_eq!(dots.len(), width * height, "the map file is whole");
+        let Drawing { width, height, dots } = Drawing::from_bytes(bytes);
         Self::from_dots(world, (width, height), dots)
     }
 
@@ -66,14 +60,7 @@ impl Atlas {
     /// The map as the bytes of its file.
     #[must_use]
     pub fn to_bytes(&self) -> Vec<u8> {
-        let size = [self.width, self.height].map(|side| u16::try_from(side).unwrap_or(u16::MAX));
-        let mut bytes: Vec<u8> = size.into_iter().flat_map(u16::to_le_bytes).collect();
-        let runs = self.dots.chunk_by(|a, b| a == b);
-        for part in runs.flat_map(|run| run.chunks(usize::from(u16::MAX))) {
-            bytes.push(part[0]);
-            bytes.extend(u16::try_from(part.len()).unwrap_or(u16::MAX).to_le_bytes());
-        }
-        bytes
+        to_bytes((self.width, self.height), &self.dots)
     }
 
     /// The regions that can be reached from one in a single march, by land or by sea lane.

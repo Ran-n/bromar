@@ -39,10 +39,10 @@ fn orders_beyond_the_means_are_cut_down() {
     orders.marches.push(March::new((place("cape"), place("congo")), 1));
     orders.castles.insert(place("gaul"));
     orders.castles.insert(place("alaska"));
-    orders.recruits.insert(place("gaul"), 50);
+    orders.recruits.insert(place("gaul"), 50.into());
     let allowed = orders.allowed(&desk.game, &desk.atlas, RED);
-    assert_eq!(allowed.leaving(place("gaul")), 4);
+    assert_eq!(allowed.leaving(place("gaul")).count(), 4);
     assert_eq!(allowed.marches.len(), 2, "neither far away nor with soldiers of others");
     assert_eq!(allowed.castles.len(), 1);
-    assert_eq!(allowed.cost(), pace::CASTLE + pace::RECRUIT);
+    assert_eq!(allowed.cost(), pace::CASTLE + pace::PRICES[0]);
 }

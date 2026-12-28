@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.175545
-+ Revised: 	2026/12/28 02:02:26.776148
++ Revised: 	2026/12/28 15:32:41.967578
 */
 
 //! Keeps games and choices on this computer.
@@ -10,6 +10,7 @@
 //! old ones and then swapped in, so a crash while saving leaves the last good one.
 
 mod claim;
+mod installer;
 mod keeper;
 mod settings;
 
@@ -27,7 +28,11 @@ const GAMES: &str = "games";
 
 /// The folder with a person's games and choices.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Storage(PathBuf);
+pub struct Storage {
+    folder: PathBuf,
+    /// Where the program is, when it may have been installed.
+    program: Option<PathBuf>,
+}
 
 /// Number of a saved game on this computer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -44,20 +49,20 @@ impl Storage {
     /// Another folder, for trying things out.
     #[must_use]
     pub fn at(folder: &Path) -> Self {
-        Self(folder.to_owned())
+        Self { folder: folder.to_owned(), program: None }
     }
 
     /// Where everything is kept.
     #[must_use]
     pub fn folder(&self) -> &Path {
-        &self.0
+        &self.folder
     }
 
     /// The choices made. One that cannot be understood counts as never made and leaves the others
     /// alone; a file that makes no sense at all is put aside as `settings.bad.json`.
     #[must_use]
     pub fn settings(&self) -> Settings {
-        let path = self.0.join(SETTINGS);
+        let path = self.folder.join(SETTINGS);
         let Ok(text) = fs::read_to_string(&path) else { return Settings::default() };
         Settings::salvage(&text).unwrap_or_else(|| {
             // Without room for the copy there is nothing more to save.
@@ -71,13 +76,13 @@ impl Storage {
     /// # Errors
     /// When the disk refuses.
     pub fn remember(&self, settings: &Settings) -> io::Result<()> {
-        replace(&self.0.join(SETTINGS), &serde_json::to_string_pretty(settings)?)
+        replace(&self.folder.join(SETTINGS), &serde_json::to_string_pretty(settings)?)
     }
 
     /// Every saved game and when it was saved, the last one first.
     #[must_use]
     pub fn games(&self) -> Vec<(GameId, SystemTime)> {
-        let Ok(files) = fs::read_dir(self.0.join(GAMES)) else { return Vec::new() };
+        let Ok(files) = fs::read_dir(self.folder.join(GAMES)) else { return Vec::new() };
         let mut games: Vec<_> = files.flatten().filter_map(|file| found(&file)).collect();
         games.sort_unstable_by_key(|(id, saved)| std::cmp::Reverse((*saved, *id)));
         games
@@ -117,7 +122,7 @@ impl Storage {
     }
 
     fn file(&self, id: GameId) -> PathBuf {
-        self.0.join(GAMES).join(format!("game-{}.json", id.0))
+        self.folder.join(GAMES).join(format!("game-{}.json", id.0))
     }
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.873267
-+ Revised: 	2026/12/28 15:01:53.447022
++ Revised: 	2026/12/28 17:46:03.805549
 */
 
 //! The game on the table and what the person is doing with it.
@@ -10,8 +10,11 @@
 
 use crate::Prefs;
 use bevy::prelude::*;
-use bromar_rivals::{Refusal, Setup, Skill, Table};
-use bromar_rules::{Event, Forecast, March, Offer, Orders, PactKind, PlayerId, Sight, pace};
+use bromar_rivals::{Refusal, Setup, Skill, Table, plan};
+use bromar_rules::{
+    Army, Event, Forecast, Kind, March, Offer, Orders, PactKind, PlayerId, Sight, Victory, half,
+    pace,
+};
 use bromar_save::Saved;
 use bromar_steward::Plan;
 use bromar_world::{Atlas, RegionId, World};
@@ -49,7 +52,14 @@ pub struct Choice(pub Setup);
 impl Default for Choice {
     fn default() -> Self {
         let home = World::Few.find("iberia").unwrap_or(World::Few.region(0));
-        Self(Setup { home, rivals: 4, skill: Skill::default(), clock: None, seed: 0 })
+        Self(Setup {
+            home,
+            rivals: 4,
+            skill: Skill::default(),
+            clock: None,
+            seed: 0,
+            victory: Victory::default(),
+        })
     }
 }
 
@@ -190,9 +200,9 @@ impl Desk {
 
     /// Soldiers in a region that have no order to leave.
     #[must_use]
-    pub fn idle(&self, region: RegionId) -> u32 {
-        let here = self.sight.land(region).map_or(0, |land| land.troops);
-        here.saturating_sub(self.draft.leaving(region))
+    pub fn idle(&self, region: RegionId) -> Army {
+        let here = self.sight.land(region).map(|land| land.troops).unwrap_or_default();
+        here - self.draft.leaving(region)
     }
 
     /// Gold that is not spent yet.
@@ -232,7 +242,7 @@ impl Desk {
         self.aim = Some(to);
         self.moving = false;
         if self.march().is_none() {
-            self.send(self.idle(from));
+            self.send(self.idle(from).count());
         }
         if self.march().is_none() {
             self.aim = None;
@@ -241,16 +251,30 @@ impl Desk {
         true
     }
 
-    /// Sets how many soldiers go on the march being prepared.
+    /// Sets how many soldiers go on the march being prepared, of each kind as large a part.
     pub fn send(&mut self, troops: u32) {
+        self.send_army(self.most().part(troops));
+    }
+
+    /// Sends more or fewer of one kind on the march being prepared.
+    pub fn send_kind(&mut self, kind: Kind, change: i32) {
+        let Some(march) = self.march() else { return };
+        let wanted = march.troops.get(kind).saturating_add_signed(change);
+        let troops = march.troops.with(kind, wanted).within(self.most());
+        if !troops.is_empty() {
+            self.send_army(troops);
+        }
+    }
+
+    fn send_army(&mut self, troops: Army) {
         let (Some(from), Some(to)) = (self.chosen, self.aim) else { return };
         let before = self.draft.clone();
         self.note();
         let tactic = self.march().and_then(|march| march.tactic);
         let marches = &mut self.draft.marches;
         marches.retain(|march| (march.from, march.to) != (from, to));
-        let troops = troops.min(self.idle(from));
-        if troops > 0 {
+        let troops = troops.within(self.idle(from));
+        if !troops.is_empty() {
             let tactic = tactic.or_else(|| self.usual_tactic(to));
             self.draft.marches.push(March { from, to, troops, tactic });
         } else {
@@ -263,21 +287,23 @@ impl Desk {
 
     /// Most soldiers that could go on the march being prepared.
     #[must_use]
-    pub fn most(&self) -> u32 {
-        let from = self.chosen.map_or(0, |from| self.idle(from));
-        from + self.march().map_or(0, |march| march.troops)
+    pub fn most(&self) -> Army {
+        let from = self.chosen.map(|from| self.idle(from)).unwrap_or_default();
+        from + self.march().map(|march| march.troops).unwrap_or_default()
     }
 
-    /// Raises more or fewer recruits in a region.
-    pub fn recruit(&mut self, region: RegionId, change: i32) {
-        let now = self.draft.recruits.get(&region).copied().unwrap_or(0);
-        let most = (now + self.purse() / pace::RECRUIT).min(self.table.game.muster(region));
-        let wanted = now.saturating_add_signed(change).min(most);
-        if wanted == now {
+    /// Raises more or fewer recruits of a kind in a region.
+    pub fn recruit(&mut self, (region, kind): (RegionId, Kind), change: i32) {
+        let raised = self.draft.recruits.get(&region).copied().unwrap_or_default();
+        let now = raised.get(kind);
+        let room = self.table.game.muster(region).saturating_sub(raised.count());
+        let most = now + room.min(self.purse() / kind.price());
+        let wanted = raised.with(kind, now.saturating_add_signed(change).min(most));
+        if wanted == raised {
             return;
         }
         self.note();
-        if wanted == 0 {
+        if wanted.is_empty() {
             self.draft.recruits.remove(&region);
         } else {
             self.draft.recruits.insert(region, wanted);
@@ -321,7 +347,39 @@ impl Desk {
         let foreign =
             |region: RegionId| self.table.atlas.around(region).iter().any(|next| !self.owns(*next));
         let mine = self.table.game.world.regions().filter(|region| self.owns(*region));
-        mine.filter(move |region| self.idle(*region) > 0 && foreign(*region))
+        mine.filter(move |region| !self.idle(*region).is_empty() && foreign(*region))
+    }
+
+    /// Whether the person is master of the world and only has to finish a conquest.
+    #[must_use]
+    pub fn can_sweep(&self) -> bool {
+        let held = self.sight.sizes[Table::ME.index()];
+        self.sight.victory == Victory::Conquest && held >= half(self.sight.world)
+    }
+
+    /// Orders every attack that cannot fail as far as one sees, beside the orders given already.
+    pub fn sweep(&mut self) {
+        self.note();
+        let atlas = &self.table.atlas;
+        let mut wanted = plan(&self.sight, atlas, Skill::Fair).marches;
+        wanted.retain(|march| !self.owns(march.to) && self.victim(march.to).is_none());
+        let mut goals: Vec<_> = wanted.iter().map(|march| march.to).collect();
+        goals.sort_unstable();
+        goals.dedup();
+        for to in goals {
+            if self.draft.marches.iter().any(|march| march.to == to) {
+                continue;
+            }
+            let mut tried = self.draft.clone();
+            for march in wanted.iter().filter(|march| march.to == to) {
+                let troops = march.troops.within(self.idle(march.from));
+                tried.marches.push(March { troops, ..*march });
+            }
+            let [worst, _] = self.sight.outlook(&self.table.atlas, &tried, to);
+            if matches!(worst, Forecast::Ours(_)) {
+                self.draft = tried;
+            }
+        }
     }
 
     /// Opens the panel of the whole realm, or closes it.

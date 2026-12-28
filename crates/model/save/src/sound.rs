@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:09.607990
-+ Revised: 	2026/12/28 00:59:09.607990
++ Revised: 	2026/12/28 16:33:18.278549
 */
 
 //! Checks that a game read from a file can be played: every list has the right length, and every
 //! region and player in it exists.
 
 use crate::{Read, Unreadable};
-use bromar_rules::{Event, March, Offer, Pact, PlayerId};
+use bromar_rules::{Army, Event, Kind, March, Offer, Pact, PlayerId};
 use bromar_world::RegionId;
 
 /// Most rivals that a table has room for.
@@ -45,9 +45,10 @@ impl Read {
 
     fn numbers_are_sane(&self) -> bool {
         let stores = self.game.stores.iter().flat_map(|stores| [stores.food, stores.gold]);
-        let troops = self.game.lands.iter().map(|land| land.troops);
-        let marches = self.draft.marches.iter().map(|march| march.troops);
-        let recruits = self.draft.recruits.values().copied();
+        let sizes = |army: Army| Kind::ALL.map(|kind| army.get(kind));
+        let troops = self.game.lands.iter().flat_map(|land| sizes(land.troops));
+        let marches = self.draft.marches.iter().flat_map(|march| sizes(march.troops));
+        let recruits = self.draft.recruits.values().flat_map(|army| sizes(*army));
         let counts = self.game.betrayals.iter().copied().chain([self.game.turn]);
         let sold = self.draft.swap.iter().map(|swap| swap.amount);
         let mut all = stores.chain(sold).chain(troops).chain(marches).chain(recruits).chain(counts);
@@ -97,7 +98,7 @@ fn places(event: &Event) -> Vec<RegionId> {
 
 fn who(event: &Event) -> Vec<PlayerId> {
     match event {
-        Event::Betrayed { by, of } => vec![*by, *of],
+        Event::Betrayed { by, of } | Event::Surrendered { player: by, to: of } => vec![*by, *of],
         Event::Met { one, other } => vec![one.0, other.0],
         Event::Taken { by, from, .. } => from.iter().chain([by]).copied().collect(),
         Event::Held { owner, against, .. } => owner.iter().chain(against).copied().collect(),

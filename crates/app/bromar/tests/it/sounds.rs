@@ -32,7 +32,7 @@ fn orders_marches_and_fights_are_heard() {
         std::mem::take(&mut app.world_mut().resource_mut::<Ear>().0)
     };
     heard(&mut app);
-    app.world_mut().resource_mut::<Desk>().recruit(place("iberia"), 1);
+    app.world_mut().resource_mut::<Desk>().recruit((place("iberia"), bromar_rules::Kind::Foot), 1);
     assert_eq!(heard(&mut app), [Effect::Recruit]);
     app.world_mut().resource_mut::<Desk>().click(place("gaul"));
     assert_eq!(heard(&mut app), [Effect::Order]);

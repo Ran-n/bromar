@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added tactics: an attack is a charge, a flank or a siege, and land is defended with a shield wall, an ambush or a sortie. Each beats one and loses to another, and the plan suggests one.
 - Added what every rival did last in a fight, so that their habits can be learned.
 - Added strength for attacks from several sides, and weakness for land without supplies and for landings from the sea.
+- Added riders and siege engines besides foot soldiers. Each kind beats one and loses to another, riders shine on open land, and engines break walls. The plan picks the fitting kind unless told otherwise.
 - Added a forecast with the worst and the best end of an attack.
 
 ### Changed
@@ -32,11 +33,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The bar at the top shows food, gold and soldiers with pictures, and how much they change each turn.
 - The stronger army wins and keeps the part by which it was stronger, instead of every soldier cancelling one.
 - The rivals attack from several sides, and choose how to fight by their character and level.
+- Made gentle rivals clearly easier: they never make treaties with each other, so they do not all turn on you, leave others in peace for the first 15 turns, attack one region at a time and only when very sure, keep to foot soldiers and always fight in the same way.
 - The rivals use farms, mines and the work of their people too.
+- A game now goes on until total conquest: nobody else is left, or allies hold the whole world together. Half of the world as the goal is still there for a shorter game, and saved games keep the goal that they began with.
+- Rivals with next to nothing left surrender to whoever holds half of the world, and from then on one button orders every attack that is sure to succeed.
+- The map stays sharp however near one looks, also on screens with many dots: the graphics card draws coasts, borders and shading at the size of the screen. New orders no longer paint the whole map again.
+- Alliances are within reach: gentle rivals sign one at once, and fair ones after another treaty. Fierce ones still look only at what they gain.
+- A rival that refuses a treaty says why, and what would change its mind.
 
 ### Fixed
 
+- Fixed the language picked in the installer, which the game ignored: it now opens in that one, also when installed over an older copy. An update keeps the language chosen in the game.
 - Fixed clicks that were lost in the moment after something changed on the screen, because the panels were laid out again several times.
+- Fixed the news, which covered the top of the region panel after a busy turn. It now rolls in the room that is left.
+- Fixed arrows and sea lanes that grew as thick as the land when one came closer.
 
 ## [0.1.0] - 2026-12-28
 

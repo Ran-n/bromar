@@ -9,13 +9,17 @@
 use crate::canvas::Canvas;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
+use bromar_rules::Kind;
 
 /// What a picture shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Icon {
     Food,
     Gold,
+    /// Foot soldiers, and soldiers in general.
     Soldier,
+    Riders,
+    Engines,
     Farm,
     Mine,
     /// Where soldiers gather.
@@ -29,6 +33,16 @@ type Drawing = fn(&mut Canvas);
 #[derive(Resource)]
 pub struct Icons(HashMap<Icon, Handle<Image>>);
 
+impl From<Kind> for Icon {
+    fn from(kind: Kind) -> Self {
+        match kind {
+            Kind::Foot => Self::Soldier,
+            Kind::Riders => Self::Riders,
+            Kind::Engines => Self::Engines,
+        }
+    }
+}
+
 impl Icons {
     #[must_use]
     pub fn of(&self, icon: Icon) -> Handle<Image> {
@@ -41,10 +55,12 @@ pub fn build(app: &mut App) {
 }
 
 fn draw_all(mut images: ResMut<Assets<Image>>, mut commands: Commands) {
-    let pictures: [(Icon, Drawing); 6] = [
+    let pictures: [(Icon, Drawing); 8] = [
         (Icon::Food, food),
         (Icon::Gold, gold),
         (Icon::Soldier, soldier),
+        (Icon::Riders, riders),
+        (Icon::Engines, engines),
         (Icon::Farm, farm),
         (Icon::Mine, mine),
         (Icon::Flag, flag),
@@ -62,6 +78,7 @@ const WHEAT: Color = Color::srgb(0.93, 0.74, 0.30);
 const COIN: Color = Color::srgb(0.98, 0.83, 0.36);
 const STONE: Color = Color::srgb(0.80, 0.77, 0.70);
 const RED: Color = Color::srgb(0.80, 0.28, 0.20);
+const HORSE: Color = Color::srgb(0.72, 0.48, 0.28);
 const WOOD: Color = Color::srgb(0.62, 0.42, 0.24);
 
 const fn at(x: f32, y: f32) -> Vec2 {
@@ -108,6 +125,32 @@ fn soldier(canvas: &mut Canvas) {
     canvas.line(INK, [at(0.30, 0.56), at(0.70, 0.56)], 0.10);
     canvas.line(INK, [at(0.5, 0.56), at(0.5, 0.90)], 0.10);
     canvas.line(RED, [at(0.5, 0.05), at(0.5, 0.24)], 0.11);
+}
+
+/// The head of a horse.
+fn riders(canvas: &mut Canvas) {
+    rimmed(canvas, HORSE, |canvas, colour, rim| {
+        canvas.line(colour, [at(0.40, 0.86), at(0.52, 0.36)], 0.34 + rim * 2.0);
+        canvas.line(colour, [at(0.52, 0.32), at(0.80, 0.50)], 0.22 + rim * 2.0);
+        canvas.line(colour, [at(0.50, 0.28), at(0.52, 0.12)], 0.09 + rim * 2.0);
+    });
+    canvas.line(INK, [at(0.36, 0.26), at(0.20, 0.78)], 0.11);
+    canvas.ellipse(INK, (at(0.60, 0.35), Vec2::splat(0.035)), 0.0);
+}
+
+/// A catapult.
+fn engines(canvas: &mut Canvas) {
+    rimmed(canvas, WOOD, |canvas, colour, rim| {
+        canvas.line(colour, [at(0.12, 0.68), at(0.88, 0.68)], 0.12 + rim * 2.0);
+        canvas.line(colour, [at(0.62, 0.66), at(0.24, 0.24)], 0.09 + rim * 2.0);
+        canvas.line(colour, [at(0.50, 0.66), at(0.66, 0.34)], 0.08 + rim * 2.0);
+    });
+    for x in [0.26, 0.74] {
+        canvas.ellipse(INK, (at(x, 0.80), Vec2::splat(0.13)), 0.0);
+        canvas.ellipse(STONE, (at(x, 0.80), Vec2::splat(0.065)), 0.0);
+    }
+    canvas.ellipse(INK, (at(0.22, 0.20), Vec2::splat(0.14)), 0.0);
+    canvas.ellipse(STONE, (at(0.22, 0.20), Vec2::splat(0.095)), 0.0);
 }
 
 /// A barn.

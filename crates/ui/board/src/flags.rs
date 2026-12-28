@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.621627
-+ Revised: 	2026/12/28 14:04:48.575492
++ Revised: 	2026/12/28 19:06:12.812970
 */
 
 //! The number of soldiers on every region in sight, castles, and marching armies.
@@ -10,7 +10,7 @@ use crate::camera::Eye;
 use crate::place::{Way, seat};
 use crate::standards::{Pictures, draw_all, number_ink, shape};
 use bevy::prelude::*;
-use bromar_rules::{Event, Game, Land, March, PlayerId, Stores, Works};
+use bromar_rules::{Army, Event, Game, Kind, Land, March, PlayerId, Stores, Works};
 use bromar_ui_shared::desk::Marching;
 use bromar_ui_shared::icons::{Icon, Icons};
 use bromar_ui_shared::theme::Letters;
@@ -83,7 +83,12 @@ impl Hands<'_, '_> {
 
     fn land(&mut self, atlas: &Atlas, (region, land): (RegionId, &Land)) -> Entity {
         let place = seat(atlas, region) - Vec2::new(8.0, 14.0);
-        let pole = self.flag(land.owner, land.troops, place);
+        let pole = self.flag(land.owner, land.troops.count(), place);
+        // Who is there besides foot soldiers.
+        let special = [Kind::Riders, Kind::Engines].into_iter();
+        for (kind, height) in special.filter(|kind| land.troops.get(*kind) > 0).zip([32.0, 14.0]) {
+            self.beside(pole, self.icons.of(kind.into()), Vec2::new(47.0, height));
+        }
         if land.castle {
             self.beside(pole, self.pictures.castle.clone(), Vec2::new(-13.0, 6.0));
         }
@@ -99,7 +104,7 @@ impl Hands<'_, '_> {
             let ways: Vec<Way> =
                 hops.iter().filter_map(|ways| ways.get(copy).or(ways.first()).copied()).collect();
             let Some(first) = ways.first() else { continue };
-            let pole = self.flag(Some(player), march.troops, first.at(0.0));
+            let pole = self.flag(Some(player), march.troops.count(), first.at(0.0));
             self.commands.entity(pole).insert(Walking(ways));
         }
     }
@@ -135,7 +140,7 @@ fn stand(
         Some(desk) => stand_in_game(&mut hands, &desk, *stage.get()),
         // The map of the world just chosen is unfolded in the next frame.
         None if *page == Page::NewGame && map.0.world == choice.0.home.world() => {
-            let troops = bromar_rules::pace::FIRST_TROOPS;
+            let troops = Army::foot(bromar_rules::pace::FIRST_TROOPS);
             let home = Land { owner: Some(PlayerId(0)), troops, castle: true, ..Land::default() };
             hands.land(&map.0, (choice.0.home, &home));
         }
@@ -151,10 +156,10 @@ fn stand_in_game(hands: &mut Hands, desk: &Desk, stage: Stage) {
     for region in atlas.world.regions() {
         let Some(mut land) = sight.land(region).copied() else { continue };
         let leaving = if marching { gone(&desk.news, region) } else { desk.draft.leaving(region) };
-        land.troops = land.troops.saturating_sub(leaving);
+        land.troops -= leaving;
         let pole = hands.land(atlas, (region, &land));
         if !marching && fought_over(&desk.news, region) {
-            hands.beside(pole, hands.pictures.swords.clone(), Vec2::new(34.0, 6.0));
+            hands.beside(pole, hands.pictures.swords.clone(), Vec2::new(27.0, 5.0));
         }
         if marching {
             continue;
@@ -180,7 +185,7 @@ fn stand_in_game(hands: &mut Hands, desk: &Desk, stage: Stage) {
 }
 
 /// Soldiers seen leaving a region.
-fn gone(news: &[Event], region: RegionId) -> u32 {
+fn gone(news: &[Event], region: RegionId) -> Army {
     let leaving = news.iter().filter_map(|event| match event {
         Event::Marched { march, .. } if march.from == region => Some(march.troops),
         _ => None,
@@ -215,12 +220,17 @@ fn along(ways: &[Way], part: f32) -> Vec2 {
     ways.last().map_or(Vec2::ZERO, |way| way.at(1.0))
 }
 
+/// How large something that keeps its size is, `scale` being how much land one dot shows.
+pub fn size_at(scale: f32) -> f32 {
+    scale.powf(0.75) * 1.12
+}
+
 fn keep_size(
     eye: Single<&Projection, With<Eye>>,
     mut flags: Query<&mut Transform, With<KeepSize>>,
 ) {
     let Projection::Orthographic(flat) = *eye else { return };
-    let size = Vec3::splat(flat.scale.powf(0.75) * 1.12);
+    let size = Vec3::splat(size_at(flat.scale));
     for mut flag in &mut flags {
         if flag.scale != size {
             flag.scale = size;

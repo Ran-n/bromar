@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:07.115740
-+ Revised: 	2026/12/28 15:01:49.678534
++ Revised: 	2026/12/28 15:42:02.057116
 */
 
 //! How well rivals play. They never see or get more than the person does.
@@ -15,7 +15,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Skill {
-    /// They leave others in peace at first, attack only when very sure and waste their gold.
+    /// They sign gladly with the person and never with each other, leave others in peace at first, take one region at a time, attack only when very sure,
+    /// build no castles and leave most of their gold lying about.
     Gentle,
     #[default]
     Fair,
@@ -30,7 +31,7 @@ impl Skill {
     /// The first turn in which they attack other players.
     pub(crate) const fn patience(self) -> u32 {
         match self {
-            Self::Gentle => 10,
+            Self::Gentle => 15,
             Self::Fair | Self::Fierce => 1,
         }
     }
@@ -43,10 +44,18 @@ impl Skill {
         }
     }
 
+    /// How many regions they attack at most in one turn.
+    pub(crate) const fn attacks(self) -> usize {
+        match self {
+            Self::Gentle => 1,
+            Self::Fair | Self::Fierce => usize::MAX,
+        }
+    }
+
     /// The part of their gold, in tenths, that they use.
     pub(crate) const fn thrift(self) -> u32 {
         match self {
-            Self::Gentle => 5,
+            Self::Gentle => 4,
             Self::Fair | Self::Fierce => 10,
         }
     }

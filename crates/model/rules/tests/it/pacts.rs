@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.876448
-+ Revised: 	2026/12/28 02:02:26.162578
++ Revised: 	2026/12/28 18:50:09.710966
 */
 
 use crate::desk::{BLUE, Desk, GOLD, RED, place};
-use bromar_rules::{Event, Offer, PactKind, pace};
+use bromar_rules::{Event, Offer, PactKind, Victory, pace};
 
 #[test]
 fn an_attack_on_a_partner_breaks_every_treaty_at_a_price() {
@@ -73,6 +73,7 @@ fn nobody_signs_the_same_treaty_twice_or_with_the_fallen() {
 #[test]
 fn allies_win_together_with_two_thirds() {
     let mut desk = Desk::new().sign(PactKind::Alliance, RED, BLUE);
+    desk.game.victory = Victory::Dominion;
     let regions = desk.game.lands.len();
     for (index, land) in desk.game.lands.iter_mut().enumerate() {
         if land.owner.is_none() && index < regions * 2 / 3 + 2 {
@@ -82,4 +83,35 @@ fn allies_win_together_with_two_thirds() {
     assert_eq!(desk.game.victors().len(), 2);
     desk.game.pacts.clear();
     assert!(desk.game.victors().is_empty());
+}
+
+#[test]
+fn a_conquest_ends_with_the_last_foe() {
+    let mut desk = Desk::new().sign(PactKind::Alliance, RED, BLUE);
+    for land in &mut desk.game.lands {
+        land.owner = land.owner.or(Some(RED));
+    }
+    assert!(desk.game.victors().is_empty(), "gold still stands");
+    desk.game.lands[place("cape").index()].owner = Some(BLUE);
+    assert_eq!(desk.game.victors(), [RED, BLUE], "the whole world as allies");
+    desk.game.pacts.clear();
+    assert!(desk.game.victors().is_empty(), "one of the two is too many");
+    desk = desk.put(RED, "cape", 1).put(RED, "coral-coast", 1).free("alaska", 1);
+    assert_eq!(desk.game.victors(), [RED], "free land does not matter");
+}
+
+#[test]
+fn whoever_surrenders_gives_everything_to_the_master() {
+    let mut desk = Desk::new().put(BLUE, "nippon", 9).castle("nippon");
+    desk.orders[1].surrender = true;
+    let events = desk.play();
+    assert_eq!(events.len(), 0, "nobody is master of the world");
+    for land in desk.game.lands.iter_mut().filter(|land| land.owner.is_none()).take(25) {
+        land.owner = Some(RED);
+    }
+    desk.orders[1].surrender = true;
+    assert!(desk.play().contains(&Event::Surrendered { player: BLUE, to: RED }));
+    let land = desk.game.land(place("nippon"));
+    assert_eq!((land.owner, land.troops.count(), land.castle), (Some(RED), 1, true));
+    assert_eq!(desk.game.held_by(BLUE).count(), 0);
 }

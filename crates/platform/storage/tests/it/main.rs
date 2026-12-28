@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:43.365121
-+ Revised: 	2026/12/28 00:59:43.365121
++ Revised: 	2026/12/28 16:33:18.863738
 */
 
 //! Keeps games and choices in a folder of its own.
 
 use bromar_rivals::{Setup, Skill};
+use bromar_rules::Victory;
 use bromar_storage::{GameId, Keeper, Look, Settings, Storage};
 use bromar_world::World;
 use std::fs;
@@ -18,7 +19,14 @@ fn choices_are_remembered() {
     let storage = Storage::at(&folder.path().join("deep/down"));
     assert_eq!(storage.settings(), Settings::default());
     let home = World::More.region(3);
-    let setup = Setup { home, rivals: 2, skill: Skill::Fierce, clock: Some(60), seed: 1 };
+    let setup = Setup {
+        home,
+        rivals: 2,
+        skill: Skill::Fierce,
+        clock: Some(60),
+        seed: 1,
+        victory: Victory::Dominion,
+    };
     let chosen = Settings { look: Look::WarRoom, setup: Some(setup), ..Settings::default() };
     storage.remember(&chosen).expect("room on the disk");
     assert_eq!(storage.settings(), chosen);
@@ -37,6 +45,26 @@ fn damaged_or_older_choices_still_open() {
     assert_eq!(settings("{\"music\": 2}"), Settings { music: 2, ..Settings::default() });
     let one_unknown = "{\"look\": \"from-the-future\", \"music\": 3, \"other\": [1]}";
     assert_eq!(settings(one_unknown), Settings { music: 3, ..Settings::default() });
+}
+
+#[test]
+fn the_language_of_the_installer_is_taken_once() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let storage = Storage::at(folder.path()).installed_in(folder.path());
+    let mut settings = Settings { language: Some("gl".to_owned()), ..Settings::default() };
+    let start = |settings: &mut Settings, note: Option<&str>| {
+        if let Some(note) = note {
+            fs::write(folder.path().join("language.txt"), note).expect("room on the disk");
+        }
+        storage.follow_installer(settings);
+        settings.language.clone().expect("a language")
+    };
+    assert_eq!(start(&mut settings, None), "gl", "a portable copy has no note");
+    assert_eq!(start(&mut settings, Some("")), "gl", "an empty note says nothing");
+    assert_eq!(start(&mut settings, Some("en 2026-12-28 17:00:00\r\n")), "en");
+    settings.language = Some("gl".to_owned());
+    assert_eq!(start(&mut settings, None), "gl", "chosen in the game afterwards");
+    assert_eq!(start(&mut settings, Some("en 2026-12-29 09:00:00")), "en", "installed again");
 }
 
 #[test]

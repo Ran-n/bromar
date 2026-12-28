@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:32:15.146824
-+ Revised: 	2026/12/28 03:04:11.154924
++ Revised: 	2026/12/28 15:37:53.285377
 #>
 
 # Tries the Windows setup silently, checking each step, in a scratch folder under target\:
@@ -13,8 +13,10 @@
 # installation is not touched; -Previous, which has the real name, is left out then.
 # Then what Setup does about a running game, with a stand-in program that has no window: it only holds the running
 # marks and quits when Windows asks. It closes a running copy, waits for one that is updating, gives up on one that
-# stays, opens the game again, and refuses while a copy runs in another session.
-# Fails if an uninstall leaves files, shortcuts or a record behind, or if saved games and settings were touched.
+# stays, opens the game again, and refuses while a copy runs in another session. The same small setup shows that the
+# language picked reaches the game.
+# Fails if an uninstall leaves files, shortcuts or a record behind, or if saved games and settings were touched, which
+# it can only tell while nobody has Bromar open.
 
 param(
     [string]$Installer,
@@ -248,6 +250,28 @@ function Start-Update {
         "`"/PENDING=$Note`"" + "/WAITQUIT=$Wait" + '/REOPEN=window')
 }
 
+function Get-Note {
+    # What Setup tells the game about the language.
+    param($Copy)
+    $note = Join-Path $Copy.Folder 'language.txt'
+    if (Test-Path -LiteralPath $note) { return [IO.File]::ReadAllText($note) }
+    return ''
+}
+
+function Test-Language {
+    # Expects an installed copy without a note. Installs over it, each time as Setup's language window would.
+    param($Copy)
+    Assert-That ((Get-Note $Copy) -eq '') 'a silent setup picked a language by itself'
+    foreach ($pick in @{ Name = 'galician'; Code = 'gl' }, @{ Name = 'english'; Code = 'en' }) {
+        Install-Copy $Copy "language-$($pick.Code)" "/LANG=$($pick.Name)"
+        $note = Get-Note $Copy
+        Assert-That ($note -cmatch "^$($pick.Code) \d{4}-\d\d-\d\d \d\d:\d\d:\d\d$") "$($pick.Name) was noted as '$note'"
+        Install-Copy $Copy "language-$($pick.Code)-update"
+        Assert-That ((Get-Note $Copy) -ceq $note) 'an update changed the language'
+    }
+    Write-Output 'tells the game the language picked, and an update leaves it: ok'
+}
+
 function Test-RealSetup {
     param($Copy)
     Install-Copy $Copy 'install' '/CURRENTUSER', "/DIR=`"$($Copy.Folder)`""
@@ -358,6 +382,7 @@ function Test-RunningGame {
     $note = Join-Path $scratch 'up dates\bromar-setup-pending.txt'
     New-Item -ItemType Directory -Force -Path (Split-Path $note) | Out-Null
     Install-Copy $Copy 'stand-in' '/CURRENTUSER', "/DIR=`"$($Copy.Folder)`""
+    Test-Language $Copy
     Test-ClosesRunning $Copy
     Test-Update $Copy $note
     Test-UpdateGivesUp $Copy $note
@@ -379,6 +404,12 @@ function New-StandInSetup {
     Set-Content -LiteralPath $licences -Value 'The installer test.'
     $made = & "$PSScriptRoot\build-installer.ps1" -Binary $exe -OutputDir $folder -Licences $licences -TestIdentity
     return $made | Select-Object -Last 1
+}
+
+function Test-Playing {
+    # Whether somebody has Bromar open meanwhile, which saves on its own.
+    $copies = @(Get-Process -Name 'bromar' -ErrorAction SilentlyContinue)
+    return @($copies | Where-Object { "$($_.Path)" -notlike "$scratch\*" }).Count -gt 0
 }
 
 function Get-UserData {
@@ -417,6 +448,7 @@ function Clear-Copy {
 $me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 $isAdministrator = $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $before = Get-UserData
+$playing = Test-Playing
 $copies = @()
 $passed = $false
 Remove-Scratch
@@ -433,7 +465,8 @@ try {
     if ($isAdministrator) { Test-AllUsersSetup $all }
     else { Write-Warning 'the all-users install was not tested: it needs administrator rights' }
     Test-RunningGame $standIn
-    Assert-That ((Get-UserData) -ceq $before) "$userData was changed"
+    if ($playing -or (Test-Playing)) { Write-Warning "$userData was not compared: Bromar is open and saves there" }
+    else { Assert-That ((Get-UserData) -ceq $before) "$userData was changed" }
     $passed = $true
 }
 finally {

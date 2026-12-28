@@ -6,7 +6,7 @@
 
 //! Things that hold whatever the players do.
 
-use bromar_rules::{Event, Game, March, Offer, Orders, PactKind, PlayerId, play_turn};
+use bromar_rules::{Army, Event, Game, March, Offer, Orders, PactKind, PlayerId, play_turn};
 use bromar_world::{Atlas, World};
 use proptest::prelude::*;
 use std::sync::LazyLock;
@@ -21,7 +21,7 @@ fn world(owners: &[(u8, u32)], ally: u8) -> Game {
     let mut game = Game::new(&ATLAS, World::Few.region(0), (PLAYERS - 1, 7));
     for (land, (owner, troops)) in game.lands.iter_mut().zip(owners) {
         land.owner = (*owner < PLAYERS).then_some(PlayerId(*owner));
-        land.troops = *troops;
+        land.troops = Army::foot(*troops);
     }
     let (by, to) = (PlayerId(0), PlayerId(ally));
     Offer { by, to, kind: PactKind::Alliance, payer: by, secret: false }.sign(&mut game);
@@ -42,7 +42,7 @@ fn orders(game: &Game, wishes: &[Wish]) -> Vec<Orders> {
 }
 
 fn soldiers(game: &Game) -> u32 {
-    game.lands.iter().map(|land| land.troops).sum()
+    game.lands.iter().map(|land| land.troops.count()).sum()
 }
 
 proptest! {
@@ -59,7 +59,7 @@ proptest! {
         turned.reverse();
         let (mut one, mut other) = (start.clone(), start.clone());
         // With as many wishes as soldiers allow, the way orders are cut down may differ.
-        let mut left: Vec<u32> = start.lands.iter().map(|land| land.troops).collect();
+        let mut left: Vec<u32> = start.lands.iter().map(|land| land.troops.count()).collect();
         let fits = |wish: &Wish| {
             let home = &mut left[usize::from(wish.0)];
             let fits = *home >= wish.2;

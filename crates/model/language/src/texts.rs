@@ -168,8 +168,8 @@ texts! {
     Gentle: "Gentle", "Tranquilos";
     Fair: "Fair", "Normais";
     Fierce: "Fierce", "Feroces";
-    GentleHelp: "They leave you alone for the first 10 turns and take few risks.",
-        "Déixante en paz as 10 primeiras quendas e arriscan pouco.";
+    GentleHelp: "They leave you alone for the first 15 turns, grow slowly and take few risks.",
+        "Déixante en paz as 15 primeiras quendas, medran amodo e arriscan pouco.";
     FairHelp: "They play well and see no more than you do.",
         "Xogan ben e non ven máis ca ti.";
     FierceHelp: "They waste no soldier and turn against whoever is winning.",
@@ -180,8 +180,8 @@ texts! {
     Seconds: "{} s", "{} s";
 
     HelpGoalTitle: "The goal", "O obxectivo";
-    HelpGoal: "Hold half of the world's regions, or two thirds together with your allies.",
-        "Ter a metade das rexións do mundo, ou dous terzos entre ti e os teus aliados.";
+    HelpGoal: "Conquer the world: nobody else may be left, or only allies who hold all of it with you. Rivals with next to nothing left surrender to whoever holds half of the world. For a shorter game, choose half of the world as the goal; two thirds together with your allies then win too.",
+        "Conquistar o mundo: que non quede ninguén máis, ou só aliados que o teñan enteiro contigo. Os rivais aos que case non lles queda nada réndense a quen ten medio mundo. Para unha partida máis curta, escolle medio mundo como obxectivo; daquela tamén gañan dous terzos entre ti e os teus aliados.";
     HelpTurnTitle: "Turns", "As quendas";
     HelpTurn: "Everyone gives orders in secret. When you end the turn, all orders happen at the same time: recruits arrive, armies march, they fight, castles are finished, and then food and gold come in.",
         "Todos dan ordes en segredo. Ao rematares a quenda ocorren todas á vez: chegan os recrutas, marchan os exércitos, loitan, remátanse os castelos e logo entran a comida e o ouro.";
@@ -189,8 +189,8 @@ texts! {
     HelpMove: "Soldiers attack the regions next to theirs. Within your own connected land they reach any region in one turn, and arrive after the fights.",
         "Os soldados atacan as rexións veciñas. Dentro da túa terra, se está unida, chegan a calquera rexión nunha quenda, despois dos combates.";
     HelpFightTitle: "Fights", "Os combates";
-    HelpFight: "There is no luck: the stronger side wins, and a tie keeps the land. Attack from several sides to be stronger. Land cut off from the rest and without a castle defends worse. Charge beats sortie, flank beats shield wall and siege beats ambush; the other way round you lose strength. Watch what your rivals do: they have habits.",
-        "Non hai azar: gaña o lado máis forte, e co empate a terra non cambia de mans. Ataca dende varios lados para ser máis forte. A terra illada do resto e sen castelo defende peor. A carga gáñalle á saída, o flanqueo ao muro de escudos e o asedio á emboscada; ao revés perdes forza. Fíxate no que fan os teus rivais: teñen costumes.";
+    HelpFight: "There is no luck: the stronger side wins, and a tie keeps the land. Attack from several sides to be stronger. Land cut off from the rest and without a castle defends worse. Charge beats sortie, flank beats shield wall and siege beats ambush; the other way round you lose strength. Watch what your rivals do: they have habits. Foot soldiers beat riders, riders beat siege engines, and engines beat foot soldiers and bring walls down.",
+        "Non hai azar: gaña o lado máis forte, e co empate a terra non cambia de mans. Ataca dende varios lados para ser máis forte. A terra illada do resto e sen castelo defende peor. A carga gáñalle á saída, o flanqueo ao muro de escudos e o asedio á emboscada; ao revés perdes forza. Fíxate no que fan os teus rivais: teñen costumes. A infantería gáñalles aos xinetes, os xinetes ás máquinas de asedio, e estas á infantería, e botan abaixo as murallas.";
     HelpFoodTitle: "Food and gold", "Comida e ouro";
     HelpFoodText: "One food feeds two soldiers each turn. Without food, soldiers go home. Gold pays for recruits and castles. Recruits cannot march in the turn in which they arrive.",
         "Unha de comida mantén dous soldados cada quenda. Sen comida, os soldados vanse. O ouro paga recrutas e castelos. Os recrutas non poden marchar na quenda en que chegan.";
@@ -269,8 +269,14 @@ texts! {
     Gold: "Gold", "Ouro";
     Army: "Soldiers", "Soldados";
     Regions: "Regions", "Rexións";
-    Goal: "Hold {} regions to win, or {} together with your allies.",
-        "Para gañar cómpren {} rexións, ou {} entre ti e os teus aliados.";
+    VictoryBy: "How to win", "Como se gaña";
+    Conquest: "Total conquest", "Conquista total";
+    Dominion: "Half of the world", "Medio mundo";
+    ConquestHelp: "Until no rival is left, or you and your allies hold the whole world.",
+        "Ata que non quede ningún rival, ou ata que o mundo enteiro sexa teu e dos teus aliados.";
+    DominionHelp: "A shorter game. Two thirds together with your allies win too.",
+        "Unha partida máis curta. Tamén se gaña con dous terzos entre ti e os teus aliados.";
+    Sweep: "Attack wherever it is sure", "Atacar onde é seguro";
     EndTurn: "End turn", "Rematar a quenda";
     Marching: "The armies march…", "Os exércitos marchan…";
     Menu: "Menu", "Menú";
@@ -311,7 +317,16 @@ texts! {
     Move: "Move soldiers…", "Mover soldados…";
     MoveHint: "Now click where they should go. They can cross all your connected land in one turn.",
         "Agora preme onde deben ir. Nunha quenda poden cruzar toda a túa terra que estea unida.";
-    Recruit: "Recruit ({} gold each)", "Recrutar ({} de ouro cada un)";
+    Recruit: "Recruit", "Recrutar";
+    Prices: "Gold for each: foot {}, riders {}, engines {}",
+        "Ouro por cada un: infantería {}, xinetes {}, máquinas {}";
+    Raise: "Raise", "Recrutar";
+    BestKind: "What fits best", "O que mellor cadre";
+    Foot: "Foot", "Infantería";
+    Riders: "Riders", "Xinetes";
+    Engines: "Engines", "Máquinas";
+    KindsHelp: "Foot beats riders, riders beat siege engines, engines beat foot and bring walls down.",
+        "A infantería gáñalles aos xinetes, os xinetes ás máquinas de asedio, e estas á infantería, e botan abaixo as murallas.";
     BuildCastle: "Build a castle ({} gold)", "Construír un castelo ({} de ouro)";
     CastleOrdered: "Castle ordered. Undo", "Castelo encargado. Desfacer";
     March: "{} → {}", "{} → {}";
@@ -413,6 +428,30 @@ texts! {
     Distrust: "“You break your word. No.”", "«Ti non cumpres a palabra. Non.»";
     TooStrong: "“You are too strong already. No.”", "«Xa es forte de máis. Non.»";
     NoUse: "“What would I gain? No.”", "«E eu que gaño? Non.»";
+    Stranger: "“I hardly know you.”", "«Case non te coñezo.»";
+    Prey: "“I would rather have your land.”", "«Prefiro quedar coas túas terras.»";
+    Taken: "“I have an ally already.”", "«Xa teño un aliado.»";
+    Unthreatened: "“Whom would we fight together?”", "«E contra quen iriamos xuntos?»";
+    Unafraid: "“Pay you? What for?”", "«Pagarche? E por que?»";
+    LastFoe: "“Then nobody would be left to fight.”", "«Daquela non quedaría con quen loitar.»";
+    DistrustHint: "Only a large gain outweighs a broken treaty. Try offering gold.",
+        "Só unha boa ganancia pesa máis ca un tratado roto. Proba a ofrecerlle ouro.";
+    TooStrongHint: "You hold too much of the world. Until that changes, they only take gold.",
+        "Tes demasiado mundo nas mans. Mentres sexa así, só acepta ouro.";
+    NoUseHint: "Peace alone gives them nothing. Pay them gold, and they will leave you in peace.",
+        "A paz por si soa non lle dá nada. Págalle ouro e deixarate en paz.";
+    StrangerHint: "Sign another treaty with them first, such as trade, and ask again.",
+        "Asina antes outro tratado, como o de comercio, e volve preguntarlle.";
+    PreyHint: "They live next door and hold at least 3 regions more than you. Grow, and ask again.",
+        "Vive ao teu carón e ten polo menos 3 rexións máis ca ti. Medra e volve preguntarlle.";
+    TakenHint: "Ask again when that alliance has ended.",
+        "Volve preguntarlle cando remate esa alianza.";
+    UnthreatenedHint: "They only ally when somebody else is 3 regions ahead of you both.",
+        "Só se alía cando outro vos leva 3 rexións de vantaxe aos dous.";
+    UnafraidHint: "Only a neighbour much smaller than you pays: about 5 regions less.",
+        "Só paga un veciño moito máis pequeno ca ti: unhas 5 rexións menos.";
+    LastFoeHint: "The world is full, and you are the last one they can still take land from.",
+        "O mundo está cheo, e ti es a única persoa á que aínda lle pode quitar terra.";
     Impossible: "That treaty is not possible.", "Ese tratado non é posible.";
     Offers: "{} offers you: {}", "{} ofréceche: {}";
     OffersSecret: "{} offers you in secret: {}", "{} ofréceche en segredo: {}";
@@ -435,6 +474,8 @@ texts! {
         "{}: remataron as obras e a terra dá máis";
     NewsHunger: "No food: {} soldiers left you", "Sen comida: marcháronche {} soldados";
     NewsPactEnded: "{} and {}: the treaty ended ({})", "{} e {}: rematou o tratado ({})";
+    NewsSurrendered: "{} surrenders, and all their land goes to {}",
+        "{} réndese, e toda a súa terra é agora para {}";
     NewsFallen: "{} has no land left", "{} quedou sen terra";
 
     YouWin: "You win!", "Gañaches!";
