@@ -26,5 +26,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added updates inside the game: it finds a new version, checks its signature, installs it and starts again.
 - Added an installer and a portable program for Windows.
 - Added a check that opens the real program before each release and looks at its launch, its icon, saving and closing.
+- Added a trial run of the release build, which tests the installer on a clean machine and publishes nothing.
 - Added an icon of its own for the program, its window and the task bar: an octopus that holds the world, seen closer in the small sizes.
 - Added Galician and English.

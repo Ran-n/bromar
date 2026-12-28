@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/28 00:37:45.661461
-#+ Revised: 	2026/12/28 03:09:34.064044
+#+ Revised: 	2026/12/28 04:04:09.545952
 # ------------------------------------------------------------------------------
 
 # On a pushed tag vX.Y.Z: build the Windows portable program and installer, checksum and
@@ -30,7 +30,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - id: version
@@ -70,7 +70,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # rustup on the runner installs the toolchain rust-toolchain.toml pins.
@@ -80,7 +80,7 @@ jobs:
         run: choco install innosetup --version $env:INNO_SETUP_VERSION --no-progress -y
       # build-installer.ps1 writes the libraries' licences with it.
       - name: cargo-about
-        run: cargo install cargo-about --version "$CARGO_ABOUT_VERSION" --locked
+        run: cargo install cargo-about --version "$CARGO_ABOUT_VERSION" --locked --features cli
       - name: Build
         run: cargo build --release --locked --target ${{ matrix.rust_target }} -p bromar -p bromar-sign
       - name: Portable and installer
@@ -118,10 +118,10 @@ jobs:
           for file in *; do b3sum "$file" > "$file.b3"; done
           for file in *.b3; do b3sum --check "$file"; done
       - if: github.ref_type == 'tag'
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/*
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-${{ matrix.target }}
           path: dist/*
@@ -134,10 +134,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true

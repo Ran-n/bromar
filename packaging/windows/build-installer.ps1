@@ -1,13 +1,13 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:32:15.057598
-+ Revised: 	2026/12/28 01:38:24.216270
++ Revised: 	2026/12/28 04:04:22.866037
 #>
 
 # Builds the portable copy and the setup from a finished release build, into dist\:
 #   cargo build --release --locked -p bromar
 #   powershell -File packaging\windows\build-installer.ps1 [-Binary <bromar.exe>] [-OutputDir <folder>]
-# Needs Inno Setup 6 (winget install JRSoftware.InnoSetup) and cargo-about (cargo install cargo-about).
+# Needs Inno Setup 6 (winget install JRSoftware.InnoSetup) and cargo-about (cargo install cargo-about --features cli).
 #
 # -Licences takes a third-party text that is already made instead of making it.
 # -TestIdentity builds the installer test's own setup (another id, name and shortcuts). Never release that one.
