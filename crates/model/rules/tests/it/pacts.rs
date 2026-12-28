@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.876448
-+ Revised: 	2026/12/27 21:30:48.876448
++ Revised: 	2026/12/28 02:02:26.162578
 */
 
 use crate::desk::{BLUE, Desk, GOLD, RED, place};
@@ -73,7 +73,7 @@ fn nobody_signs_the_same_treaty_twice_or_with_the_fallen() {
 #[test]
 fn allies_win_together_with_two_thirds() {
     let mut desk = Desk::new().sign(PactKind::Alliance, RED, BLUE);
-    let regions = bromar_world::REGIONS.len();
+    let regions = desk.game.lands.len();
     for (index, land) in desk.game.lands.iter_mut().enumerate() {
         if land.owner.is_none() && index < regions * 2 / 3 + 2 {
             land.owner = Some(if index % 2 == 0 { RED } else { BLUE });

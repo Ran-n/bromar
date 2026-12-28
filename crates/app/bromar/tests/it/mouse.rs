@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:49:22.132405
-+ Revised: 	2026/12/27 21:49:22.132405
++ Revised: 	2026/12/28 02:02:24.835222
 */
 
 //! Plays with the mouse, in a window that never opens.
@@ -11,8 +11,9 @@ use bevy::picking::pointer::{Location, PointerAction, PointerButton, PointerId, 
 use bevy::prelude::*;
 use bevy::ui::UiGlobalTransform;
 use bevy::window::{PrimaryWindow, WindowRef};
+use bromar_storage::Settings;
 use bromar_ui_board::Eye;
-use bromar_ui_shared::{Desk, Homes, Stage, WorldMap};
+use bromar_ui_shared::{Choice, Desk, Page, Stage, WorldMap};
 use bromar_world::RegionId;
 
 /// A place on the screen of the middle of a region's flag.
@@ -40,8 +41,20 @@ fn click(app: &mut App, position: Vec2) {
     }
 }
 
-/// The middle of a text on the screen.
+/// The middle of a text on the screen, once it has stopped moving.
 fn text(app: &mut App, words: &str) -> Vec2 {
+    let mut last = place_of(app, words);
+    let mut still = 0;
+    while still < 3 {
+        app.update();
+        let now = place_of(app, words);
+        still = if now == last { still + 1 } else { 0 };
+        last = now;
+    }
+    last
+}
+
+fn place_of(app: &mut App, words: &str) -> Vec2 {
     let mut texts = app.world_mut().query::<(&Text, &UiGlobalTransform)>();
     let found = texts.iter(app.world()).find(|(text, _)| text.0 == words);
     found.map(|(_, place)| place.translation).unwrap_or_else(|| panic!("{words} is not there"))
@@ -51,13 +64,18 @@ fn text(app: &mut App, words: &str) -> Vec2 {
 fn the_mouse_picks_a_home_begins_and_attacks() {
     let folder = tempfile::tempdir().expect("a folder");
     let storage = bromar_storage::Storage::at(folder.path());
-    storage.remember_language("en").expect("a language");
+    let language = Some("en".to_owned());
+    storage.remember(&Settings { language, ..Settings::default() }).expect("a language");
     let mut app = crate::start_with(storage, Some(crate::unopened()));
     (0..4).for_each(|_| app.update());
 
+    let new_game = text(&mut app, "New game");
+    click(&mut app, new_game);
+    assert_eq!(*app.world().resource::<Page>(), Page::NewGame);
+
     let place = on_screen(&mut app, crate::place("india"));
     click(&mut app, place);
-    assert_eq!(app.world().resource::<Homes>().home, crate::place("india"));
+    assert_eq!(app.world().resource::<Choice>().0.home, crate::place("india"));
 
     let begin = text(&mut app, "Begin");
     click(&mut app, begin);

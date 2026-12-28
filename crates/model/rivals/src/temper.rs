@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.354648
-+ Revised: 	2026/12/27 21:30:48.354648
++ Revised: 	2026/12/28 02:02:25.413827
 */
 
 //! What sets one rival apart from another.
@@ -37,8 +37,8 @@ impl Temper {
     pub(crate) const fn margin(self) -> u32 {
         match self {
             Self::Bold => 1,
-            Self::Loyal | Self::Sly => 3,
-            Self::Careful => 5,
+            Self::Loyal | Self::Sly => 1,
+            Self::Careful => 2,
         }
     }
 

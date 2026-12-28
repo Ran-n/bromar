@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.010221
-+ Revised: 	2026/12/27 21:30:49.010221
++ Revised: 	2026/12/28 02:02:26.429998
 */
 
 //! The drawn map: which region every dot belongs to, and what follows from that.
 //!
 //! The file is made by `bromar-atlas`. It holds the width and height, then runs of equal dots.
 
-use crate::{REGIONS, RegionId, SEA_LANES};
+use crate::{RegionId, World};
 use std::collections::VecDeque;
 
 /// The mark of a dot without land.
@@ -22,6 +22,8 @@ type Lanes = Vec<(RegionId, RegionId)>;
 /// The map and all it tells.
 #[derive(Clone, Debug)]
 pub struct Atlas {
+    /// How it is divided.
+    pub world: World,
     pub width: usize,
     pub height: usize,
     /// The region of every dot, row by row, or [`SEA`].
@@ -33,10 +35,14 @@ pub struct Atlas {
 }
 
 impl Atlas {
-    /// The map that comes with the game.
+    /// The map of a world, as it comes with the game.
     #[must_use]
-    pub fn of_the_world() -> Self {
-        let bytes = include_bytes!("../../../../assets/map/world.bin");
+    pub fn of(world: World) -> Self {
+        let bytes: &[u8] = match world {
+            World::Few => include_bytes!("../../../../assets/map/few.bin"),
+            World::More => include_bytes!("../../../../assets/map/more.bin"),
+            World::Many => include_bytes!("../../../../assets/map/many.bin"),
+        };
         let number = |at: usize| usize::from(u16::from_le_bytes([bytes[at], bytes[at + 1]]));
         let (width, height) = (number(0), number(2));
         let mut dots = Vec::with_capacity(width * height);
@@ -45,16 +51,16 @@ impl Atlas {
             dots.extend(std::iter::repeat_n(run[0], long));
         }
         assert_eq!(dots.len(), width * height, "the map file is whole");
-        Self::from_dots(width, height, dots)
+        Self::from_dots(world, (width, height), dots)
     }
 
     /// Works out seats and neighbours.
     #[must_use]
-    pub fn from_dots(width: usize, height: usize, dots: Vec<u8>) -> Self {
-        let lanes = lanes();
-        let neighbours = neighbours(width, &dots, &lanes);
-        let seats = seats(width, &dots);
-        Self { width, height, dots, seats, neighbours, lanes }
+    pub fn from_dots(world: World, (width, height): (usize, usize), dots: Vec<u8>) -> Self {
+        let lanes = lanes(world);
+        let neighbours = neighbours(world, &borders(world, width, &dots), &lanes);
+        let seats = seats(world.list().len(), width, &dots);
+        Self { world, width, height, dots, seats, neighbours, lanes }
     }
 
     /// The map as the bytes of its file.
@@ -94,14 +100,16 @@ impl Atlas {
         if column >= self.width || row >= self.height {
             return None;
         }
-        Some(self.dots[row * self.width + column]).filter(|dot| *dot != SEA).map(RegionId)
+        Some(self.dots[row * self.width + column])
+            .filter(|dot| *dot != SEA)
+            .map(|dot| self.world.region(dot))
     }
 
     /// How many marches every region is from the nearest of the given ones.
     #[must_use]
     pub fn steps_from(&self, starts: &[RegionId]) -> Vec<u32> {
-        let mut steps = vec![u32::MAX; REGIONS.len()];
-        let mut seen = vec![false; REGIONS.len()];
+        let mut steps = vec![u32::MAX; self.seats.len()];
+        let mut seen = vec![false; self.seats.len()];
         for start in starts {
             steps[start.index()] = 0;
             seen[start.index()] = true;
@@ -118,17 +126,14 @@ impl Atlas {
     }
 }
 
-fn lanes() -> Lanes {
-    let find = |key: &str| {
-        RegionId::all()
-            .find(|region| region.region().key == key)
-            .unwrap_or_else(|| panic!("no region is called {key}"))
-    };
-    SEA_LANES.iter().map(|(one, other)| (find(one), find(other))).collect()
+fn lanes(world: World) -> Lanes {
+    let find = |key| world.find(key).unwrap_or_else(|| panic!("no region is called {key}"));
+    world.sea_lanes().iter().map(|(one, other)| (find(one), find(other))).collect()
 }
 
-fn neighbours(width: usize, dots: &[u8], lanes: &Lanes) -> Vec<Vec<RegionId>> {
-    let count = REGIONS.len();
+/// Dots of common border of every two regions, the one with the lower number first.
+fn borders(world: World, width: usize, dots: &[u8]) -> Vec<u32> {
+    let count = world.list().len();
     let mut borders = vec![0_u32; count * count];
     let mut meet = |one: u8, other: u8| {
         if one != other && one != SEA && other != SEA {
@@ -139,20 +144,26 @@ fn neighbours(width: usize, dots: &[u8], lanes: &Lanes) -> Vec<Vec<RegionId>> {
         row.windows(2).for_each(|pair| meet(pair[0], pair[1]));
     }
     dots.iter().zip(&dots[width..]).for_each(|(above, below)| meet(*above, *below));
+    borders
+}
+
+fn neighbours(world: World, borders: &[u32], lanes: &Lanes) -> Vec<Vec<RegionId>> {
+    let count = world.list().len();
     let joined = |one: RegionId, other: RegionId| {
         borders[one.min(other).index() * count + one.max(other).index()] >= SHORTEST_BORDER
             || lanes.contains(&(one, other))
             || lanes.contains(&(other, one))
     };
-    RegionId::all()
-        .map(|one| RegionId::all().filter(|other| *other != one && joined(one, *other)).collect())
+    world
+        .regions()
+        .map(|one| world.regions().filter(|other| *other != one && joined(one, *other)).collect())
         .collect()
 }
 
 /// The middle of the largest square that fits in each region: a good place for a flag.
 #[expect(clippy::cast_precision_loss, reason = "a map is a few thousand dots wide")]
-fn seats(width: usize, dots: &[u8]) -> Vec<(f32, f32)> {
-    let mut best = vec![(0_u32, 0_usize); REGIONS.len()];
+fn seats(count: usize, width: usize, dots: &[u8]) -> Vec<(f32, f32)> {
+    let mut best = vec![(0_u32, 0_usize); count];
     let mut side = vec![0_u32; dots.len()];
     for at in 0..dots.len() {
         let near = |back: usize| {

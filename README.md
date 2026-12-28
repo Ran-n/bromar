@@ -6,14 +6,46 @@
 
 A strategy game on the map of the real world. Everyone gives orders in secret, and then all of them happen at once.
 
-[Why Bromar?](#why-bromar) · [How to play](#how-to-play) · [Privacy](#privacy-and-your-data) · [Questions](#questions) · [Run from source](#run-from-source)
+[Download](#download) · [Why Bromar?](#why-bromar) · [How to play](#how-to-play) · [Privacy](#privacy-and-your-data) · [Questions](#questions) · [Run from source](#run-from-source)
 
 </div>
 
 > [!NOTE]
-> This is a rough first version to find out whether the game is fun, and its name is provisional. There is no download
-> yet, games are not saved, and there is no sound. Playing with friends, larger maps and other looks are planned, not
-> built.
+> This is the first version. You play alone against the computer; playing with friends is planned, not built.
+
+---
+
+## Download
+
+For Windows 10 and 11. Take one of the two from the latest release on
+[GitHub](https://github.com/Ran-n/bromar/releases/latest) or [GitLab](https://gitlab.com/Ran-n/bromar/-/releases):
+
+| File | What it is |
+| --- | --- |
+| `…-setup.exe` | Installs Bromar, with a shortcut in the Start menu |
+| `….exe` without `setup` | Runs without installing anything |
+
+Windows may warn that it does not know the program, because it carries no paid certificate: choose **More info**, then
+**Run anyway**. To check a download, see below.
+
+<details><summary><b>Check a download</b></summary>
+
+Every file comes with its checksum (`.b3`) and its signature (`.minisig`). With
+[`b3sum`](https://github.com/BLAKE3-team/BLAKE3) and [`minisign`](https://jedisct1.github.io/minisign/), in the folder
+with the three files:
+
+```
+b3sum --check <file>.b3
+minisign -Vm <file> -P RWRe2c1mK3CKuQmOHRuoJXchA5hakI90pTATINUMeldPT/U7O+hP9U75
+```
+
+The first key signs the releases. The backup key only signs if the first one is ever lost:
+
+| Key | Public key |
+| --- | --- |
+| Releases | `RWRe2c1mK3CKuQmOHRuoJXchA5hakI90pTATINUMeldPT/U7O+hP9U75` |
+| Backup | `RWSdrnIE7vSAJYL+GJjGW6kz65qyADC7AuFwSDlOUfMfxmYL/sSW+V37` |
+</details>
 
 ---
 
@@ -25,18 +57,21 @@ A strategy game on the map of the real world. Everyone gives orders in secret, a
 - **Treaties that matter.** Peace, alliance, trade, free passage and tribute, in public or in secret. Any of them can be
   broken, at a price.
 - **Land is more than troops.** Food feeds your army, and gold pays for soldiers and castles.
+- **A game as long as you like.** Divide the world into 41, 85 or 134 regions, against one to five rivals.
+- **Your own look.** A painted world, an old atlas or a war room, light or dark.
 
 ---
 
 ## How to play
 
-1. Pick your home on the map and the number of rivals.
+1. Pick your home on the map, how finely the world is divided, and the rivals.
 2. Click one of your regions, then a region next to it, to send soldiers there.
 3. Recruit soldiers and build castles in the panel of a region.
 4. Click a rival to propose a treaty.
 5. End the turn and watch the armies march.
 
-Hold half of the regions to win, or two thirds together with your allies.
+Hold half of the regions to win, or two thirds together with your allies. The game is saved by itself after every
+change.
 
 | Input | What it does |
 | --- | --- |
@@ -45,14 +80,20 @@ Hold half of the regions to win, or two thirds together with your allies.
 | Drag, W A S D or arrows | Move the map |
 | Mouse wheel | Come closer |
 | Enter | End the turn |
-| Esc | Choose nothing |
+| Tab | Go to the next region with soldiers |
+| Ctrl + Z | Take back the last order |
+| Esc | Choose nothing, or open the menu |
+| F11 | Change between the whole screen and a window |
 
 ---
 
 ## Privacy and your data
 
-- **No account, no telemetry, no network.** The game never goes online.
-- The only thing kept on your computer is the language you chose.
+- **No account and no telemetry.**
+- **Your games and choices stay on your computer**, in `%APPDATA%\Bromar\data`.
+- **It goes online only for updates.** It asks GitHub and GitLab for the latest version when it starts and every hour
+  after that. They see your IP address, as with any page you open there; nothing about you or your games is sent. You
+  can turn this off in the settings.
 
 ---
 
@@ -66,6 +107,11 @@ Yes, for personal and other non-commercial use. Commercial use shares its revenu
 <details><summary><b>What does the name mean?</b></summary>
 
 It is an invented word from two old Celtic ones, for "land" and "great": the land that grows. It may still change.
+</details>
+
+<details><summary><b>Do the rivals cheat?</b></summary>
+
+No. They see only what lies next to their own land and their allies', like you, and there is no luck for anyone.
 </details>
 
 ---

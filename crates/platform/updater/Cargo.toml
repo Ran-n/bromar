@@ -1,0 +1,41 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/28 00:36:58.987034
+#+ Revised: 	2026/12/28 00:36:58.987034
+# ------------------------------------------------------------------------------
+
+[package]
+name = "bromar-updater"
+description = "Looks for new versions on two forges, proves a download is genuine and installs it"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = { workspace = true }
+blake2 = { workspace = true }
+blake3 = { workspace = true }
+directories = { workspace = true }
+ed25519-dalek = { workspace = true }
+getrandom = { workspace = true }
+self-replace = { workspace = true }
+semver = { workspace = true }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+ureq = { workspace = true }
+zeroize = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true }
+winreg = { workspace = true }
+
+[dev-dependencies]
+minisign-verify = { workspace = true }
+proptest = { workspace = true }

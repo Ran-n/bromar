@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.561975
-+ Revised: 	2026/12/27 21:30:49.561975
++ Revised: 	2026/12/28 02:02:27.307602
 */
 
 //! Looking at the map: the wheel comes closer, and dragging moves along.
@@ -11,12 +11,21 @@ use crate::place::seat;
 use bevy::input::mouse::AccumulatedMouseScroll;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
-use bromar_ui_shared::{Homes, Stage, WorldMap};
+use bromar_ui_shared::{Desk, Page, Stage, WorldMap};
+use bromar_world::World;
 
 /// Closest and farthest, as parts of the scale at which the whole map fits.
-const CLOSEST: f32 = 0.25;
-/// How close the game begins.
-const FIRST: f32 = 0.55;
+const CLOSEST: f32 = 0.16;
+
+/// How close the game begins: closer where regions are smaller.
+const fn first(world: World) -> f32 {
+    match world {
+        World::Few => 0.55,
+        World::More => 0.42,
+        World::Many => 0.34,
+    }
+}
+
 /// Dots a finger or mouse may slip before a click becomes a drag.
 const SLIP: f32 = 6.0;
 
@@ -34,15 +43,19 @@ pub fn build(app: &mut App) {
         **eye = Eye { middle: Vec2::ZERO, part: 1.0 };
     });
     app.add_systems(OnTransition { exited: Stage::Start, entered: Stage::Orders }, go_home);
-    app.add_systems(Update, (zoom, walk, drag, look).chain());
+    // Pages that cover the map keep the wheel and the keys to themselves.
+    let open = |page: Res<Page>| matches!(*page, Page::Table | Page::NewGame);
+    app.add_systems(Update, ((zoom, walk, drag).chain().run_if(open), look).chain());
 }
 
 fn open(mut commands: Commands) {
     commands.spawn((Camera2d, IsDefaultUiCamera, Eye { middle: Vec2::ZERO, part: 1.0 }));
 }
 
-fn go_home(map: Res<WorldMap>, homes: Res<Homes>, mut eye: Single<&mut Eye>) {
-    **eye = Eye { middle: seat(&map.0, homes.home), part: FIRST };
+fn go_home(desk: Res<Desk>, mut eye: Single<&mut Eye>) {
+    let atlas = &desk.table.atlas;
+    let middle = seat(atlas, desk.chosen.unwrap_or(desk.table.setup.home));
+    **eye = Eye { middle, part: first(atlas.world) };
 }
 
 /// How many dots of the map lie in one dot of the screen when all of it is shown.

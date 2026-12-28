@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.475301
-+ Revised: 	2026/12/27 21:30:48.475301
++ Revised: 	2026/12/28 02:02:25.606924
 */
 
 //! What happened in a turn, in the order it happened.
@@ -10,9 +10,10 @@ use crate::game::PlayerId;
 use crate::orders::March;
 use crate::pact::Pact;
 use bromar_world::RegionId;
+use serde::{Deserialize, Serialize};
 
 /// One thing that happened.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Event {
     /// A player attacked another in spite of a treaty.
     Betrayed {

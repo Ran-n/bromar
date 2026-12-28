@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.676174
-+ Revised: 	2026/12/27 21:30:48.676174
++ Revised: 	2026/12/28 02:02:25.927429
 */
 
 //! What one player knows. Everything out of sight is dark: nothing is remembered.
@@ -11,11 +11,12 @@ use crate::game::{Game, Land, PlayerId, Stores};
 use crate::orders::Orders;
 use crate::pact::{Pact, PactKind};
 use crate::turn::play_turn;
-use bromar_world::{Atlas, RegionId};
+use bromar_world::{Atlas, RegionId, World};
 
 /// The world as one player sees it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Sight {
+    pub world: World,
     pub me: PlayerId,
     pub turn: u32,
     /// One for each region; nothing where it is dark.
@@ -43,7 +44,7 @@ impl Game {
     #[must_use]
     pub fn seen_by(&self, atlas: &Atlas, player: PlayerId) -> Vec<bool> {
         let mut seen = vec![false; self.lands.len()];
-        for region in RegionId::all() {
+        for region in self.world.regions() {
             let Some(owner) = self.land(region).owner else { continue };
             if owner == player || self.have(PactKind::Alliance, player, owner) {
                 seen[region.index()] = true;
@@ -58,6 +59,7 @@ impl Game {
     pub fn sight(&self, atlas: &Atlas, player: PlayerId) -> Sight {
         let seen = self.seen_by(atlas, player);
         Sight {
+            world: self.world,
             me: player,
             turn: self.turn,
             lands: self.lands.iter().zip(seen).map(|(land, seen)| seen.then_some(*land)).collect(),
@@ -81,6 +83,7 @@ impl Sight {
         let mut stores = vec![Stores::default(); self.sizes.len()];
         stores[self.me.index()] = self.stores;
         Game {
+            world: self.world,
             turn: self.turn,
             lands: self.lands.iter().map(|land| land.unwrap_or_default()).collect(),
             stores,

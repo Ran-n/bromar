@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.791361
-+ Revised: 	2026/12/27 21:30:47.791361
++ Revised: 	2026/12/28 02:02:24.960348
 */
 
 //! The texts themselves.
@@ -29,6 +29,167 @@ macro_rules! texts {
 }
 
 texts! {
+    NewGame: "New game", "Partida nova";
+    Continue: "Continue", "Continuar";
+    ContinueFrom: "{}, turn {}", "{}, quenda {}";
+    SavedGames: "Saved games", "Partidas gardadas";
+    HowToPlay: "How to play", "Como se xoga";
+    Settings: "Settings", "Axustes";
+    About: "About Bromar", "Sobre Bromar";
+    Back: "Back", "Volver";
+    Resume: "Back to the game", "Volver á partida";
+    SaveAndLeave: "Save and leave", "Gardar e saír da partida";
+    SavedAlways: "The game is saved by itself after every change.",
+        "A partida gárdase soa despois de cada cambio.";
+
+    NoGames: "There are no saved games.", "Non hai partidas gardadas.";
+    GameLine: "Regions: {} · Rivals: {} · {}", "Rexións: {} · Rivais: {} · {}";
+    GameOver: "finished", "rematada";
+    TurnOf: "turn {}", "quenda {}";
+    Open: "Open", "Abrir";
+    Delete: "Delete", "Borrar";
+    ReallyDelete: "Really delete?", "Borrar de verdade?";
+    JustNow: "just now", "agora mesmo";
+    MinutesAgo: "{} min ago", "hai {} min";
+    HoursAgo: "{} h ago", "hai {} h";
+    DaysAgo: "{} days ago", "hai {} días";
+    Yesterday: "yesterday", "onte";
+    CannotRead: "This game is damaged and cannot be opened.",
+        "Esta partida está estragada e non se pode abrir.";
+    TooNew: "A newer version of Bromar made this game. Update Bromar to open it.",
+        "Esta partida é dunha versión de Bromar máis nova. Actualiza Bromar para abrila.";
+    NotSaved: "The game could not be saved. Check that the disk has free space.",
+        "Non se puido gardar a partida. Comproba que haxa sitio no disco.";
+    Fine: "All right", "De acordo";
+
+    Updates: "Updates", "Actualizacións";
+    BySource: "This copy was built from source. Update it with git pull and a new build.",
+        "Esta copia compilouse desde o código fonte. Actualízaa con git pull e compilando de novo.";
+    NotChecked: "Bromar has not looked for updates yet.",
+        "Bromar aínda non buscou actualizacións.";
+    LastChecked: "Last checked {}.", "Última comprobación: {}.";
+    Checking: "Looking for updates…", "Buscando actualizacións…";
+    UpToDate: "Bromar is up to date (checked {}).", "Bromar está ao día (comprobado {}).";
+    Available: "Bromar {} is available.", "Xa está dispoñible Bromar {}.";
+    NoBuild: "Bromar {} is out, but not for this system yet.",
+        "Saíu Bromar {}, pero aínda non para este sistema.";
+    Skipped: "Bromar {} is available. You chose to skip it.",
+        "Xa está dispoñible Bromar {}. Escolliches saltar esta versión.";
+    CheckFailed: "Could not look for updates. {}", "Non se puideron buscar actualizacións. {}";
+    NoAnswer: "{} did not answer in time.", "{} non respondeu a tempo.";
+    NoWay: "{} could not be reached.", "Non se puido conectar con {}.";
+    OddAnswer: "{} gave an unexpected answer.", "{} deu unha resposta inesperada.";
+    Fetching: "Downloading Bromar {}… {}", "Descargando Bromar {}… {}";
+    Percent: "{} %", "{} %";
+    Megabytes: "{} MB", "{} MB";
+    Installing: "Installing Bromar {}…", "Instalando Bromar {}…";
+    Installed: "Bromar {} is installed. It starts when you close Bromar.",
+        "Bromar {} xa está instalado. Ábrese cando peches Bromar.";
+    Arrived: "Updated to Bromar {}.", "Bromar actualizouse á versión {}.";
+    Changelog: "What is new", "Novidades";
+    BrokeOff: "The download of Bromar {} broke off. Check the connection and try again.",
+        "Cortouse a descarga de Bromar {}. Mira a conexión e proba outra vez.";
+    NotTrusted: "The download of Bromar {} did not pass the safety checks, so it was not installed.",
+        "A descarga de Bromar {} non pasou as comprobacións de seguridade, así que non se instalou.";
+    DiskFull: "There is no room on the disk for Bromar {}. Make some room and try again.",
+        "Non hai sitio no disco para Bromar {}. Fai sitio e proba outra vez.";
+    NotInPlace: "Bromar {} could not be put in place. You can download it from its web page.",
+        "Non se puido instalar Bromar {}. Podes descargalo da súa páxina web.";
+    NoPermission: "Bromar {} was not installed, because Windows was not given permission.",
+        "Bromar {} non se instalou porque non se lle deu permiso a Windows.";
+    PartWay: "The installer of Bromar {} stopped before the end. You can download it from its web page.",
+        "O instalador de Bromar {} parou antes de rematar. Podes descargalo da súa páxina web.";
+    UpdateAndRestart: "Update and restart", "Actualizar e reiniciar";
+    RestartNow: "Restart now", "Reiniciar agora";
+    SkipThis: "Skip this version", "Saltar esta versión";
+    StopSkipping: "Stop skipping it", "Deixar de saltala";
+    NotNow: "Not now", "Agora non";
+    CheckNow: "Check now", "Buscar agora";
+    WebPage: "Open its web page", "Abrir a súa páxina web";
+    LookAlone: "Look for updates", "Buscar actualizacións";
+    Alone: "By itself", "Automaticamente";
+    OnlyWhenAsked: "Only when I ask", "Só cando eu o pida";
+
+    WorldSize: "Regions of the world", "Rexións do mundo";
+    WorldHelp: "More regions make a longer game.", "Con máis rexións a partida é máis longa.";
+    SkillOf: "How they play", "Como xogan";
+    Gentle: "Gentle", "Tranquilos";
+    Fair: "Fair", "Normais";
+    Fierce: "Fierce", "Feroces";
+    GentleHelp: "They leave you alone for the first 10 turns and take few risks.",
+        "Déixante en paz as 10 primeiras quendas e arriscan pouco.";
+    FairHelp: "They play well and see no more than you do.",
+        "Xogan ben e non ven máis ca ti.";
+    FierceHelp: "They waste no soldier and turn against whoever is winning.",
+        "Non desperdician ningún soldado e van contra quen vai gañando.";
+    Clock: "Time for each turn", "Tempo por quenda";
+    NoClock: "No limit", "Sen límite";
+    Minutes: "{} min", "{} min";
+    Seconds: "{} s", "{} s";
+
+    HelpGoalTitle: "The goal", "O obxectivo";
+    HelpGoal: "Hold half of the world's regions, or two thirds together with your allies.",
+        "Ter a metade das rexións do mundo, ou dous terzos entre ti e os teus aliados.";
+    HelpTurnTitle: "Turns", "As quendas";
+    HelpTurn: "Everyone gives orders in secret. When you end the turn, all orders happen at the same time: recruits arrive, armies march, they fight, castles are finished, and then food and gold come in.",
+        "Todos dan ordes en segredo. Ao rematares a quenda ocorren todas á vez: chegan os recrutas, marchan os exércitos, loitan, remátanse os castelos e logo entran a comida e o ouro.";
+    HelpFightTitle: "Fights", "Os combates";
+    HelpFight: "There is no luck. Each soldier cancels one soldier, and the attacker needs more than the defence. Castles, mountains, forests and allies next door help to defend. A tie keeps the land.",
+        "Non hai azar. Cada soldado anula outro, e quen ataca precisa máis ca a defensa. Castelos, montañas, bosques e aliados do lado axudan a defender. Co empate a terra non cambia de mans.";
+    HelpFoodTitle: "Food and gold", "Comida e ouro";
+    HelpFoodText: "One food feeds two soldiers each turn. Without food, soldiers go home. Gold pays for recruits and castles. Recruits cannot march in the turn in which they arrive.",
+        "Unha de comida mantén dous soldados cada quenda. Sen comida, os soldados vanse. O ouro paga recrutas e castelos. Os recrutas non poden marchar na quenda en que chegan.";
+    HelpDarkTitle: "The dark", "A escuridade";
+    HelpDark: "You see your land, that of your allies and what lies next to either. The rest is dark, and the map does not remember what you saw there. You have to.",
+        "Ves a túa terra, a dos teus aliados e o que está ao carón. O resto está ás escuras, e o mapa non lembra o que viches alí. Tes que lembralo ti.";
+    HelpPactTitle: "Treaties", "Os tratados";
+    HelpPact: "Click a rival to propose one. Every treaty also means peace. Attacking a partner breaks it: everyone hears of it, it costs you gold, and rivals trust you less for the rest of the game.",
+        "Preme nun rival para propoñerlle un. Todo tratado é tamén de paz. Se atacas un socio, o tratado rompe: entéranse todos, cústache ouro e os rivais fíanse menos de ti o resto da partida.";
+    HelpKeysTitle: "Mouse and keys", "Rato e teclado";
+    HelpKeys: "Wheel: closer or farther. Drag or arrows: move the map. Tab: next region with soldiers. Ctrl+Z: undo. Enter: end the turn. Esc: menu. F11: window or whole screen.",
+        "Roda: achegar ou afastar. Arrastrar ou frechas: mover o mapa. Tab: seguinte rexión con soldados. Ctrl+Z: desfacer. Intro: rematar a quenda. Esc: menú. F11: xanela ou pantalla completa.";
+
+    LookOf: "Look", "Aspecto";
+    Painted: "Painted world", "Mundo pintado";
+    OldAtlas: "Old atlas", "Atlas antigo";
+    WarRoom: "War room", "Sala de guerra";
+    SchemeOf: "Light or dark", "Claro ou escuro";
+    AsSystem: "As the system", "Coma o sistema";
+    Light: "Light", "Claro";
+    Dim: "Dark", "Escuro";
+    Music: "Music", "Música";
+    Effects: "Sounds", "Sons";
+    Screen: "Screen", "Pantalla";
+    WholeScreen: "Whole screen", "Completa";
+    InWindow: "In a window", "Nunha xanela";
+    MarchSpeed: "Marching armies", "Marcha dos exércitos";
+    Calm: "Calm", "Con calma";
+    Fast: "Fast", "Rápida";
+    LanguageOf: "Language", "Lingua";
+
+    AboutLine: "Conquer the world with plans, treaties and betrayal.",
+        "Conquista o mundo con plans, tratados e traizóns.";
+    Version: "Version {}", "Versión {}";
+    MadeBy: "Made by {}", "Feito por {}";
+    Licence: "PayBack License 2.1", "PayBack License 2.1";
+    Source: "Source code", "Código fonte";
+    Changes: "What is new", "Novidades";
+    Report: "Report a problem", "Avisar dun problema";
+    ThirdParty: "Third-party licences", "Licenzas de terceiros";
+    NameStory: "Bromar is an invented word, from old Celtic roots for land and great.",
+        "Bromar é unha palabra inventada, con raíces celtas antigas que significan terra e grande.";
+    MapNote: "Land shapes: Natural Earth.", "Formas da terra: Natural Earth.";
+
+    BoldHint: "Bold: attacks with little to spare.", "Ousado: ataca co xusto.";
+    LoyalHint: "Loyal: never breaks a treaty.", "Leal: nunca rompe un tratado.";
+    SlyHint: "Sly: likes to deal, and breaks its word when that pays.",
+        "Astuto: gústalle negociar, e falta á palabra cando lle convén.";
+    CarefulHint: "Careful: defends itself well before it goes further.",
+        "Prudente: deféndese ben antes de ir máis lonxe.";
+
+    Growth: "Regions, turn by turn", "Rexións, quenda a quenda";
+    LookAtMap: "Look at the map", "Mirar o mapa";
+
     PickHome: "Pick your home on the map", "Escolle o teu fogar no mapa";
     HomeIs: "Your home: {}", "O teu fogar: {}";
     HowMany: "Rivals", "Rivais";
@@ -37,7 +198,7 @@ texts! {
     Intro1: "Everyone gives orders in secret, and then they all happen at once.",
         "Todos dan ordes en segredo e logo ocorren todas á vez.";
     Intro2: "There is no luck: one soldier cancels one soldier.",
-        "Non hai sorte: cada soldado anula outro soldado.";
+        "Non hai azar: cada soldado anula outro soldado.";
     Intro3: "You see only your land and what lies next to it.",
         "Só ves a túa terra e a que está ao seu carón.";
 
@@ -50,8 +211,10 @@ texts! {
         "Para gañar cómpren {} rexións, ou {} entre ti e os teus aliados.";
     EndTurn: "End turn", "Rematar a quenda";
     Marching: "The armies march…", "Os exércitos marchan…";
-    Leave: "Leave the game", "Deixar a partida";
-    ReallyLeave: "Really leave? It is not saved", "Deixar de verdade? Non se garda";
+    Menu: "Menu", "Menú";
+    Undo: "Undo", "Desfacer";
+    NextRegion: "Next region with soldiers", "Seguinte rexión con soldados";
+    TimeLeft: "{} s left", "Quedan {} s";
 
     Dark: "Terra incognita. You cannot see who is here.",
         "Terra incógnita. Non podes ver quen hai aquí.";
@@ -108,7 +271,7 @@ texts! {
     HelpTribute: "5 turns of peace, paid every turn.", "5 quendas de paz, pagadas cada quenda.";
     TurnsLeft: "{} turns left", "quedan {} quendas";
     LastTurn: "last turn", "última quenda";
-    SecretPact: "secret", "segredo";
+    SecretPact: "secret", "en segredo";
     Propose: "Propose a treaty", "Propoñer un tratado";
     AsPublic: "Everyone will know", "Saberano todos";
     AsSecret: "In secret", "En segredo";
@@ -126,21 +289,21 @@ texts! {
     News: "What happened", "O que pasou";
     Quiet: "A quiet turn.", "Unha quenda tranquila.";
     NewsBetrayed: "{} betrayed {}!", "Traizón! {} contra {}";
-    NewsYouTook: "{}: yours, with {} left", "{}: é túa, quedan {}";
-    NewsYouLost: "{}: lost to {}", "{}: perdida ante {}";
-    NewsTook: "{}: taken by {}", "{}: tomada por {}";
+    NewsYouTook: "{}: yours, with {} left", "{}: gañaches, quedan {}";
+    NewsYouLost: "{}: lost to {}", "{}: perdiches contra {}";
+    NewsTook: "{}: taken by {}", "{}: en mans de {}";
     NewsYouHeld: "{}: you held, {} left", "{}: aguantaches, quedan {}";
     NewsHeld: "{}: the attack failed, {} left", "{}: fallou o ataque, quedan {}";
     NewsMet: "Two armies met between {} and {}: {} against {}",
         "Dous exércitos batéronse entre {} e {}: {} contra {}";
     NewsBuilt: "{}: a new castle", "{}: un novo castelo";
     NewsHunger: "No food: {} soldiers left you", "Sen comida: marcháronche {} soldados";
-    NewsPactEnded: "Treaty ended, {} and {}: {}", "Remata o tratado, {} e {}: {}";
+    NewsPactEnded: "{} and {}: the treaty ended ({})", "{} e {}: rematou o tratado ({})";
     NewsFallen: "{} has no land left", "{} quedou sen terra";
 
     YouWin: "You win!", "Gañaches!";
     YouWinWith: "You win, together with {}!", "Gañaches, xunto con {}!";
     YouLose: "You lost your last region.", "Perdiches a túa última rexión.";
-    TheyWin: "{} wins.", "Gaña {}.";
+    TheyWin: "Victory for {}.", "Vitoria de {}.";
     PlayAgain: "Play again", "Xogar outra vez";
 }

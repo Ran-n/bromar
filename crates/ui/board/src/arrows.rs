@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.511024
-+ Revised: 	2026/12/27 21:30:49.511024
++ Revised: 	2026/12/28 02:02:27.224144
 */
 
 //! Arrows for the marches being ordered, and dots along the sea lanes.
@@ -12,30 +12,41 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 use bromar_rivals::Table;
-use bromar_ui_shared::theme::Letters;
-use bromar_ui_shared::{Desk, Stage, WorldMap, colour_of};
+use bromar_storage::Look;
+use bromar_ui_shared::theme::{Letters, Theme};
+use bromar_ui_shared::{Desk, Prefs, Stage, WorldMap, colour_of};
 
 #[derive(Component)]
 struct Arrow;
+
+/// A dot of a sea lane.
+#[derive(Component)]
+struct Buoy;
 
 /// Pieces that an arrow's shaft is made of.
 const PIECES: u16 = 20;
 
 pub fn build(app: &mut App) {
-    app.add_systems(Startup, mark_lanes);
+    let moved = resource_changed::<WorldMap>.or_else(resource_changed::<Prefs>);
+    app.add_systems(PostUpdate, mark_lanes.run_if(moved.or_else(resource_changed::<Theme>)));
     let changed = resource_exists_and_changed::<Desk>.or_else(state_changed::<Stage>);
     app.add_systems(PostUpdate, draw.run_if(resource_exists::<Desk>.and_then(changed)));
 }
 
 /// A line of dots over the water between regions joined by a sea lane.
 fn mark_lanes(
-    map: Res<WorldMap>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
+    old: Query<Entity, With<Buoy>>,
+    (map, prefs, theme): (Res<WorldMap>, Res<Prefs>, Res<Theme>),
+    (mut meshes, mut materials): (ResMut<Assets<Mesh>>, ResMut<Assets<ColorMaterial>>),
     mut commands: Commands,
 ) {
     let dot = meshes.add(Circle::new(2.4));
-    let paint = materials.add(Color::srgba(0.96, 0.93, 0.82, 0.75));
+    old.iter().for_each(|old| commands.entity(old).despawn());
+    let paint = materials.add(match (prefs.0.look, theme.dark) {
+        (Look::OldAtlas, false) | (Look::WarRoom, false) => Color::srgba(0.25, 0.17, 0.12, 0.7),
+        (Look::WarRoom, true) => Color::srgba(0.55, 0.80, 0.90, 0.65),
+        _ => Color::srgba(0.96, 0.93, 0.82, 0.75),
+    });
     let dry = |place: Vec2| region_at(&map.0, place).is_some() || place.x.abs() >= edge(&map);
     let lanes = map.0.lanes().iter();
     for way in lanes.flat_map(|(from, to)| Way::between(&map.0, *from, *to)) {
@@ -44,7 +55,7 @@ fn mark_lanes(
         for place in places.filter(|place| !dry(*place)) {
             let look = (Mesh2d(dot.clone()), MeshMaterial2d(paint.clone()));
             let place = Transform::from_translation(place.extend(1.0));
-            commands.spawn((look, place, Pickable::IGNORE));
+            commands.spawn((Buoy, look, place, Pickable::IGNORE));
         }
     }
 }
@@ -55,13 +66,13 @@ fn edge(map: &WorldMap) -> f32 {
 
 fn draw(
     old: Query<Entity, With<Arrow>>,
-    now: (Res<Desk>, Res<State<Stage>>, Res<WorldMap>, Res<Letters>),
+    now: (Res<Desk>, Res<State<Stage>>, Res<Letters>),
     stock: (ResMut<Assets<Mesh>>, ResMut<Assets<ColorMaterial>>),
     mut commands: Commands,
 ) {
     let (mut meshes, mut materials) = stock;
     old.iter().for_each(|old| commands.entity(old).despawn());
-    let (desk, stage, map, letters) = now;
+    let (desk, stage, letters) = now;
     if *stage.get() != Stage::Orders {
         return;
     }
@@ -72,7 +83,7 @@ fn draw(
     for march in &desk.draft.marches {
         let prepared = desk.march() == Some(*march);
         let fill = if prepared { &bright } else { &red };
-        for way in Way::between(&map.0, march.from, march.to) {
+        for way in Way::between(&desk.table.atlas, march.from, march.to) {
             for (paint, wide, height) in [(&ink, 13.0, 5.0), (fill, 8.0, 5.1)] {
                 let look = (Mesh2d(meshes.add(shape(&way, wide))), MeshMaterial2d(paint.clone()));
                 commands.spawn((

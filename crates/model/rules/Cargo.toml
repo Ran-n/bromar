@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 21:30:48.438395
-#+ Revised: 	2026/12/27 21:30:48.438395
+#+ Revised: 	2026/12/28 02:02:25.542959
 # ------------------------------------------------------------------------------
 
 [package]
@@ -19,6 +19,7 @@ workspace = true
 
 [dependencies]
 bromar-world = { workspace = true }
+serde = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

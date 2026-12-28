@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.446103
-+ Revised: 	2026/12/27 21:30:51.446103
++ Revised: 	2026/12/28 02:02:28.195945
 */
 
 //! Buttons, and the layers they lie on.
@@ -77,9 +77,12 @@ pub fn small(
         border_radius: BorderRadius::all(px(8)),
         ..default()
     };
-    let ink = if rest == Role::Accent { Role::AccentInk } else { Role::Ink };
+    let (style, ink) = match rest {
+        Role::Accent => (Style::SmallStrong, Role::AccentInk),
+        _ => (Style::Small, Role::Ink),
+    };
     commands.entity(one).insert(node);
-    commands.spawn((Text::new(words), letters.style(Style::Small, ink), ChildOf(one)));
+    commands.spawn((Text::new(words), letters.style(style, ink), ChildOf(one)));
     one
 }
 

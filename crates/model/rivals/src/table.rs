@@ -1,23 +1,41 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.250938
-+ Revised: 	2026/12/27 21:30:48.250938
++ Revised: 	2026/12/28 02:02:25.343999
 */
 
 //! A game between one person and rivals.
 
 use crate::diplomacy::{Refusal, answer, propose};
 use crate::plan::plan;
+use crate::skill::Skill;
 use bromar_rules::{Event, Game, Offer, Orders, PlayerId, Sight, play_turn};
 use bromar_world::{Atlas, RegionId};
+use serde::{Deserialize, Serialize};
+
+/// What is chosen before a game.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Setup {
+    /// The region the person starts from. It also says which world is played.
+    pub home: RegionId,
+    pub rivals: u8,
+    pub skill: Skill,
+    /// Seconds to give orders in each turn, if there is a limit.
+    pub clock: Option<u16>,
+    /// Decides where the rivals start.
+    pub seed: u64,
+}
 
 /// A running game. The person is always the first player.
 #[derive(Clone, Debug)]
 pub struct Table {
+    pub setup: Setup,
     pub game: Game,
     pub atlas: Atlas,
     /// What rivals propose to the person this turn.
     pub offers: Vec<Offer>,
+    /// How many regions each player held at the start of every turn.
+    pub history: Vec<Vec<u8>>,
 }
 
 /// What a turn brought, as far as the person learns of it.
@@ -32,11 +50,12 @@ impl Table {
     /// The person.
     pub const ME: PlayerId = PlayerId(0);
 
-    /// Starts a game with this many rivals.
+    /// Starts a game. The map has to be that of the home.
     #[must_use]
-    pub fn new(atlas: Atlas, home: RegionId, (rivals, seed): (u8, u64)) -> Self {
-        let game = Game::new(&atlas, home, (rivals, seed));
-        Self { game, atlas, offers: Vec::new() }
+    pub fn new(atlas: Atlas, setup: Setup) -> Self {
+        let game = Game::new(&atlas, setup.home, (setup.rivals, setup.seed));
+        let history = vec![sizes(&game)];
+        Self { setup, game, atlas, offers: Vec::new(), history }
     }
 
     /// What the person sees now.
@@ -51,12 +70,16 @@ impl Table {
         let mut seen = self.game.seen_by(&self.atlas, Self::ME);
         let rivals = self.game.players().skip(1);
         let mut orders = vec![mine];
-        orders.extend(rivals.map(|rival| plan(&self.game.sight(&self.atlas, rival), &self.atlas)));
+        let skill = self.setup.skill;
+        orders.extend(
+            rivals.map(|rival| plan(&self.game.sight(&self.atlas, rival), &self.atlas, skill)),
+        );
         let mut events = play_turn(&mut self.game, &self.atlas, &orders);
         for (seen, now) in seen.iter_mut().zip(self.game.seen_by(&self.atlas, Self::ME)) {
             *seen |= now;
         }
         events.retain(|event| event.reaches(Self::ME, &seen));
+        self.history.push(sizes(&self.game));
         self.offers.clear();
         if self.game.winners.is_empty() {
             self.negotiate();
@@ -103,4 +126,9 @@ impl Table {
         self.offers.retain(|other| *other != offer);
         self.offers.len() < before
     }
+}
+
+fn sizes(game: &Game) -> Vec<u8> {
+    let held = |player| u8::try_from(game.held_by(player).count()).unwrap_or(u8::MAX);
+    game.players().map(held).collect()
 }

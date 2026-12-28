@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.973334
-+ Revised: 	2026/12/27 21:30:51.973334
++ Revised: 	2026/12/28 02:02:28.349970
 */
 
 //! What the map and the panels share: the game on the table, colours, letters and buttons.
@@ -11,9 +11,15 @@ pub mod canvas;
 pub mod desk;
 pub mod flags;
 pub mod languages;
+pub mod pages;
+pub mod prefs;
+pub mod shelf;
 pub mod theme;
+pub mod upkeep;
 
-pub use desk::{Desk, Homes, Stage, WorldMap};
+pub use desk::{Choice, Desk, Stage, WorldMap};
+pub use pages::Page;
+pub use prefs::Prefs;
 
 use bevy::prelude::*;
 use bromar_language::{Language, Text as Words, player, region};
@@ -60,6 +66,12 @@ impl Speech {
     }
 }
 
+/// Writing on the colour of a player that can be read.
+#[must_use]
+pub fn ink_on(colour: Color) -> Color {
+    if colour.luminance() > 0.3 { Color::srgb(0.17, 0.11, 0.09) } else { Color::WHITE }
+}
+
 /// The colour of a player: on the map, on flags and beside names.
 #[must_use]
 pub fn colour_of(player: Option<PlayerId>) -> Color {
@@ -85,5 +97,9 @@ impl Plugin for SharedPlugin {
         flags::build(app);
         languages::build(app);
         desk::build(app);
+        pages::build(app);
+        prefs::build(app);
+        shelf::build(app);
+        upkeep::build(app);
     }
 }

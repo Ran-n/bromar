@@ -1,24 +1,24 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.944291
-+ Revised: 	2026/12/27 21:30:48.944291
++ Revised: 	2026/12/28 02:02:26.237967
 */
 
 //! Things that hold whatever the players do.
 
 use bromar_rules::{Event, Game, March, Offer, Orders, PactKind, PlayerId, play_turn};
-use bromar_world::{Atlas, RegionId};
+use bromar_world::{Atlas, World};
 use proptest::prelude::*;
 use std::sync::LazyLock;
 
-static ATLAS: LazyLock<Atlas> = LazyLock::new(Atlas::of_the_world);
+static ATLAS: LazyLock<Atlas> = LazyLock::new(|| Atlas::of(World::Few));
 const PLAYERS: u8 = 4;
 
 type Wish = (u8, u8, u32);
 
 /// A world split among everybody, some of them allies.
 fn world(owners: &[(u8, u32)], ally: u8) -> Game {
-    let mut game = Game::new(&ATLAS, RegionId(0), (PLAYERS - 1, 7));
+    let mut game = Game::new(&ATLAS, World::Few.region(0), (PLAYERS - 1, 7));
     for (land, (owner, troops)) in game.lands.iter_mut().zip(owners) {
         land.owner = (*owner < PLAYERS).then_some(PlayerId(*owner));
         land.troops = *troops;
@@ -31,7 +31,7 @@ fn world(owners: &[(u8, u32)], ally: u8) -> Game {
 fn orders(game: &Game, wishes: &[Wish]) -> Vec<Orders> {
     let mut orders = vec![Orders::default(); usize::from(PLAYERS)];
     for (from, way, troops) in wishes {
-        let from = RegionId(*from);
+        let from = World::Few.region(*from);
         let around = ATLAS.around(from);
         let to = around[usize::from(*way) % around.len()];
         if let Some(owner) = game.land(from).owner {

@@ -1,18 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.545882
-+ Revised: 	2026/12/27 21:30:48.545882
++ Revised: 	2026/12/28 02:02:25.674836
 */
 
 //! Everything that is true at the start of a turn.
 
 use crate::pace;
 use crate::pact::{Pact, PactKind};
-use bromar_world::{Atlas, REGIONS, RegionId, Terrain};
+use bromar_world::{Atlas, RegionId, Terrain, World};
+use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
 
 /// Number of a player, from 0.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct PlayerId(pub u8);
 
 impl PlayerId {
@@ -24,7 +25,7 @@ impl PlayerId {
 }
 
 /// Who holds a region, and with what.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Land {
     pub owner: Option<PlayerId>,
     pub troops: u32,
@@ -32,15 +33,16 @@ pub struct Land {
 }
 
 /// What a player has put by.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Stores {
     pub food: u32,
     pub gold: u32,
 }
 
 /// The whole truth, which no player sees. What one sees is a [`crate::Sight`].
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Game {
+    pub world: World,
     pub turn: u32,
     /// One for each region.
     pub lands: Vec<Land>,
@@ -59,11 +61,13 @@ impl Game {
     #[must_use]
     pub fn new(atlas: &Atlas, home: RegionId, (rivals, seed): (u8, u64)) -> Self {
         let homes = homes(atlas, home, (rivals, seed));
-        let mut lands: Vec<Land> = REGIONS
+        let mut lands: Vec<Land> = atlas
+            .world
+            .list()
             .iter()
             .map(|region| {
                 let rough = u32::from(region.terrain != Terrain::Open);
-                let troops = 1 + (region.food + region.gold) / 3 - rough;
+                let troops = 1 + (region.food + region.gold) / 3 - rough + pace::wary(atlas.world);
                 Land { owner: None, troops, castle: false }
             })
             .collect();
@@ -73,6 +77,7 @@ impl Game {
         }
         let (food, gold) = pace::FIRST_STORES;
         Self {
+            world: atlas.world,
             turn: 1,
             lands,
             stores: vec![Stores { food, gold }; homes.len()],
@@ -95,7 +100,7 @@ impl Game {
 
     /// The regions of a player.
     pub fn held_by(&self, player: PlayerId) -> impl Iterator<Item = RegionId> {
-        RegionId::all().filter(move |region| self.land(*region).owner == Some(player))
+        self.world.regions().filter(move |region| self.land(*region).owner == Some(player))
     }
 
     /// Whether two players have a treaty of any kind.
@@ -144,7 +149,9 @@ impl Game {
         if let [only] = alive[..] {
             return vec![only];
         }
-        if let Some(first) = alive.first().filter(|first| held(**first) >= Self::land_to_win(1)) {
+        if let Some(first) =
+            alive.first().filter(|first| held(**first) >= land_to_win(self.world, 1))
+        {
             return vec![*first];
         }
         alive
@@ -152,15 +159,9 @@ impl Game {
             .map(|player| self.friends_of(*player, &alive))
             .find(|group| {
                 let together: usize = group.iter().map(|player| held(*player)).sum();
-                group.len() > 1 && together >= Self::land_to_win(group.len())
+                group.len() > 1 && together >= land_to_win(self.world, group.len())
             })
             .unwrap_or_default()
-    }
-
-    /// Regions needed to win: half of them alone, two thirds as a group of allies.
-    #[must_use]
-    pub fn land_to_win(players: usize) -> usize {
-        if players < 2 { REGIONS.len().div_ceil(2) } else { (REGIONS.len() * 2).div_ceil(3) }
     }
 
     /// A player and those that are allies of everybody in the group.
@@ -176,13 +177,20 @@ impl Game {
     }
 }
 
+/// Regions needed to win: half of them alone, two thirds as a group of allies.
+#[must_use]
+pub fn land_to_win(world: World, players: usize) -> usize {
+    let all = world.list().len();
+    if players < 2 { all.div_ceil(2) } else { (all * 2).div_ceil(3) }
+}
+
 /// One home for each player, as far from each other as the map allows.
 fn homes(atlas: &Atlas, first: RegionId, (rivals, seed): (u8, u64)) -> Vec<RegionId> {
     let mut homes = vec![first];
     let mut luck = seed;
     for _ in 0..rivals {
         let steps = atlas.steps_from(&homes);
-        let mut far: Vec<_> = RegionId::all().collect();
+        let mut far: Vec<_> = atlas.world.regions().collect();
         far.sort_by_key(|region| Reverse(steps[region.index()]));
         // The five farthest are all fair. The numbers are those of a well known simple generator.
         luck = luck.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);

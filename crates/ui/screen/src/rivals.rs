@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.327188
-+ Revised: 	2026/12/27 21:30:51.327188
++ Revised: 	2026/12/28 02:02:27.928236
 */
 
 //! The rivals, and the treaties with each.
@@ -10,7 +10,7 @@ use crate::kit::{Kit, column, row};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
-use bromar_rivals::{Refusal, Table};
+use bromar_rivals::{Refusal, Table, Temper};
 use bromar_rules::{Offer, Pact, PactKind, PlayerId};
 use bromar_ui_shared::button::button;
 use bromar_ui_shared::theme::{Role, Style};
@@ -72,6 +72,13 @@ fn line(kit: &mut Kit, panel: Entity, (desk, rival): (&Desk, PlayerId)) {
 /// What there is with a rival, and what could be proposed.
 fn deals(kit: &mut Kit, panel: Entity, (desk, rival): (&Desk, PlayerId)) {
     let small = (Style::Small, Role::Faint);
+    let character = match Temper::of(rival) {
+        Temper::Bold => Words::BoldHint,
+        Temper::Loyal => Words::LoyalHint,
+        Temper::Sly => Words::SlyHint,
+        Temper::Careful => Words::CarefulHint,
+    };
+    kit.say(panel, (character, &[]), small);
     let broken = desk.sight.betrayals[rival.index()];
     if broken > 0 {
         kit.say(panel, (Words::BrokenPacts, &[&broken]), (Style::Small, Role::Accent));

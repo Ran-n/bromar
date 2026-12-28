@@ -1,0 +1,68 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/28 01:01:51.971206
++ Revised: 	2026/12/28 01:01:51.971206
+*/
+
+//! What the keys do.
+
+use crate::new_game::begin;
+use crate::top::end_turn;
+use bevy::prelude::*;
+use bromar_ui_shared::{Desk, Page, Stage};
+
+pub fn build(app: &mut App) {
+    app.add_systems(Update, (answer_page, answer_game, go_back));
+}
+
+/// Enter begins a game that is ready.
+fn answer_page(keys: Res<ButtonInput<KeyCode>>, page: Res<Page>, mut commands: Commands) {
+    if keys.any_just_pressed([KeyCode::Enter, KeyCode::NumpadEnter]) && *page == Page::NewGame {
+        commands.run_system_cached(begin);
+    }
+}
+
+/// Escape does one thing at a time: it closes a page, lets go of a region, or opens the menu.
+fn go_back(
+    keys: Res<ButtonInput<KeyCode>>,
+    stage: Res<State<Stage>>,
+    desk: Option<ResMut<Desk>>,
+    mut page: ResMut<Page>,
+) {
+    if !keys.just_pressed(KeyCode::Escape) {
+        return;
+    }
+    let busy = desk.filter(|desk| desk.chosen.is_some() || desk.moving);
+    match (*page, *stage.get(), busy) {
+        (Page::Table, Stage::Start | Stage::March, _) => {}
+        (Page::Table, Stage::Orders, Some(mut desk)) => {
+            desk.chosen = None;
+            desk.aim = None;
+            desk.moving = false;
+        }
+        (Page::Table, ..) => *page = Page::Pause,
+        (open, stage, _) => *page = open.back(stage),
+    }
+}
+
+fn answer_game(
+    keys: Res<ButtonInput<KeyCode>>,
+    (stage, page): (Res<State<Stage>>, Res<Page>),
+    desk: Option<ResMut<Desk>>,
+    mut commands: Commands,
+) {
+    let Some(mut desk) = desk else { return };
+    if *stage.get() != Stage::Orders || *page != Page::Table {
+        return;
+    }
+    if keys.any_just_pressed([KeyCode::Enter, KeyCode::NumpadEnter]) {
+        commands.run_system_cached(end_turn);
+    }
+    if keys.just_pressed(KeyCode::Tab) {
+        desk.next_waiting();
+    }
+    let held = keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
+    if held && keys.just_pressed(KeyCode::KeyZ) && desk.can_undo() {
+        desk.undo();
+    }
+}

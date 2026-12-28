@@ -1,21 +1,25 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.873267
-+ Revised: 	2026/12/27 21:30:51.873267
++ Revised: 	2026/12/28 02:02:28.272885
 */
 
 //! The game on the table and what the person is doing with it.
 //!
 //! The panels and the map only read this and call its methods; the rules are in `bromar-rules`.
 
+use crate::Prefs;
 use bevy::prelude::*;
-use bromar_rivals::{Refusal, Table};
+use bromar_rivals::{Refusal, Setup, Skill, Table};
 use bromar_rules::{Event, Forecast, March, Offer, Orders, PactKind, PlayerId, Sight, pace};
-use bromar_world::{Atlas, RegionId};
+use bromar_save::Saved;
+use bromar_world::{Atlas, RegionId, World};
 use std::time::Duration;
 
 /// How long the armies are seen marching.
 const MARCH: Duration = Duration::from_millis(1700);
+/// The same for those in a hurry.
+const FAST_MARCH: Duration = Duration::from_millis(550);
 
 /// The part of the game one is in.
 #[derive(States, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -37,9 +41,21 @@ pub struct WorldMap(pub Atlas);
 
 /// What is chosen for the next game.
 #[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Homes {
-    pub home: RegionId,
-    pub rivals: u8,
+pub struct Choice(pub Setup);
+
+impl Default for Choice {
+    fn default() -> Self {
+        let home = World::Few.find("iberia").unwrap_or(World::Few.region(0));
+        Self(Setup { home, rivals: 4, skill: Skill::default(), clock: None, seed: 0 })
+    }
+}
+
+impl Choice {
+    /// Divides the world in another way, with a home of the same name if there is one.
+    pub fn divide(&mut self, world: World) {
+        let same = world.find(self.0.home.region().key);
+        self.0.home = same.unwrap_or(world.region(0));
+    }
 }
 
 /// How a rival answered.
@@ -69,6 +85,8 @@ pub struct Desk {
     /// Whether the next treaty is proposed in secret.
     pub secret: bool,
     pub reply: Option<Reply>,
+    /// The orders before each change, for taking changes back.
+    past: Vec<Orders>,
 }
 
 /// How far the armies on screen have come, from 0 to 1.
@@ -77,12 +95,31 @@ pub struct Marching(pub Timer);
 
 pub fn build(app: &mut App) {
     app.init_state::<Stage>();
-    app.insert_resource(WorldMap(Atlas::of_the_world()));
+    app.insert_resource(WorldMap(Atlas::of(World::Few)));
     app.insert_resource(Marching(Timer::new(MARCH, TimerMode::Once)));
-    let iberia = RegionId::all().find(|region| region.region().key == "iberia");
-    app.insert_resource(Homes { home: iberia.unwrap_or(RegionId(0)), rivals: 4 });
-    app.add_systems(OnEnter(Stage::March), |mut marching: ResMut<Marching>| marching.0.reset());
+    app.init_resource::<Choice>();
+    app.add_systems(OnEnter(Stage::March), set_out);
+    app.add_systems(PreUpdate, unfold);
     app.add_systems(Update, march_on.run_if(in_state(Stage::March)));
+}
+
+/// Shows the map of the game on the table, or that of the next one.
+fn unfold(
+    stage: Res<State<Stage>>,
+    choice: Res<Choice>,
+    desk: Option<Res<Desk>>,
+    mut map: ResMut<WorldMap>,
+) {
+    let desk = desk.filter(|_| *stage.get() != Stage::Start);
+    let wanted = desk.map_or(choice.0.home.world(), |desk| desk.table.game.world);
+    if map.0.world != wanted {
+        map.0 = Atlas::of(wanted);
+    }
+}
+
+fn set_out(prefs: Res<Prefs>, mut marching: ResMut<Marching>) {
+    marching.0.set_duration(if prefs.0.hurry { FAST_MARCH } else { MARCH });
+    marching.0.reset();
 }
 
 fn march_on(
@@ -99,18 +136,27 @@ fn march_on(
 impl Desk {
     /// Begins a game.
     #[must_use]
-    pub fn new(atlas: Atlas, homes: Homes, seed: u64) -> Self {
-        let table = Table::new(atlas, homes.home, (homes.rivals, seed));
+    pub fn new(atlas: Atlas, setup: Setup) -> Self {
+        let table = Table::new(atlas, setup);
+        Self::lay_out(Saved { table, draft: Orders::default(), news: Vec::new() })
+    }
+
+    /// Goes on with a game.
+    #[must_use]
+    pub fn lay_out(Saved { table, draft, news }: Saved) -> Self {
         let sight = table.sight();
+        let home = table.setup.home;
+        let still = sight.land(home).is_some_and(|land| land.owner == Some(Table::ME));
         Self {
             before: sight.clone(),
             sight,
             table,
-            draft: Orders::default(),
-            chosen: Some(homes.home),
+            draft,
+            chosen: still.then_some(home),
             aim: None,
             moving: false,
-            news: Vec::new(),
+            news,
+            past: Vec::new(),
             partner: None,
             secret: false,
             reply: None,
@@ -177,6 +223,7 @@ impl Desk {
     /// Sets how many soldiers go on the march being prepared.
     pub fn send(&mut self, troops: u32) {
         let (Some(from), Some(to)) = (self.chosen, self.aim) else { return };
+        let before = self.draft.clone();
         let marches = &mut self.draft.marches;
         marches.retain(|march| (march.from, march.to) != (from, to));
         let troops = troops.min(self.idle(from));
@@ -184,6 +231,9 @@ impl Desk {
             self.draft.marches.push(March { from, to, troops });
         } else {
             self.aim = None;
+        }
+        if self.draft != before {
+            self.past.push(before);
         }
     }
 
@@ -199,6 +249,10 @@ impl Desk {
         let now = self.draft.recruits.get(&region).copied().unwrap_or(0);
         let most = (now + self.purse() / pace::RECRUIT).min(self.table.game.muster(region));
         let wanted = now.saturating_add_signed(change).min(most);
+        if wanted == now {
+            return;
+        }
+        self.past.push(self.draft.clone());
         if wanted == 0 {
             self.draft.recruits.remove(&region);
         } else {
@@ -208,8 +262,47 @@ impl Desk {
 
     /// Orders a castle, or takes the order back.
     pub fn build_castle(&mut self, region: RegionId) {
-        if !self.draft.castles.remove(&region) && self.purse() >= pace::CASTLE {
+        let ordered = self.draft.castles.contains(&region);
+        if !ordered && self.purse() < pace::CASTLE {
+            return;
+        }
+        self.past.push(self.draft.clone());
+        if !self.draft.castles.remove(&region) {
             self.draft.castles.insert(region);
+        }
+    }
+
+    /// Whether there is a change to take back.
+    #[must_use]
+    pub const fn can_undo(&self) -> bool {
+        !self.past.is_empty()
+    }
+
+    /// Takes back the last change of the orders.
+    pub fn undo(&mut self) {
+        if let Some(before) = self.past.pop() {
+            self.draft = before;
+            self.aim = None;
+            self.moving = false;
+        }
+    }
+
+    /// Own regions at the border with soldiers that have no order.
+    pub fn waiting(&self) -> impl Iterator<Item = RegionId> {
+        let foreign =
+            |region: RegionId| self.table.atlas.around(region).iter().any(|next| !self.owns(*next));
+        let mine = self.table.game.world.regions().filter(|region| self.owns(*region));
+        mine.filter(move |region| self.idle(*region) > 0 && foreign(*region))
+    }
+
+    /// Chooses the next region that waits for orders.
+    pub fn next_waiting(&mut self) {
+        let after = |region: &RegionId| self.chosen.is_none_or(|chosen| *region > chosen);
+        let next = self.waiting().find(after).or_else(|| self.waiting().next());
+        if next.is_some() {
+            self.chosen = next;
+            self.aim = None;
+            self.moving = false;
         }
     }
 
@@ -251,6 +344,7 @@ impl Desk {
         self.news = report.events;
         self.before = report.before;
         self.look_again();
+        self.past.clear();
         self.aim = None;
         self.moving = false;
         self.reply = None;

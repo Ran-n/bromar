@@ -48,3 +48,33 @@ sly one breaks treaties. Rivals use no chance: the same game with the same order
 
 The regions are not countries and take their names from geography. The map is a picture whose dots hold region numbers.
 It answers what lies under the pointer, gives the neighbours, and is painted anew whenever a region changes hands.
+
+There are three maps, because the size of the world sets how long a game lasts. Joining the regions of the finest one
+gives the middle one, so both agree on every coast. On the finer maps free land has larger garrisons: with the same ones,
+everyone would grow faster than the borders could matter.
+
+## Saving
+
+There is no save button. The game is written down shortly after every change, together with the orders of the turn that
+is not over, so closing the window or a crash loses nothing. A file is written beside the old one and then takes its
+place, so a crash in the middle leaves the last good one. Writing happens on its own thread, and only closing waits for
+it.
+
+What the disk refuses is told once and tried again every few seconds and at the end. Only one copy of the game uses a
+folder at a time, held by a lock on a file: two would write over each other's games. A second copy calls the first one
+to the front and goes away, or waits a few seconds when the first one is closing to start an update.
+
+What is read from a file is checked against the rules before it is used: a damaged game is told to the player and left
+where it is.
+
+## Sound
+
+Music and effects are computed from notes when the game starts instead of being kept as recordings. That keeps the
+program small, and nothing in it belongs to anybody else.
+
+## Updates
+
+The updater offers a version only when a release key in the program signed the statement that names the file, its version
+and its checksum, and checks the file again after the download. It asks GitHub and GitLab, so one of them can be down.
+An installed copy updates through its installer, which renews the shortcuts too; a portable copy replaces itself. The
+game is saved before it closes to start the new version. A copy built from source never asks and never changes itself.

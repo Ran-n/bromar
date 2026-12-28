@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 21:30:47.095583
-#+ Revised: 	2026/12/27 21:30:47.095583
+#+ Revised: 	2026/12/28 02:02:24.490853
 # ------------------------------------------------------------------------------
 
 [workspace]
@@ -26,18 +26,56 @@ allow_attributes = "deny"
 allow_attributes_without_reason = "deny"
 
 [workspace.dependencies]
-bevy = { version = "0.20.1", default-features = false, features = ["2d", "ui"] }
+base64 = "0.22"
+bevy = { version = "0.20.1", default-features = false, features = [
+    "2d",
+    "bevy_audio",
+    "png",
+    "ui",
+    "wav",
+] }
+blake2 = "0.10"
+blake3 = "1"
 bromar = { path = "crates/app/bromar" }
 bromar-language = { path = "crates/model/language" }
 bromar-rivals = { path = "crates/model/rivals" }
 bromar-rules = { path = "crates/model/rules" }
+bromar-save = { path = "crates/model/save" }
+bromar-sound = { path = "crates/model/sound" }
 bromar-storage = { path = "crates/platform/storage" }
 bromar-ui-board = { path = "crates/ui/board" }
+bromar-ui-sound = { path = "crates/ui/sound" }
 bromar-ui-screen = { path = "crates/ui/screen" }
 bromar-ui-shared = { path = "crates/ui/shared" }
+bromar-updater = { path = "crates/platform/updater" }
 bromar-world = { path = "crates/model/world" }
+directories = "6"
+ed25519-dalek = "3"
+getrandom = "0.4"
+minisign-verify = "0.2"
 proptest = "1"
+rpassword = "7"
+self-replace = "1"
+semver = "1"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tempfile = "3"
+thiserror = "2"
+tracing = "0.1"
+ureq = "3"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+winit = { version = "0.30", default-features = false }
+winreg = "0.55"
+zeroize = "1.9"
 
 [profile.dev]
 opt-level = 1

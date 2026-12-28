@@ -1,19 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.897524
-+ Revised: 	2026/12/27 21:30:49.897524
++ Revised: 	2026/12/28 02:02:27.755354
 */
 
 //! What every panel is made with.
 
 use bevy::ecs::system::IntoObserverSystem;
 use bevy::prelude::*;
-use bevy::ui_widgets::Activate;
+use bevy::ui_widgets::{Activate, ScrollArea};
 use bromar_language::Text as Words;
 use bromar_rules::PlayerId;
-use bromar_ui_shared::button::{small, worded};
+use bromar_storage::Settings;
+use bromar_ui_shared::button::{small, whole_screen, worded};
 use bromar_ui_shared::theme::{Letters, Role, Style, sheet};
-use bromar_ui_shared::{Desk, Speech, colour_of};
+use bromar_ui_shared::{Desk, Page, Prefs, Speech, colour_of};
 use std::fmt::Display;
 
 /// A panel that is laid out anew at every change.
@@ -48,11 +49,69 @@ pub fn row(gap: f32) -> Node {
     }
 }
 
+/// Opens a page when a button is pressed.
+pub fn open(page: Page) -> impl Fn(On<Activate>, ResMut<Page>) + Send + Sync + 'static {
+    move |_, mut now| *now = page
+}
+
 impl Kit<'_, '_> {
     /// A new panel. The node says where it is.
     pub fn panel(&mut self, node: Node) -> Entity {
         let node = Node { padding: UiRect::all(px(16)), ..node };
         self.commands.spawn((Panel, sheet(node))).id()
+    }
+
+    /// A page in the middle of the screen, over everything else, with a title.
+    pub fn page(&mut self, title: Words, width: f32) -> Entity {
+        let shade = BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.5));
+        let cover = (Panel, whole_screen(), shade, GlobalZIndex(10));
+        let cover = self.commands.spawn(cover).id();
+        let node = Node {
+            padding: UiRect::all(px(26)),
+            width: px(width),
+            max_width: percent(96),
+            max_height: percent(94),
+            ..column(16.0)
+        };
+        let sheet = self.commands.spawn((sheet(node), ChildOf(cover))).id();
+        self.say(sheet, (title, &[]), (Style::Title, Role::Ink));
+        sheet
+    }
+
+    /// Room for more than fits on the screen: the wheel moves it.
+    pub fn roll(&mut self, parent: Entity, node: Node) -> Entity {
+        let node = Node { overflow: Overflow::scroll_y(), min_height: px(0), ..node };
+        self.commands.spawn((node, ScrollArea, ChildOf(parent))).id()
+    }
+
+    /// A button that opens a page.
+    pub fn go(&mut self, parent: Entity, words: Words, page: Page) {
+        let words = self.speech.say(words);
+        self.button(parent, (Role::Raised, words), open(page));
+    }
+
+    /// One thing to choose, with every way to choose it.
+    pub fn options<T: Copy + PartialEq + Send + Sync + 'static>(
+        &mut self,
+        parent: Entity,
+        (label, choices, now): (Words, &[(T, Words)], T),
+        set: fn(&mut Settings, T),
+    ) {
+        let line = self.setting(parent, label);
+        for (choice, words) in choices.iter().copied() {
+            let role = if choice == now { Role::Accent } else { Role::Raised };
+            let words = self.speech.say(words);
+            let action = move |_: On<Activate>, mut prefs: ResMut<Prefs>| set(&mut prefs.0, choice);
+            self.button(line, (role, words), action);
+        }
+    }
+
+    /// A line with a name on the left and room for its choices.
+    pub fn setting(&mut self, parent: Entity, label: Words) -> Entity {
+        let line = self.group(parent, row(8.0));
+        let name = self.group(line, Node { width: px(190), flex_shrink: 0.0, ..column(0.0) });
+        self.say(name, (label, &[]), (Style::Strong, Role::Ink));
+        line
     }
 
     pub fn group(&mut self, parent: Entity, node: Node) -> Entity {

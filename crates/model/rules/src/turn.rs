@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.711923
-+ Revised: 	2026/12/27 21:30:48.711923
++ Revised: 	2026/12/28 02:02:26.006041
 */
 
 //! Carries out the orders of all players at the same time.
@@ -14,7 +14,7 @@ use crate::game::{Game, Land, PlayerId};
 use crate::orders::{March, Orders};
 use crate::pace;
 use crate::pact::PactKind;
-use bromar_world::{Atlas, RegionId};
+use bromar_world::Atlas;
 use std::cmp::Reverse;
 
 /// Plays one turn. `orders` has one entry for each player; what the rules forbid is left out.
@@ -109,7 +109,7 @@ fn meet(
 fn arrive(game: &mut Game, atlas: &Atlas, marches: &[(PlayerId, March)], events: &mut Vec<Event>) {
     let mut lands = game.lands.clone();
     let mut back = Vec::new();
-    for region in RegionId::all() {
+    for region in game.world.regions() {
         let bands: Vec<Band> = marches
             .iter()
             .filter(|(_, march)| march.to == region)

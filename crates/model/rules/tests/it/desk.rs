@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.744486
-+ Revised: 	2026/12/27 21:30:48.744486
++ Revised: 	2026/12/28 02:02:26.081291
 */
 
 //! A small world to try things in.
 
 use bromar_rules::{Event, Game, Land, March, Offer, Orders, PactKind, PlayerId, play_turn};
-use bromar_world::{Atlas, RegionId};
+use bromar_world::{Atlas, RegionId, World};
 
 pub const RED: PlayerId = PlayerId(0);
 pub const BLUE: PlayerId = PlayerId(1);
@@ -20,13 +20,13 @@ pub struct Desk {
 }
 
 pub fn place(key: &str) -> RegionId {
-    RegionId::all().find(|region| region.region().key == key).expect("a region of that name")
+    World::Few.find(key).expect("a region of that name")
 }
 
 impl Desk {
     /// Three players with a far home each, plenty of stores and nobody on the free land.
     pub fn new() -> Self {
-        let atlas = Atlas::of_the_world();
+        let atlas = Atlas::of(World::Few);
         let mut game = Game::new(&atlas, place("alaska"), (2, 1));
         game.lands.fill(Land::default());
         game.stores.iter_mut().for_each(|stores| (stores.food, stores.gold) = (1000, 100));

@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.981739
-+ Revised: 	2026/12/27 21:30:47.981739
++ Revised: 	2026/12/28 02:02:25.151542
 */
 
 //! When rivals sign treaties, and which ones they propose.
 
 use crate::temper::Temper;
-use bromar_rules::{Game, Offer, PactKind, PlayerId, Sight};
+use bromar_rules::{Game, Offer, PactKind, PlayerId, Sight, land_to_win};
 use bromar_world::{Atlas, RegionId};
 
 /// Why a rival does not sign.
@@ -51,7 +51,7 @@ impl<'a> View<'a> {
     }
 
     fn close_to_winning(&self) -> bool {
-        self.sight.sizes[self.other.index()] * 3 >= Game::land_to_win(1) * 2
+        self.sight.sizes[self.other.index()] * 3 >= land_to_win(self.sight.world, 1) * 2
     }
 
     /// Whether a third player is well ahead of both.

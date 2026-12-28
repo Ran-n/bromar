@@ -1,46 +1,41 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.346557
-+ Revised: 	2026/12/27 21:30:47.346557
++ Revised: 	2026/12/28 02:02:24.633893
 */
 
 //! Puts the game together: the only place that knows every part of it.
 
+mod keeper;
+mod upkeep;
+mod window;
+
 use bevy::app::{AppExit, PluginGroupBuilder};
 use bevy::prelude::*;
-use bromar_language::Language;
 use bromar_storage::Storage;
 use bromar_ui_board::BoardPlugin;
-use bromar_ui_screen::{Quit, ScreenPlugin};
-use bromar_ui_shared::{SharedPlugin, Speech};
+use bromar_ui_screen::{Facts, ScreenPlugin};
+use bromar_ui_shared::SharedPlugin;
+use bromar_ui_sound::SoundPlugin;
 
-/// Where choices are kept. Without a place nothing is written.
-#[derive(Resource)]
-struct Keeper(Option<Storage>);
+pub use bromar_ui_sound::Voice;
+pub use upkeep::Renewer;
+pub use window::answer_calls;
 
-/// The whole game on top of an engine, ready to run.
-pub fn game(engine: PluginGroupBuilder, storage: Option<Storage>) -> App {
-    let code = storage.as_ref().map(Storage::language).unwrap_or_default();
+/// The version of the program.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// The whole game on top of an engine, ready to run. Without a storage nothing is remembered.
+pub fn game(engine: PluginGroupBuilder, storage: Option<Storage>, voice: Voice) -> App {
     let mut app = App::new();
     app.add_plugins(engine);
-    app.insert_resource(Speech(Language::from_code(&code)));
-    app.insert_resource(Keeper(storage));
-    app.add_plugins((SharedPlugin, BoardPlugin, ScreenPlugin));
-    app.add_systems(Update, remember.run_if(resource_changed::<Speech>));
-    app.add_systems(Last, quit.run_if(on_message::<Quit>));
+    let folder = storage.as_ref().map(|storage| storage.folder().to_owned());
+    app.insert_resource(Facts { version: VERSION.to_owned(), folder });
+    window::build(&mut app);
+    keeper::open(&mut app, storage.clone());
+    upkeep::open(&mut app, storage);
+    let close = (keeper::close, upkeep::close).chain();
+    app.add_systems(Last, close.run_if(on_message::<AppExit>));
+    app.add_plugins((SharedPlugin, BoardPlugin, ScreenPlugin, SoundPlugin(voice)));
     app
-}
-
-fn remember(speech: Res<Speech>, keeper: Res<Keeper>) {
-    if speech.is_added() {
-        return;
-    }
-    let kept = keeper.0.as_ref().map(|storage| storage.remember_language(speech.0.code()));
-    if let Some(Err(error)) = kept {
-        warn!("the language could not be remembered: {error}");
-    }
-}
-
-fn quit(mut exit: MessageWriter<AppExit>) {
-    exit.write(AppExit::Success);
 }

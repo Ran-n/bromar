@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.843792
-+ Revised: 	2026/12/27 21:30:47.843792
++ Revised: 	2026/12/28 02:02:25.023546
 */
 
 //! Checks the texts.
 
 use bromar_language::{Language, Text, region};
-use bromar_world::REGIONS;
+use bromar_world::World;
 use std::collections::HashSet;
 
 #[test]
@@ -22,10 +22,12 @@ fn every_text_takes_the_same_values_in_every_language() {
 
 #[test]
 fn every_region_has_its_own_name() {
-    for language in Language::ALL {
-        let names: HashSet<_> = REGIONS.iter().map(|one| region(language, one.key)).collect();
-        assert_eq!(names.len(), REGIONS.len());
-        assert!(REGIONS.iter().all(|one| region(language, one.key) != one.key), "one has no name");
+    for (language, world) in Language::ALL.into_iter().flat_map(|one| World::ALL.map(|w| (one, w)))
+    {
+        let names: HashSet<_> = world.list().iter().map(|one| region(language, one.key)).collect();
+        assert_eq!(names.len(), world.list().len());
+        let named = |one: &bromar_world::Region| region(language, one.key) != one.key;
+        assert!(world.list().iter().all(named), "one has no name");
     }
 }
 

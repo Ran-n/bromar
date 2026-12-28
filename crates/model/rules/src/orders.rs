@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.612479
-+ Revised: 	2026/12/27 21:30:48.612479
++ Revised: 	2026/12/28 02:02:25.799144
 */
 
 //! What a player wants to happen this turn.
@@ -10,10 +10,11 @@ use crate::game::{Game, PlayerId};
 use crate::pace;
 use crate::pact::PactKind;
 use bromar_world::{Atlas, RegionId};
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Soldiers on their way.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct March {
     pub from: RegionId,
     pub to: RegionId,
@@ -21,7 +22,7 @@ pub struct March {
 }
 
 /// The secret orders of one player.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Orders {
     pub marches: Vec<March>,
     pub recruits: BTreeMap<RegionId, u32>,

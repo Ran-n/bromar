@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.578277
-+ Revised: 	2026/12/27 21:30:48.578277
++ Revised: 	2026/12/28 02:02:25.735854
 */
 
 //! The rules of the game: orders given in secret, fights without luck, treaties and fog.
@@ -19,7 +19,7 @@ mod turn;
 
 pub use event::Event;
 pub use fight::defence;
-pub use game::{Game, Land, PlayerId, Stores};
+pub use game::{Game, Land, PlayerId, Stores, land_to_win};
 pub use orders::{March, Orders};
 pub use pact::{Offer, Pact, PactKind};
 pub use sight::{Forecast, Sight};
@@ -43,6 +43,16 @@ pub mod pace {
     pub const BETRAYAL: u32 = 10;
     /// Soldiers in a player's first region.
     pub const FIRST_TROOPS: u32 = 8;
+    /// More soldiers that every free region has in finer worlds. Without them, more regions would
+    /// not make a longer game, because everybody would grow faster.
+    #[must_use]
+    pub const fn wary(world: bromar_world::World) -> u32 {
+        match world {
+            bromar_world::World::Few => 0,
+            bromar_world::World::More => 1,
+            bromar_world::World::Many => 3,
+        }
+    }
     /// Food and gold at the start.
     pub const FIRST_STORES: (u32, u32) = (12, 10);
 }

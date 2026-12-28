@@ -1,0 +1,22 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/28 00:29:58.732614
+#+ Revised: 	2026/12/28 01:05:46.360774
+# ------------------------------------------------------------------------------
+
+[package]
+name = "bromar-sound"
+description = "Every sound effect and all the music, composed in code"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+publish.workspace = true
+autotests = false
+
+[lints]
+workspace = true
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"

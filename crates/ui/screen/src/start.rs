@@ -1,79 +1,80 @@
-/*
-+ Authors: 	Ran# <ran.hash@proton.me>
-+ Created: 	2026/12/27 21:30:51.358535
-+ Revised: 	2026/12/27 21:30:51.358535
-*/
+//! The first screen, and the menu during a game.
 
-//! Before a game: picking a home on the map and the number of rivals.
-
-use crate::Quit;
-use crate::kit::{Kit, column, row};
+use crate::kit::{Kit, column, open, row};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
-use bromar_rules::Game;
+use bromar_ui_shared::button::worded;
+use bromar_ui_shared::shelf::{Ask, Shelf};
 use bromar_ui_shared::theme::{Role, Style};
-use bromar_ui_shared::{Desk, Homes, Stage, WorldMap};
-use std::time::{SystemTime, UNIX_EPOCH};
+use bromar_ui_shared::{Page, Stage};
 
-const RIVALS: [u8; 3] = [3, 4, 5];
-
-pub fn lay_out(homes: Res<Homes>, mut kit: Kit) {
+pub fn lay_out(page: Res<Page>, shelf: Res<Shelf>, mut kit: Kit) {
+    if *page != Page::Table {
+        return;
+    }
     let node = Node {
         position_type: PositionType::Absolute,
         left: px(24),
         bottom: px(24),
         width: px(400),
-        ..column(12.0)
+        ..column(11.0)
     };
     let panel = kit.panel(node);
     kit.text(panel, "Bromar", (Style::Name, Role::Ink));
-    for line in [Words::Intro1, Words::Intro2, Words::Intro3] {
-        kit.say(panel, (line, &[]), (Style::Body, Role::Ink));
-    }
-    let goal = (Words::Goal, [Game::land_to_win(1), Game::land_to_win(2)]);
-    kit.say(panel, (goal.0, &[&goal.1[0], &goal.1[1]]), (Style::Body, Role::Ink));
+    kit.say(panel, (Words::AboutLine, &[]), (Style::Body, Role::Faint));
 
-    kit.say(panel, (Words::PickHome, &[]), (Style::Small, Role::Faint));
-    let home = kit.speech.region(homes.home);
-    kit.say(panel, (Words::HomeIs, &[&home]), (Style::Strong, Role::Ink));
-
-    let line = kit.group(panel, row(8.0));
-    kit.say(line, (Words::HowMany, &[]), (Style::Strong, Role::Ink));
-    for rivals in RIVALS {
-        let role = if rivals == homes.rivals { Role::Accent } else { Role::Raised };
-        kit.button(
-            line,
-            (role, &rivals.to_string()),
-            move |_: On<Activate>, mut homes: ResMut<Homes>| homes.rivals = rivals,
+    let last = shelf.unfinished().and_then(|kept| Some((kept.id, kept.summary.as_ref().ok()?)));
+    if let Some((id, summary)) = last {
+        let words = kit.speech.say(Words::Continue);
+        let place = kit.speech.region(summary.setup.home);
+        let action = move |_: On<Activate>, mut ask: MessageWriter<Ask>| {
+            ask.write(Ask::Open(id));
+        };
+        kit.main_button(panel, words, action);
+        kit.say(
+            panel,
+            (Words::ContinueFrom, &[&place, &summary.turn]),
+            (Style::Small, Role::Faint),
         );
     }
-    let begin_words = kit.speech.say(Words::Begin);
-    kit.main_button(panel, begin_words, |_: On<Activate>, mut commands: Commands| {
-        commands.run_system_cached(begin);
-    });
-    let last = kit.group(panel, row(8.0));
-    let quit = kit.speech.say(Words::Quit);
-    kit.button(last, (Role::Raised, quit), |_: On<Activate>, mut quit: MessageWriter<Quit>| {
-        quit.write(Quit);
-    });
-}
-
-pub fn answer_keys(keys: Res<ButtonInput<KeyCode>>, mut commands: Commands) {
-    if keys.any_just_pressed([KeyCode::Enter, KeyCode::NumpadEnter]) {
-        commands.run_system_cached(begin);
+    let role = if last.is_some() { Role::Raised } else { Role::Accent };
+    wide(&mut kit, panel, (role, Words::NewGame), Page::NewGame);
+    if !shelf.0.is_empty() {
+        wide(&mut kit, panel, (Role::Raised, Words::SavedGames), Page::Games);
     }
+    let last = kit.group(panel, row(8.0));
+    kit.go(last, Words::HowToPlay, Page::Help);
+    kit.go(last, Words::Settings, Page::Settings);
+    ask(&mut kit, last, Words::Quit, Ask::Quit);
 }
 
-fn begin(
-    map: Res<WorldMap>,
-    homes: Res<Homes>,
-    mut next: ResMut<NextState<Stage>>,
-    mut commands: Commands,
-) {
-    // The clock only chooses where the rivals start.
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
-    let seed = u64::from(now.subsec_nanos()) ^ now.as_secs();
-    commands.insert_resource(Desk::new(map.0.clone(), *homes, seed));
-    next.set(Stage::Orders);
+/// A button as wide as the panel that opens a page.
+fn wide(kit: &mut Kit, panel: Entity, (role, words): (Role, Words), page: Page) {
+    let words = kit.speech.say(words);
+    let one = worded(&mut kit.commands, panel, &kit.letters, (role, words));
+    kit.commands.entity(one).observe(open(page));
+}
+
+fn ask(kit: &mut Kit, parent: Entity, words: Words, wish: Ask) {
+    let words = kit.speech.say(words);
+    let action = move |_: On<Activate>, mut ask: MessageWriter<Ask>| {
+        ask.write(wish);
+    };
+    kit.button(parent, (Role::Raised, words), action);
+}
+
+pub fn lay_out_pause(stage: Res<State<Stage>>, mut kit: Kit) {
+    if *stage.get() == Stage::Start {
+        return;
+    }
+    let page = kit.page(Words::Menu, 400.0);
+    let resume = kit.speech.say(Words::Resume);
+    kit.main_button(page, resume, open(Page::Table));
+    wide(&mut kit, page, (Role::Raised, Words::HowToPlay), Page::Help);
+    wide(&mut kit, page, (Role::Raised, Words::Settings), Page::Settings);
+    kit.say(page, (Words::SavedAlways, &[]), (Style::Small, Role::Faint));
+    let last = kit.group(page, row(8.0));
+    ask(&mut kit, last, Words::SaveAndLeave, Ask::Leave);
+    ask(&mut kit, last, Words::Quit, Ask::Quit);
 }

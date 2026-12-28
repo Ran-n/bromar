@@ -1,15 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.643412
-+ Revised: 	2026/12/27 21:30:48.643412
++ Revised: 	2026/12/28 02:02:25.861018
 */
 
 //! Treaties.
 
 use crate::game::{Game, PlayerId};
+use serde::{Deserialize, Serialize};
 
 /// What two players promise each other. Every kind also forbids attacks.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum PactKind {
     /// Only the promise not to attack.
     Peace,
@@ -49,7 +50,7 @@ impl PactKind {
 }
 
 /// A treaty in force.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Pact {
     pub kind: PactKind,
     pub one: PlayerId,
@@ -80,7 +81,7 @@ impl Pact {
 }
 
 /// A treaty that one player proposes to another.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Offer {
     pub by: PlayerId,
     pub to: PlayerId,

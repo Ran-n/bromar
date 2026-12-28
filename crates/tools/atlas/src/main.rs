@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.307050
-+ Revised: 	2026/12/27 21:30:49.307050
++ Revised: 	2026/12/28 02:02:26.844104
 */
 
 //! Turns land shapes into the map of regions.
 //!
-//! `bromar-atlas <land.json> <world.bin>` reads the land of Natural Earth in TopoJSON form and
-//! gives every dot of land to the region whose points lie nearest.
+//! `bromar-atlas <land.json> <folder>` reads the land of Natural Earth in TopoJSON form and gives
+//! every dot of land to the region whose points lie nearest, once for each world.
 
 #![expect(
     clippy::cast_precision_loss,
@@ -20,7 +20,7 @@ mod globe;
 mod land;
 mod tidy;
 
-use bromar_world::{Atlas, REGIONS, RegionId, SEA};
+use bromar_world::{Atlas, SEA, World};
 use globe::{Globe, noise, on_ball};
 use std::error::Error;
 
@@ -29,31 +29,51 @@ const HEIGHT: usize = 1130;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut words = std::env::args().skip(1);
-    let (Some(source), Some(target)) = (words.next(), words.next()) else {
-        return Err("usage: bromar-atlas <land.json> <world.bin>".into());
+    let (Some(source), Some(folder)) = (words.next(), words.next()) else {
+        return Err("usage: bromar-atlas <land.json> <folder>".into());
     };
+    let folder = std::path::PathBuf::from(folder);
     let globe = Globe::new(WIDTH, HEIGHT);
     let rings = land::rings(&std::fs::read_to_string(source)?)?;
     let ground = land::fill(&rings, &globe, (WIDTH, HEIGHT));
-    let atlas = Atlas::from_dots(WIDTH, HEIGHT, tidy::join_scraps(divide(&ground, &globe), WIDTH));
-    std::fs::write(target, atlas.to_bytes())?;
-    for region in RegionId::all() {
-        let around: Vec<_> = atlas.around(region).iter().map(|other| other.region().key).collect();
-        println!("{:14} {}", region.region().key, around.join(", "));
+    for world in World::ALL {
+        let dots = tidy::join_scraps(divide(world, &ground, &globe), WIDTH);
+        let atlas = Atlas::from_dots(world, (WIDTH, HEIGHT), dots);
+        std::fs::write(folder.join(world.code()).with_extension("bin"), atlas.to_bytes())?;
+        describe(&atlas);
     }
     Ok(())
 }
 
+/// Prints the size and the neighbours of every region.
+fn describe(atlas: &Atlas) {
+    println!("\n{:?}", atlas.world);
+    for (dot, region) in (0_u8..).zip(atlas.world.regions()) {
+        let size = atlas.dots.iter().filter(|other| **other == dot).count();
+        let around: Vec<_> = atlas.around(region).iter().map(|other| other.region().key).collect();
+        println!("{:15} {size:6} {}", region.region().key, around.join(", "));
+    }
+}
+
+/// How far borders wander, in dots.
+const fn wander(world: World) -> f32 {
+    match world {
+        World::Few => 44.0,
+        World::More => 32.0,
+        World::Many => 24.0,
+    }
+}
+
 /// Gives every dot of land to a region.
-fn divide(ground: &[bool], globe: &Globe) -> Vec<u8> {
+fn divide(world: World, ground: &[bool], globe: &Globe) -> Vec<u8> {
     let mut points = Vec::new();
-    for (index, region) in (0_u8..).zip(&REGIONS) {
+    for (index, region) in (0_u8..).zip(world.list()) {
         points.extend(region.around.iter().map(|place| (index, on_ball(*place))));
     }
     let nearest = |at: usize| {
         let (x, y) = ((at % WIDTH) as f32, (at / WIDTH) as f32);
         // Borders wander a little, as if rivers and ridges had made them.
-        let shift = |seed: f32| (noise(x / 62.0 + seed, y / 62.0) - 0.5) * 44.0;
+        let shift = |seed: f32| (noise(x / 62.0 + seed, y / 62.0) - 0.5) * wander(world);
         let here = on_ball(globe.place((x + shift(0.0), y + shift(50.0))));
         let near = |to: &[f32; 3]| here.iter().zip(to).map(|(a, b)| a * b).sum::<f32>();
         points

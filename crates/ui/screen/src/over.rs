@@ -1,28 +1,32 @@
-/*
-+ Authors: 	Ran# <ran.hash@proton.me>
-+ Created: 	2026/12/27 21:30:51.267971
-+ Revised: 	2026/12/27 21:30:51.267971
-*/
-
 //! The end of a game.
 
-use crate::kit::{Kit, column};
+use crate::chart;
+use crate::kit::{Kit, column, row};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
 use bromar_rivals::Table;
-use bromar_ui_shared::theme::{Role, Style};
-use bromar_ui_shared::{Desk, Stage};
+use bromar_rules::land_to_win;
+use bromar_ui_shared::shelf::Ask;
+use bromar_ui_shared::theme::{Role, Style, Theme};
+use bromar_ui_shared::{Desk, Page};
 
-pub fn lay_out(desk: Res<Desk>, mut kit: Kit) {
+pub fn lay_out(
+    (desk, page, theme): (Res<Desk>, Res<Page>, Res<Theme>),
+    mut images: ResMut<Assets<Image>>,
+    mut kit: Kit,
+) {
+    if *page != Page::Table {
+        return;
+    }
     let node = Node {
         position_type: PositionType::Absolute,
-        bottom: px(40),
+        bottom: px(24),
         left: percent(50),
-        margin: UiRect::left(px(-210)),
-        width: px(420),
+        margin: UiRect::left(px(-290)),
+        width: px(580),
         align_items: AlignItems::Center,
-        ..column(14.0)
+        ..column(12.0)
     };
     let panel = kit.panel(node);
     let winners = &desk.table.game.winners;
@@ -36,8 +40,29 @@ pub fn lay_out(desk: Res<Desk>, mut kit: Kit) {
         (false, false) => Words::TheyWin,
     };
     kit.say(panel, (words, &[&names]), (Style::Title, Role::Ink));
-    let again = kit.speech.say(Words::PlayAgain);
-    kit.main_button(panel, again, |_: On<Activate>, mut next: ResMut<NextState<Stage>>| {
-        next.set(Stage::Start);
+    growth(&mut kit, panel, (&desk, &theme), &mut images);
+    let words = kit.speech.say(Words::PlayAgain);
+    kit.main_button(panel, words, |_: On<Activate>, mut ask: MessageWriter<Ask>| {
+        ask.write(Ask::Leave);
     });
+}
+
+fn growth(
+    kit: &mut Kit,
+    panel: Entity,
+    (desk, theme): (&Desk, &Theme),
+    images: &mut Assets<Image>,
+) {
+    kit.say(panel, (Words::Growth, &[]), (Style::Small, Role::Faint));
+    let goal = land_to_win(desk.table.game.world, 1);
+    let picture = images.add(chart::draw(&desk.table.history, goal, theme.paper));
+    let node = Node { width: px(540), height: px(213), ..default() };
+    kit.commands.spawn((ImageNode::new(picture), node, ChildOf(panel)));
+    let names = kit.group(panel, row(16.0));
+    for player in desk.table.game.players() {
+        let one = kit.group(names, row(6.0));
+        kit.swatch(one, Some(player));
+        let name = kit.speech.player(player);
+        kit.text(one, name, (Style::Small, Role::Ink));
+    }
 }

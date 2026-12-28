@@ -1,26 +1,25 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.671697
-+ Revised: 	2026/12/27 21:30:49.671697
++ Revised: 	2026/12/28 02:02:27.467636
 */
 
-//! Paints the map dot by dot.
+//! The map dot by dot: where borders, coasts and hills are. How it is coloured is in `brush`.
 
-use bromar_world::{Atlas, REGIONS, SEA};
+use crate::brush::Brush;
+use bromar_world::{Atlas, SEA};
 
 /// The mark of a dot with nothing but its own region around it.
 const INSIDE: u8 = SEA - 1;
 /// How far shallow water reaches, in dots.
 const SHALLOWS: usize = 11;
 
-type Rgb = [f32; 3];
-
-/// Deep water.
-pub const OPEN_SEA: Rgb = [66.0, 106.0, 124.0];
+pub type Rgb = [f32; 3];
 
 /// How a region looks now.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Coat {
+    /// The colour of its holder.
     pub colour: Rgb,
     /// Regions of different holders have a strong line between them.
     pub holder: u8,
@@ -50,6 +49,29 @@ pub struct Ground {
     near: Vec<f32>,
 }
 
+/// One dot, with all that its colour can depend on.
+pub struct Dot {
+    pub x: usize,
+    pub y: usize,
+    pub shade: f32,
+    /// How near land is, for a dot in the water.
+    pub near: f32,
+    /// How far the edge of the map is, from 0 to 1 at some 90 dots.
+    pub calm: f32,
+}
+
+/// What a dot of land is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Edge {
+    /// In the middle of its region.
+    None,
+    Coast,
+    /// Between two regions of the same holder.
+    Inner,
+    /// Between two holders.
+    Front,
+}
+
 impl Ground {
     pub fn new(atlas: &Atlas) -> Self {
         let (width, dots) = (atlas.width, atlas.dots.clone());
@@ -59,60 +81,56 @@ impl Ground {
         Self { width, dots, beyond, shade, near }
     }
 
-    /// The map as red, green, blue and alpha. `light` dims all of it.
-    pub fn paint(&self, coats: &[Coat; REGIONS.len()], light: f32) -> Vec<u8> {
+    /// Divides the same land in another way.
+    pub fn divide(&mut self, atlas: &Atlas) {
+        self.dots.clone_from(&atlas.dots);
+        self.beyond = (0..self.dots.len()).map(|at| beyond(&self.dots, self.width, at)).collect();
+    }
+
+    /// The map as red, green, blue and alpha.
+    pub fn paint(&self, coats: &[Coat], brush: Brush) -> Vec<u8> {
         let mut bytes = vec![255; self.dots.len() * 4];
         let hands = std::thread::available_parallelism().map_or(1, usize::from).min(8);
         let share = self.dots.len().div_ceil(hands);
         std::thread::scope(|scope| {
             for (part, bytes) in bytes.chunks_mut(share * 4).enumerate() {
-                scope.spawn(move || self.paint_part((part * share, bytes), coats, light));
+                scope.spawn(move || self.paint_part((part * share, bytes), coats, brush));
             }
         });
         bytes
     }
 
     #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "kept to 0-255")]
-    fn paint_part(&self, (from, bytes): (usize, &mut [u8]), coats: &[Coat], light: f32) {
+    fn paint_part(&self, (from, bytes): (usize, &mut [u8]), coats: &[Coat], brush: Brush) {
         for (at, dot) in (from..).zip(bytes.as_chunks_mut::<4>().0) {
-            let colour = self.colour(at, coats);
+            let colour = self.colour(at, coats, brush);
             for (byte, part) in dot.iter_mut().zip(colour) {
-                *byte = (part * light).clamp(0.0, 255.0) as u8;
+                *byte = part.clamp(0.0, 255.0) as u8;
             }
         }
     }
 
-    fn colour(&self, at: usize, coats: &[Coat]) -> Rgb {
-        let (region, beyond, shade) = (self.dots[at], self.beyond[at], self.shade[at]);
-        if region == SEA {
-            return self.water(at);
-        }
-        let coat = &coats[usize::from(region)];
-        let land = if coat.dark {
-            [38.0, 41.0, 48.0].map(|part| part * (0.6 + shade * 0.4))
-        } else {
-            coat.colour.map(|part| part * shade)
+    fn colour(&self, at: usize, coats: &[Coat], brush: Brush) -> Rgb {
+        let dot = self.dot(at);
+        // Sea and marks have no coat.
+        let Some(coat) = coats.get(usize::from(self.dots[at])) else { return brush.water(&dot) };
+        let edge = match self.beyond[at] {
+            INSIDE => Edge::None,
+            SEA => Edge::Coast,
+            other if coats.get(usize::from(other)).is_none_or(|o| o.holder != coat.holder) => {
+                Edge::Front
+            }
+            _ => Edge::Inner,
         };
-        let other = coats.get(usize::from(beyond));
-        match (beyond, coat.outline) {
-            (INSIDE, _) => land,
-            (_, Outline::Chosen) => [255.0, 246.0, 214.0],
-            (_, Outline::InReach) => land.map(|part| part * 0.4 + 140.0),
-            _ if coat.dark => land.map(|part| part * 0.62),
-            (SEA, _) => [58.0, 45.0, 38.0],
-            _ if other.is_some_and(|other| other.holder != coat.holder) => [48.0, 34.0, 30.0],
-            _ => land.map(|part| part * 0.7),
-        }
+        brush.land(&dot, coat, edge)
     }
 
-    fn water(&self, at: usize) -> Rgb {
-        let near = self.near[at];
-        let (x, y) = ((at % self.width) as f32, (at / self.width) as f32);
-        let (wide, high) = (self.width as f32, (self.dots.len() / self.width) as f32);
-        let calm = (x.min(wide - x).min(y).min(high - y) / 90.0).min(1.0);
-        let wave = (noise(x / 46.0, y / 17.0) - 0.5) * 9.0 * calm;
-        let foam = if (0.62..0.70).contains(&near) { 26.0 } else { 0.0 };
-        OPEN_SEA.map(|part| part + near * 46.0 + wave + foam)
+    #[expect(clippy::cast_precision_loss, reason = "a map is a few thousand dots wide")]
+    fn dot(&self, at: usize) -> Dot {
+        let (x, y) = (at % self.width, at / self.width);
+        let side = x.min(self.width - x).min(y).min(self.dots.len() / self.width - y);
+        let calm = (side as f32 / 90.0).min(1.0);
+        Dot { x, y, shade: self.shade[at], near: self.near[at], calm }
     }
 }
 
@@ -162,7 +180,7 @@ fn smear(field: &mut [f32], (start, step, long): (usize, usize, usize), share: f
 }
 
 /// Smooth disorder between 0 and 1.
-fn noise(x: f32, y: f32) -> f32 {
+pub fn noise(x: f32, y: f32) -> f32 {
     let one = |size: f32| smooth(x * size, y * size);
     one(1.0) * 0.55 + one(2.1) * 0.28 + one(4.3) * 0.17
 }

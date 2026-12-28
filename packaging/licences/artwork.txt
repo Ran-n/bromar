@@ -1,0 +1,7 @@
+What Bromar is made with that is not Breren's, and its licences.
+
+The shapes of the land: Natural Earth (https://www.naturalearthdata.com), in the public domain.
+The letters: Fira Sans, under the SIL Open Font License 1.1, whose text comes next.
+The libraries it is built with follow, each licence with the libraries that use it.
+
+=====

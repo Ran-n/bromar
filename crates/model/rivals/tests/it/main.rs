@@ -1,21 +1,22 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.398756
-+ Revised: 	2026/12/27 21:30:48.398756
++ Revised: 	2026/12/28 02:02:25.480382
 */
 
 //! Lets rivals play whole games.
 
-use bromar_rivals::{Refusal, Table, answer, plan};
-use bromar_rules::{Event, Game, Offer, Orders, PactKind, PlayerId};
-use bromar_world::{Atlas, RegionId};
+use bromar_rivals::{Refusal, Setup, Skill, Table, answer, plan};
+use bromar_rules::{Event, Game, Offer, Orders, PactKind, PlayerId, land_to_win, play_turn};
+use bromar_world::{Atlas, RegionId, World};
 
 fn place(key: &str) -> RegionId {
-    RegionId::all().find(|region| region.region().key == key).expect("a region of that name")
+    World::Few.find(key).expect("a region of that name")
 }
 
 fn table(seed: u64) -> Table {
-    Table::new(Atlas::of_the_world(), place("iberia"), (4, seed))
+    let setup = Setup { home: place("iberia"), rivals: 4, skill: Skill::Fair, clock: None, seed };
+    Table::new(Atlas::of(World::Few), setup)
 }
 
 fn offer(to: u8, kind: PactKind) -> Offer {
@@ -24,7 +25,7 @@ fn offer(to: u8, kind: PactKind) -> Offer {
 
 /// Lets a rival play for the person too.
 fn turn(table: &mut Table) -> Vec<Event> {
-    let orders = plan(&table.sight(), &table.atlas);
+    let orders = plan(&table.sight(), &table.atlas, Skill::Fair);
     table.end_turn(orders).events
 }
 
@@ -47,7 +48,7 @@ fn rivals_only_give_orders_the_rules_allow() {
     let mut table = table(3);
     for _ in 0..25 {
         for rival in table.game.players() {
-            let orders = plan(&table.game.sight(&table.atlas, rival), &table.atlas);
+            let orders = plan(&table.game.sight(&table.atlas, rival), &table.atlas, Skill::Fierce);
             let allowed = orders.allowed(&table.game, &table.atlas, rival);
             assert_eq!(allowed.cost(), orders.cost());
             let troops = |orders: &Orders| orders.marches.iter().map(|m| m.troops).sum::<u32>();
@@ -95,7 +96,7 @@ fn nobody_deals_with_a_player_about_to_win() {
     for land in table.game.lands.iter_mut().filter(|land| land.owner.is_none()).take(14) {
         land.owner = Some(Table::ME);
     }
-    assert!(14 < Game::land_to_win(1));
+    assert!(14 < land_to_win(World::Few, 1));
     let rival = table.game.sight(&table.atlas, PlayerId(2));
     let told = answer(&rival, &table.atlas, &offer(2, PactKind::Peace));
     assert_eq!(told, Err(Refusal::TooStrong));
@@ -121,4 +122,53 @@ fn the_same_seed_gives_the_same_game() {
         table.game
     };
     assert_eq!(play(), play());
+}
+
+/// Plays one skill against another, two players each, and tells how many regions each side holds.
+fn duel(world: World, skills: [Skill; 2], seed: u64) -> [usize; 2] {
+    let atlas = Atlas::of(world);
+    let home = world.regions().nth((seed * 7) as usize % world.list().len()).expect("a region");
+    let mut game = Game::new(&atlas, home, (3, seed));
+    // The seats change sides, so that no character always plays the same skill.
+    let side = |player: PlayerId| usize::from(player.0.is_multiple_of(2) == seed.is_multiple_of(2));
+    for _ in 0..40 {
+        let orders: Vec<_> = game
+            .players()
+            .map(|player| plan(&game.sight(&atlas, player), &atlas, skills[side(player)]))
+            .collect();
+        play_turn(&mut game, &atlas, &orders);
+        if !game.winners.is_empty() {
+            break;
+        }
+    }
+    let mut held = [0; 2];
+    game.players().for_each(|player| held[side(player)] += game.held_by(player).count());
+    held
+}
+
+#[test]
+fn better_skills_hold_more_land() {
+    for pair in Skill::ALL.windows(2) {
+        let duels = (0..24).map(|seed| duel(World::Few, [pair[1], pair[0]], seed));
+        let [better, worse] = duels.fold([0, 0], |sum, one| [sum[0] + one[0], sum[1] + one[1]]);
+        println!("{:?} {better}, {:?} {worse}", pair[1], pair[0]);
+        assert!(better * 10 > worse * 11, "{:?} holds {better} and {:?} {worse}", pair[1], pair[0]);
+    }
+}
+
+#[test]
+fn games_come_to_an_end_in_every_world() {
+    for world in World::ALL {
+        let home = world.region(0);
+        let setup = Setup { home, rivals: 4, skill: Skill::Fair, clock: None, seed: 3 };
+        let mut table = Table::new(Atlas::of(world), setup);
+        let mut turns = 0;
+        while table.game.winners.is_empty() && turns < 400 {
+            turn(&mut table);
+            turns += 1;
+        }
+        println!("{world:?}: {turns} turns");
+        assert!(turns < 400, "{world:?} never ends");
+        assert_eq!(table.history.len(), turns + 1);
+    }
 }

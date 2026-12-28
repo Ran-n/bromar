@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 21:30:49.367985
-#+ Revised: 	2026/12/27 21:30:49.367985
+#+ Revised: 	2026/12/28 02:02:26.914371
 # ------------------------------------------------------------------------------
 
 [package]
@@ -23,5 +23,8 @@ bromar = { workspace = true }
 bromar-language = { workspace = true }
 bromar-rivals = { workspace = true }
 bromar-rules = { workspace = true }
+bromar-save = { workspace = true }
+bromar-storage = { workspace = true }
 bromar-ui-shared = { workspace = true }
+bromar-updater = { workspace = true }
 bromar-world = { workspace = true }

@@ -5,13 +5,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-28
+
 ### Added
 
-- Added the real world as a map of 41 regions, each with its own food, gold and terrain, joined by land and sea lanes.
+- Added the real world as a map divided into 41, 85 or 134 regions, each with its own food, gold and terrain, joined by land and sea lanes.
 - Added secret orders that all happen at once: marches, recruits and castles.
 - Added fights without luck, with a forecast from what the player can see.
 - Added fog of war: only a player's own land, the land next to it and what allies see is visible.
 - Added treaties of peace, alliance, trade, passage and tribute, public or secret, and a price for breaking them.
-- Added 3 to 5 rivals with different characters that plan, sign, propose and betray under the same fog.
+- Added 1 to 5 rivals with different characters and three levels of skill, who plan, sign, propose and betray under the same fog.
 - Added the choice of a home on the map before each game.
-- Added Galician and English, and light and dark panels that follow the system.
+- Added an optional time limit for each turn.
+- Added three looks for the world (painted, old atlas and war room), each light and dark.
+- Added saved games: every change is kept by itself, also when the program closes in the middle of a turn.
+- Added music and sound effects made for the game, with a volume for each.
+- Added undo for orders, and keys to go to the next region with soldiers, open the menu and end the turn.
+- Added a list of saved games, a guide on how to play, settings and an about page.
+- Added a chart of how much land each player held, at the end of a game.
+- Added updates inside the game: it finds a new version, checks its signature, installs it and starts again.
+- Added an installer and a portable program for Windows.
+- Added Galician and English.

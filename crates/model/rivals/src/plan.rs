@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.173056
-+ Revised: 	2026/12/27 21:30:48.173056
++ Revised: 	2026/12/28 02:02:25.276342
 */
 
 //! What a rival orders in a turn.
@@ -10,16 +10,20 @@
 //! it sees next door, and brings idle soldiers to the border.
 
 use crate::diplomacy::would_betray;
+use crate::skill::Skill;
 use crate::temper::Temper;
-use bromar_rules::{Game, March, Orders, PlayerId, Sight, defence, pace};
+use bromar_rules::{Game, March, Orders, PlayerId, Sight, defence, land_to_win, pace};
 use bromar_world::{Atlas, RegionId};
 use std::cmp::Reverse;
 
 /// The orders of the player whose sight this is.
 #[must_use]
-pub fn plan(sight: &Sight, atlas: &Atlas) -> Orders {
-    let mut mind = Mind::new(sight, atlas);
+pub fn plan(sight: &Sight, atlas: &Atlas, skill: Skill) -> Orders {
+    let mut mind = Mind::new(sight, atlas, skill);
     mind.attack();
+    if skill == Skill::Fierce {
+        mind.follow_through();
+    }
     mind.gather_at_the_border();
     mind.build();
     mind.recruit();
@@ -29,6 +33,7 @@ pub fn plan(sight: &Sight, atlas: &Atlas) -> Orders {
 struct Mind<'a> {
     sight: &'a Sight,
     atlas: &'a Atlas,
+    skill: Skill,
     world: Game,
     me: PlayerId,
     mine: Vec<RegionId>,
@@ -46,7 +51,7 @@ struct Target {
 }
 
 impl<'a> Mind<'a> {
-    fn new(sight: &'a Sight, atlas: &'a Atlas) -> Self {
+    fn new(sight: &'a Sight, atlas: &'a Atlas, skill: Skill) -> Self {
         let world = sight.known_world();
         let mine: Vec<_> = world.held_by(sight.me).collect();
         let mut idle = vec![0; world.lands.len()];
@@ -54,7 +59,7 @@ impl<'a> Mind<'a> {
             idle[region.index()] = world.land(*region).troops;
         }
         let orders = Orders::default();
-        Self { sight, atlas, world, me: sight.me, mine, idle, orders }
+        Self { sight, atlas, skill, world, me: sight.me, mine, idle, orders }
     }
 
     /// A player that might attack: somebody else without a treaty.
@@ -76,8 +81,8 @@ impl<'a> Mind<'a> {
         let walls = defence(&self.world, self.atlas, region);
         let wanted = match Temper::of(self.me) {
             Temper::Bold => threat / 3,
-            Temper::Careful => threat,
-            Temper::Loyal | Temper::Sly => threat * 2 / 3,
+            Temper::Careful => threat / 2,
+            Temper::Loyal | Temper::Sly => threat * 2 / 5,
         };
         wanted.saturating_sub(walls).max(u32::from(threat > 0))
     }
@@ -103,16 +108,24 @@ impl<'a> Mind<'a> {
         let bound = |owner| self.world.bound(self.me, owner);
         match land.owner {
             Some(owner) if owner == self.me => return None,
+            Some(_) if self.sight.turn < self.skill.patience() => return None,
             Some(owner) if bound(owner) && !would_betray(self.sight, owner, region) => return None,
             _ => {}
         }
-        let margin = land.owner.map_or(0, |_| Temper::of(self.me).margin());
+        let margin = land.owner.map_or(0, |_| Temper::of(self.me).margin() + self.skill.doubt());
         let walls =
             if land.troops + margin > 0 { defence(&self.world, self.atlas, region) } else { 0 };
         let gives = region.region().food + region.region().gold;
         // Land of others weakens them too.
-        let worth = gives + 2 + u32::from(land.castle) * 3 + u32::from(land.owner.is_some()) * 2;
+        let taken = land.owner.map_or(0, |owner| 2 + self.alarm(owner));
+        let worth = gives + 2 + u32::from(land.castle) * 3 + taken;
         Some(Target { region, need: land.troops + walls + margin + 1, worth })
+    }
+
+    /// How much more it is worth to take land from a player who is close to winning.
+    fn alarm(&self, owner: PlayerId) -> u32 {
+        let close = self.sight.sizes[owner.index()] * 2 >= land_to_win(self.sight.world, 1);
+        if close && self.skill == Skill::Fierce { 6 } else { 0 }
     }
 
     fn attack(&mut self) {
@@ -137,6 +150,18 @@ impl<'a> Mind<'a> {
         if march.troops > 0 {
             self.idle[march.from.index()] -= march.troops;
             self.orders.marches.push(march);
+        }
+    }
+
+    /// Joins an attack with every soldier that would be left behind with nothing to guard.
+    fn follow_through(&mut self) {
+        let goals: Vec<_> =
+            self.orders.marches.iter().map(|march| (march.from, march.to)).collect();
+        for (from, to) in goals {
+            let around = self.atlas.around(from).iter();
+            let foes = around.filter(|next| **next != to && self.foe(**next).is_some());
+            let spare = if foes.count() == 0 { self.idle[from.index()] } else { self.free(from) };
+            self.send(March { from, to, troops: spare });
         }
     }
 
@@ -179,6 +204,7 @@ impl<'a> Mind<'a> {
     /// Spends the rest on soldiers, where they are needed most, as long as they can be fed.
     fn recruit(&mut self) {
         let mut gold = self.sight.stores.gold.saturating_sub(self.orders.cost());
+        gold = gold * self.skill.thrift() / 10;
         let food = self.sight.stores.food / 3 + self.world.income(self.me).food;
         let mut fed = (food * pace::FED_BY_ONE).saturating_sub(self.world.army(self.me));
         let mut places: Vec<_> = self.mine.iter().copied().filter(|r| self.is_border(*r)).collect();
