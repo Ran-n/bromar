@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.400567
-+ Revised: 	2026/12/28 02:02:26.995233
++ Revised: 	2026/12/28 03:04:24.426682
 */
 
 //! Takes pictures of the running game without opening a window.
@@ -20,9 +20,13 @@ use std::time::Duration;
 
 fn main() -> AppExit {
     let Some(folder) = std::env::args().nth(1) else {
-        eprintln!("usage: bromar-look <folder>");
+        eprintln!("usage: bromar-look <folder> [word]");
         return AppExit::error();
     };
+    if let Err(error) = std::fs::create_dir_all(&folder) {
+        eprintln!("the folder {folder} can't be made: {error}");
+        return AppExit::error();
+    }
     let window = WindowPlugin {
         primary_window: None,
         exit_condition: ExitCondition::DontExit,

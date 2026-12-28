@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/28 00:32:15.341314
-Revised: 2026/12/28 02:17:41.538052
+Revised: 2026/12/28 03:10:26.344298
 
 Draws the game's icon and writes it to `assets/brand/`: an octopus that holds the world, as in the satirical war maps of
 the nineteenth century. The globe is the game's own map. Also draws Breren's logo for light and for dark backgrounds, as
@@ -79,7 +79,9 @@ def globe() -> str:
     coast = np.asarray(coast.filter(ImageFilter.GaussianBlur(GLOBE * 0.01)), float) / 255
     land = np.clip((coast - 0.5) * 24 + 0.5, 0, 1)[..., None]
     light = np.clip(near * 0.75 - x * 0.25 + y * 0.3 + 0.12, 0, 1)[..., None]
-    colour = (np.array(SEA) * (1 - land) + np.array(LAND) * land) * (0.55 + 0.5 * light) + np.array(NIGHT) * 0.3 * (1 - light)
+    colour = (np.array(SEA) * (1 - land) + np.array(LAND) * land) * (0.55 + 0.5 * light) + np.array(NIGHT) * 0.3 * (
+        1 - light
+    )
     dots = np.dstack([np.clip(colour, 0, 255), inside * 255]).astype(np.uint8)
     file = io.BytesIO()
     Image.fromarray(dots, "RGBA").save(file, "PNG", optimize=True)
@@ -139,7 +141,10 @@ def arm(line: np.ndarray, thick: float, side: int) -> str:
     round_tip = np.linspace(0, math.pi, 14)[1:-1, None]
     tip = line[-1] - across[-1] * half[-1] * np.cos(round_tip) + ahead[-1] * half[-1] * np.sin(round_tip)
     shape = np.vstack([line - across * wide, tip, (line + across * wide)[::-1]])
-    band = lambda one, two: path(np.vstack([line + across * wide * one, (line + across * wide * two)[::-1]]))
+
+    def band(one, two):
+        return path(np.vstack([line + across * wide * one, (line + across * wide * two)[::-1]]))
+
     return "".join(
         [
             f'<path d="{path(shape + [0, 10])}" fill="#10042A" opacity=".4"/>',

@@ -83,10 +83,14 @@ a new version at once.
 ## Releases
 
 1. Give the version its section in `CHANGELOG.md`, and set it in `Cargo.toml`.
-2. Push the tag `vX.Y.Z`. The `release` workflow builds the installer and the portable program, tries the installer out
+2. Look at the release build with `python packaging/windows/first_look.py target/release/bromar.exe <folder>`, once with
+   `light` and once with `dark` after it. It checks the launch, the icon, a second copy, saving and closing, and leaves
+   pictures. After a change to the packaging or the workflow, run the `release` workflow by hand too: it builds and tests
+   everything and publishes nothing.
+3. Push the tag `vX.Y.Z`. The `release` workflow builds the installer and the portable program, tries the installer out
    on a clean machine, and leaves a draft with a BLAKE3 checksum (`.b3`) for each.
-3. Download the draft, sign each file with `bromar-sign`, add the `.minisig` files and publish the draft.
-4. Make the same release on GitLab with the same files.
+4. Download the draft, sign each file with `bromar-sign`, add the `.minisig` files and publish the draft.
+5. Make the same release on GitLab with the same files.
 
 The signing key never reaches a server. The game accepts a version only when one of the public keys in
 `crates/platform/updater/src/signature/keys.rs` signed it.

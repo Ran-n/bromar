@@ -1,17 +1,19 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/28 00:37:45.661461
-#+ Revised: 	2026/12/28 00:50:08.531956
+#+ Revised: 	2026/12/28 03:09:34.064044
 # ------------------------------------------------------------------------------
 
 # On a pushed tag vX.Y.Z: build the Windows portable program and installer, checksum and
 # attest them, and publish a draft release. Signing (.minisig) happens afterwards on the
 # maintainer's machine; the signing key never comes near CI. See docs/development.md › Releases.
+# Started by hand, it is a trial: it builds and tests the same files, and attests and publishes nothing.
 name: release
 
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -36,14 +38,15 @@ jobs:
         run: |
           manifest="$(awk '{ sub(/\r$/, "") } /^\[workspace\.package\]/ { inside = 1; next } /^\[/ { inside = 0 } inside && /^version *=/ { gsub(/"/, "", $3); print $3; exit }' Cargo.toml)"
           tag="${GITHUB_REF_NAME#v}"
-          if [ "$manifest" != "$tag" ]; then
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$manifest" != "$tag" ]; then
             echo "::error::the tag says $tag but Cargo.toml says $manifest"
             exit 1
           fi
           echo "version=$manifest" >> "$GITHUB_OUTPUT"
       - name: The changelog has a section for it
+        env:
+          version: ${{ steps.version.outputs.version }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
           grep -q "^## \[$version\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
 
   build:
@@ -114,7 +117,8 @@ jobs:
           cd dist
           for file in *; do b3sum "$file" > "$file.b3"; done
           for file in *.b3; do b3sum --check "$file"; done
-      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+      - if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: dist/*
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -124,6 +128,7 @@ jobs:
           if-no-files-found: error
 
   publish:
+    if: github.ref_type == 'tag'
     needs: [verify, build]
     runs-on: ubuntu-24.04
     permissions:

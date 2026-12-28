@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:32:15.146824
-+ Revised: 	2026/12/28 00:38:17.354698
++ Revised: 	2026/12/28 03:04:11.154924
 #>
 
 # Tries the Windows setup silently, checking each step, in a scratch folder under target\:
@@ -143,7 +143,7 @@ function Assert-Free {
 
 function Invoke-Setup {
     param($Copy, [string]$Log, [string[]]$More)
-    $arguments = $silent + "/LOG=`"$scratch\$Log.log`"" + '/TASKS=desktopicon' + $More
+    $arguments = $silent + "/LOG=`"$scratch\$Log.log`"" + '/TASKS=desktopicon' + @($More | Where-Object { $_ })
     $code = Wait-Ended (Start-Tracked $Copy.Setup $arguments) 'setup'
     return $code
 }
@@ -330,7 +330,7 @@ function Test-UpdateGivesUp {
     $code = Wait-Ended (Start-Update $Copy $Note 2) 'the update''s setup'
     Assert-That ($code -ne 0) 'setup went on although the copy was still running'
     Assert-That (Test-Path -LiteralPath $Note) 'setup deleted the note of an update it didn''t finish'
-    $left = (Get-CopyProcesses $Copy).Count
+    $left = @(Get-CopyProcesses $Copy).Count
     Assert-That ($left -eq 1) "$left copies run after an update that gave up"
     Write-Output 'an update gives up on a copy that stays: ok'
 }
