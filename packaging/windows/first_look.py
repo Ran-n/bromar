@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/28 03:09:11.739735
-Revised: 2026/12/28 12:11:18.949013
+Revised: 2026/12/28 18:44:25.656056
 
 Opens the real program and looks at it as a person would, before a release:
 
@@ -109,7 +109,8 @@ def press(window: int, key: tuple[int, int]) -> None:
 
 
 def command(program: str, data: Path) -> list[str]:
-    return [program, "--data", str(data), "--silent"]
+    """Without the trial, of which this computer has only one."""
+    return [program, "--data", str(data), "--silent", "--no-trial"]
 
 
 def start(program: str, data: Path) -> tuple[subprocess.Popen, int]:

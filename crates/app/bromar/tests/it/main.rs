@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.512199
-+ Revised: 	2026/12/28 12:11:17.827266
++ Revised: 	2026/12/28 18:44:21.250175
 */
 
 //! Plays the whole game without a window or a graphics card.
@@ -10,6 +10,7 @@ mod licence;
 mod mouse;
 mod saving;
 mod sounds;
+mod trial;
 mod upkeep;
 
 use bevy::input::ButtonState;
@@ -21,11 +22,13 @@ use bevy::window::ExitCondition;
 use bevy::winit::WinitPlugin;
 use bromar::{Voice, game};
 use bromar_language::Language;
+use bromar_licence::Client;
 use bromar_licence::test_support::Computer;
 use bromar_rules::PactKind;
 use bromar_storage::Storage;
 use bromar_ui_shared::{Choice, Desk, Page, Prefs, Speech, Stage};
 use bromar_world::{Atlas, RegionId, World};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 fn start(storage: Storage) -> App {
@@ -43,6 +46,10 @@ fn start_with(storage: Storage, window: Option<Window>) -> App {
 }
 
 fn start_on(computer: &Computer, storage: Storage, window: Option<Window>) -> App {
+    start_for(computer.client(), storage, window)
+}
+
+fn start_for(client: Arc<Client>, storage: Storage, window: Option<Window>) -> App {
     let unseen = WgpuSettings { backends: None, ..default() };
     let engine = DefaultPlugins
         .set(RenderPlugin { render_creation: unseen.into(), ..default() })
@@ -52,7 +59,7 @@ fn start_on(computer: &Computer, storage: Storage, window: Option<Window>) -> Ap
             ..default()
         })
         .disable::<WinitPlugin>();
-    let mut app = game(engine, Some(storage), Voice::Silent, computer.client());
+    let mut app = game(engine, Some(storage), Voice::Silent, client);
     app.finish();
     app.cleanup();
     app.update();

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.388530
-+ Revised: 	2026/12/28 12:11:18.761835
++ Revised: 	2026/12/28 18:44:25.522242
 */
 
 //! The bar at the top with what one has, and the button that ends the turn.
@@ -90,7 +90,7 @@ pub fn end_turn(
     stage: Res<State<Stage>>,
     mut next: ResMut<NextState<Stage>>,
 ) {
-    if *stage.get() == Stage::Orders && permit.licensed() {
+    if *stage.get() == Stage::Orders && permit.may_play() {
         desk.end_turn();
         next.set(Stage::March);
     }

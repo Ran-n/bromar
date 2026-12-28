@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 10:37:44.763699
-+ Revised: 	2026/12/28 12:11:18.544474
++ Revised: 	2026/12/28 18:44:24.585165
 */
 
 //! The page that asks for a licence key, which covers everything while the game is locked, and a
@@ -9,10 +9,12 @@
 
 mod field;
 mod standing;
+mod trial;
 mod words;
 
 pub use field::Typed;
 pub use standing::settings;
+pub use trial::{on_trial, warn};
 
 use crate::about::link;
 use crate::kit::{Kit, Panel, column, open, row};
@@ -20,9 +22,9 @@ use bevy::prelude::*;
 use bevy::ui::UiTransform;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
-use bromar_licence::{Notice, SUPPORT, can_check, notice};
+use bromar_licence::{Notice, Outcome, SUPPORT, can_check};
 use bromar_ui_shared::button::whole_screen;
-use bromar_ui_shared::licence::{Lock, Permit, Unlock};
+use bromar_ui_shared::licence::{Lock, Permit, TrialNews, Unlock};
 use bromar_ui_shared::shelf::Ask;
 use bromar_ui_shared::theme::{Fill, Role, Style, Theme, sheet};
 use bromar_ui_shared::{Page, Stage};
@@ -32,7 +34,7 @@ pub fn build(app: &mut App) {
     app.init_resource::<Typed>();
     app.add_systems(
         Update,
-        (turn, field::keep_focus, field::forget.run_if(resource_changed::<Permit>)),
+        (turn, trial::tell, field::keep_focus, field::forget.run_if(resource_changed::<Permit>)),
     );
 }
 
@@ -44,11 +46,14 @@ pub fn lay_out(
 ) {
     let card = card(&mut kit);
     emblem(&mut kit, card);
+    if permit.trial_news == TrialNews::Starting {
+        trial::starting(&mut kit, card);
+        return;
+    }
     kit.say(card, (Words::LicenceTitle, &[]), (Style::Title, Role::Ink));
     message(&mut kit, card, &permit);
     field::lay_out(&mut kit, card, (&typed, &theme, permit.busy));
-    let checks = can_check(&permit.status);
-    buttons(&mut kit, card, (permit.busy, checks));
+    buttons(&mut kit, card, &permit);
     let last = kit.group(card, row(8.0));
     let words = kit.speech.say(Words::HowToGetKey);
     link(&mut kit, last, (words, permit.key_page.clone()));
@@ -106,17 +111,23 @@ fn emblem(kit: &mut Kit, card: Entity) {
 }
 
 fn message(kit: &mut Kit, card: Entity, permit: &Permit) {
-    let says = permit.said.or_else(|| notice(&permit.status)).unwrap_or(Notice::AskForKey);
+    let says = match permit.notice() {
+        None if permit.trial().is_some() => return trial::left(kit, card, permit),
+        says => says.unwrap_or(Notice::AskForKey),
+    };
     let role = if says.is_calm() { Role::Ink } else { Role::Alarm };
     let words = words::told(*kit.speech, says);
     kit.text(card, words, (Style::Body, role));
 }
 
-/// Activating matters most, unless the licence is there and only has to be confirmed.
-fn buttons(kit: &mut Kit, card: Entity, (busy, checks): (bool, bool)) {
+/// Activating matters most, unless the licence is there and only has to be confirmed, or the trial
+/// only has to be started.
+fn buttons(kit: &mut Kit, card: Entity, permit: &Permit) {
+    let checks = can_check(&permit.status);
     let activate = kit.speech.say(Words::Activate);
-    let check = kit.speech.say(Words::CheckLicence);
-    if busy {
+    let starts = permit.status == Outcome::TrialNotStarted;
+    let check = kit.speech.say(if starts { Words::TryAgain } else { Words::CheckLicence });
+    if permit.busy {
         let line = kit.group(card, row(10.0));
         kit.still(line, activate);
         if checks {

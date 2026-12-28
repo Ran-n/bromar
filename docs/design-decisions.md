@@ -83,13 +83,20 @@ Windows it comes from the program itself, which has a drawing for each size.
 
 ## The licence
 
-Bromar needs a licence key from Clavren, Breren's licence server, and nothing can be played without one.
+Bromar needs a licence key from Clavren, Breren's licence server. Without one it can be tried for as long as the server
+says, and then nothing can be played.
 
 - **The lock is one page.** While the game is locked, only the pages for the licence, the settings and the game's own
   description open, and everything else already stands still when a page is open: the map, the keys and the clock of a
   turn. Beginning, opening and playing a game ask again by themselves.
 - **Closing waits two seconds at most for a check under way.** Whatever it would have saved is asked again at the next
   start.
+- **The time left of the trial is written over the old one**, without laying the panels out anew. That happens every
+  minute, and a click in that moment would be lost.
+- **The trial's end locks like the end of a licence:** the game stays on the table behind the page for the key, and is
+  saved as after any change, so a key goes on where one was.
+- **`--no-trial`** exists because a computer gets one trial, whatever folder the data is in: the checks before a release
+  would use up the developer's.
 - **The warning that the days without internet are ending** goes by the clock of the computer. The client decides by the
   server's clock when the licence stops, but does not say how far apart the two are.
 - **Only Windows can keep a licence.** Nothing protects the file on other systems yet, and it must never lie there in

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.939891
-+ Revised: 	2026/12/28 12:11:18.505479
++ Revised: 	2026/12/28 18:44:24.333997
 */
 
 //! The start screen, the panels around the map and the pages that open over it.
@@ -64,8 +64,8 @@ impl Plugin for ScreenPlugin {
             .or_eager(resource_changed::<games::Doomed>);
         let licence = resource_changed::<Permit>.or_eager(resource_changed::<Lock>);
         let changed = game.or_eager(person).or_eager(files).or_eager(licence);
-        let panels =
-            (kit::clear, lay_out_stage, lay_out_page, trouble::lay_out, upkeep::lay_out).chain();
+        let notices = (licence::warn, trouble::lay_out, upkeep::lay_out).chain();
+        let panels = (kit::clear, lay_out_stage, lay_out_page, notices).chain();
         app.add_systems(Update, panels.run_if(changed).after(Locking));
         app.add_systems(Update, upkeep::follow.run_if(resource_changed::<Fetched>));
     }

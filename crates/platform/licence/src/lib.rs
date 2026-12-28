@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 10:37:44.539071
-+ Revised: 	2026/12/28 12:11:18.043488
++ Revised: 	2026/12/28 18:44:21.757908
 */
 
 //! The licence, through Clavren, Breren's licence server: which server, product and token keys this
@@ -14,14 +14,16 @@ mod notice;
 #[cfg(feature = "test-support")]
 pub mod test_support;
 
-pub use clavren_client::{Background, Client, Outcome, Temporary};
+pub use clavren_client::{
+    Background, Client, Config, Outcome, TRIAL_WARNING, Temporary, is_virtual_machine,
+};
 pub use jiff::Timestamp;
 pub use notice::{Day, Notice, can_check, failed, notice};
 
 use clavren_client::clock::SystemClock;
 use clavren_client::store::{FileStore, Protector};
 use clavren_client::transport::HttpTransport;
-use clavren_client::{Config, trusted_keys};
+use clavren_client::trusted_keys;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -38,7 +40,8 @@ pub const TOKEN_KEYS: &[(&str, &str)] = &[
 ];
 const FILE: &str = "licence.dat";
 
-/// How the client introduces this program.
+/// How the client introduces this program. Without a key it asks for one; the trial, which this
+/// computer gets only once, is added with [`Config::with_trial`].
 ///
 /// # Panics
 /// Never: a test reads the same keys.
@@ -51,11 +54,11 @@ pub fn config() -> Config {
 /// The client of the person signed in, with its state in the usual place, or in another folder for
 /// trying things out.
 #[must_use]
-pub fn client(folder: Option<&Path>) -> Arc<Client> {
+pub fn client(config: Config, folder: Option<&Path>) -> Arc<Client> {
     let file = folder.map_or_else(usual_folder, Path::to_owned).join(FILE);
     let store = FileStore::new(file, protector());
     let transport = HttpTransport::new(SERVER);
-    Arc::new(Client::new(config(), Box::new(store), Box::new(transport), Box::new(SystemClock)))
+    Arc::new(Client::new(config, Box::new(store), Box::new(transport), Box::new(SystemClock)))
 }
 
 /// Beside the licences of Breren's other programs.

@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 10:37:44.917266
-+ Revised: 	2026/12/28 12:11:18.626263
++ Revised: 	2026/12/28 18:44:25.081308
 */
 
 //! The part of the settings about the licence.
 
-use super::{ask_check, spinner, words};
+use super::{ask_check, spinner, trial, words};
 use crate::kit::{Kit, column, row};
 use bevy::prelude::*;
 use bromar_language::Text as Words;
@@ -26,6 +26,7 @@ pub fn settings(kit: &mut Kit, page: Entity, permit: &Permit) {
         checking(kit, body, permit);
         return;
     }
+    trial::left(kit, body, permit);
     let line = kit.group(body, row(10.0));
     kit.go(line, Words::EnterKey, Page::Licence);
 }

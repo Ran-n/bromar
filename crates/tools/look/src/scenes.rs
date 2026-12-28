@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.435225
-+ Revised: 	2026/12/28 12:11:18.260920
++ Revised: 	2026/12/28 18:44:24.045391
 */
 
 //! Sets each scene, lets it settle and takes the picture.
@@ -118,6 +118,22 @@ const SCENES: &[(Shot, Language, Look, Scheme)] = &[
     (Licence(Outdated), Galician, Painted, LIGHT),
     (Licence(Soon), Galician, Painted, LIGHT),
     (Licence(Soon), English, Painted, DARK),
+    (Licence(Starting), English, Painted, LIGHT),
+    (Licence(Starting), Galician, WarRoom, DARK),
+    (Licence(NotStarted), Galician, Painted, LIGHT),
+    (Licence(NotStarted), English, OldAtlas, DARK),
+    (Licence(TrialOver), English, OldAtlas, LIGHT),
+    (Licence(TrialOver), Galician, Painted, DARK),
+    (Licence(VirtualMachine), Galician, WarRoom, LIGHT),
+    (Licence(VirtualMachine), English, Painted, DARK),
+    (Licence(Trying), Galician, Painted, LIGHT),
+    (Licence(Trying), English, WarRoom, DARK),
+    (Licence(TryingKey), English, Painted, LIGHT),
+    (Licence(TryingKey), Galician, OldAtlas, DARK),
+    (Licence(TryingSettings), Galician, OldAtlas, LIGHT),
+    (Licence(TryingSettings), English, Painted, DARK),
+    (Licence(Ending), Galician, Painted, LIGHT),
+    (Licence(Ending), English, WarRoom, DARK),
 ];
 
 #[derive(Resource)]
@@ -189,7 +205,8 @@ fn set(
     *permit = licence::permit(scene);
     *page = match scene {
         Open(page) => page,
-        Unreached | Licence(Soon) => Page::Settings,
+        Unreached | Licence(Soon | TryingSettings) => Page::Settings,
+        Licence(Trying | Ending) => Page::Table,
         Licence(_) => Page::Licence,
         _ => Page::Table,
     };
@@ -209,6 +226,9 @@ fn set(
 /// Whether no game is on the table.
 const fn outside(scene: Shot) -> bool {
     use Page::{About, Games, Help, NewGame};
+    if matches!(scene, Licence(Ending)) {
+        return false;
+    }
     matches!(scene, Start | Offered | Unreached | Licence(_) | Open(NewGame | Games | Help | About))
 }
 

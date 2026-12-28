@@ -89,7 +89,11 @@ change.
 
 ## Licence key
 
-Bromar asks for a licence key when it opens. **How to get a key**, on that same screen, opens the [page that tells you how](https://clavren.breren.com/apply?product=bromar).
+You can try the whole game first, without a key. The trial counts only the time the game is open, and starts by itself the first
+time you open it with internet; after that it works without. The first screen and the settings show the time left, and
+a game you are playing is saved when it ends. There is one trial per computer, and none in a virtual machine.
+
+Then Bromar asks for a licence key. **How to get a key**, on that same screen, opens the [page that tells you how](https://clavren.breren.com/apply?product=bromar).
 
 - **One key, one computer.** To move it to another one, write to ran.hash@proton.me and ask for it to be freed.
 - **It works for 30 days without internet.** The licence renews itself once a day whenever you are online.
@@ -103,8 +107,12 @@ Settings › Licence shows until when it is valid, and has a **Check now** butto
 
 - **No account and no telemetry.**
 - **Your games and choices stay on your computer**, in `%APPDATA%\Bromar\data`.
-- **It goes online for the licence.** When you enter a key, the game sends it to Breren's licence server,
-  clavren.breren.com, with the name of your computer and the version of the game. After that it sends a signed check
+- **It goes online for the trial.** Without a key, the game sends Breren's licence server, clavren.breren.com, the
+  time you have played, a random code for this installation and a code for the computer. That code is made from
+  Windows' own ID and can't be turned back into it. No name or email is sent. It happens when the trial starts, every
+  15 minutes of play, and once a day after it ends.
+- **It goes online for the licence.** When you enter a key, the game sends it to the same server,
+  with the name of your computer and the version of the game. After that it sends a signed check
   once a day, with the version. The saved licence, in `%APPDATA%\Breren\bromar`, is
   encrypted for your Windows account and useless if copied elsewhere.
 - **It goes online for updates.** It asks GitHub and GitLab for the latest version when it starts and every hour
@@ -117,7 +125,7 @@ Settings › Licence shows until when it is valid, and has a **Check now** butto
 
 <details><summary><b>Is it free?</b></summary>
 
-No, playing needs a [licence key](#licence-key). The source code can be read and changed under
+You can try it for free; after the trial, playing needs a [licence key](#licence-key). The source code can be read and changed under
 its [license](LICENSE); commercial use of it shares its revenue.
 </details>
 

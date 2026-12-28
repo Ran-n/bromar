@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 10:37:44.601932
-+ Revised: 	2026/12/28 12:11:18.074648
++ Revised: 	2026/12/28 18:44:22.036540
 */
 
 //! What an answer of the licence client means for the person.
@@ -32,13 +32,25 @@ pub enum Notice {
     /// A check that got no answer.
     NotConfirmed,
     NotSaved,
+    /// The trial has to be started online.
+    TrialNotStarted,
+    TrialEnded,
+    /// A virtual machine gets no trial.
+    NoTrialHere,
 }
 
 impl Notice {
     /// Whether nothing went wrong: the person only has something to do.
     #[must_use]
     pub const fn is_calm(self) -> bool {
-        matches!(self, Self::AskForKey | Self::NeedsInternet)
+        matches!(
+            self,
+            Self::AskForKey
+                | Self::NeedsInternet
+                | Self::TrialNotStarted
+                | Self::TrialEnded
+                | Self::NoTrialHere
+        )
     }
 }
 
@@ -62,13 +74,15 @@ impl From<Timestamp> for Day {
 #[must_use]
 pub fn notice(outcome: &Outcome) -> Option<Notice> {
     Some(match outcome {
-        Outcome::Licensed { .. } => return None,
+        Outcome::Licensed { .. } | Outcome::Trial { .. } => return None,
         // The game neither takes applications nor sells keys, so the last four never come.
         Outcome::NeedsActivation
         | Outcome::ApplicationPending
         | Outcome::ApplicationRejected { .. }
         | Outcome::PurchasePending
         | Outcome::PurchaseEnded => Notice::AskForKey,
+        Outcome::TrialNotStarted => Notice::TrialNotStarted,
+        Outcome::TrialEnded => Notice::TrialEnded,
         Outcome::InvalidKey => Notice::InvalidKey,
         Outcome::AlreadyActivatedElsewhere => Notice::InUseElsewhere,
         Outcome::Revoked => Notice::Revoked,
@@ -80,21 +94,30 @@ pub fn notice(outcome: &Outcome) -> Option<Notice> {
     })
 }
 
-/// What to say when a check decided nothing.
+/// What to say when a check decided nothing. Without a licence there was none to confirm.
 #[must_use]
-pub fn failed(why: &Temporary) -> Notice {
+pub fn failed(why: &Temporary, status: &Outcome) -> Notice {
     match why {
         Temporary::RateLimited(wait) => Notice::Wait { minutes: minutes(*wait) },
         Temporary::Storage(_) => Notice::NotSaved,
-        Temporary::Unreachable(_) | Temporary::Server(_) => Notice::NotConfirmed,
+        Temporary::Unreachable(_) | Temporary::Server(_) => match status {
+            Outcome::TrialNotStarted => Notice::Unreachable,
+            _ => Notice::NotConfirmed,
+        },
     }
 }
 
-/// Whether a check may bring the licence back: this computer has an activation that the server can
-/// confirm, or may have extended.
+/// Whether a check may open the game: this computer has an activation that the server can confirm,
+/// or may have extended, or it can still start its trial.
 #[must_use]
 pub const fn can_check(status: &Outcome) -> bool {
-    matches!(status, Outcome::NeedsCheck | Outcome::Expired { .. } | Outcome::ProductUnavailable)
+    matches!(
+        status,
+        Outcome::NeedsCheck
+            | Outcome::Expired { .. }
+            | Outcome::ProductUnavailable
+            | Outcome::TrialNotStarted
+    )
 }
 
 /// Rounded up: "in 0 min" would be wrong.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:01:53.204284
-+ Revised: 	2026/12/28 12:11:18.693473
++ Revised: 	2026/12/28 18:44:25.311627
 */
 
 //! What is chosen before a game: a home on the map, the world, the rivals and the time.
@@ -108,7 +108,7 @@ pub fn begin(
     permit: Res<Permit>,
     mut commands: Commands,
 ) {
-    if !permit.licensed() {
+    if !permit.may_play() {
         return;
     }
     // The clock only chooses where the rivals start.

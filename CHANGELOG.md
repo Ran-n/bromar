@@ -8,11 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Added a licence key from Clavren, Breren's licence server: Bromar asks for one, keeps it encrypted for the Windows account, works 30 days without internet and confirms it once a day.
+- Added a trial: without a key the whole game can be played for the time that Breren sets, counted only while the game is open. It starts by itself with internet and then works without it. The time left is on the first screen and in the settings, and the last five minutes are announced.
 - Added a page for the licence key, with a link to how to get one, and a Licence part in the settings that shows until when it is valid and checks it at once.
 
 ### Changed
 
-- Everything but the settings, the about page and updates is locked without a licence. Games saved by 0.1.0 are kept and open again with a key.
+- Everything but the settings, the about page and updates is locked without a licence, or once the trial is over. Games saved by 0.1.0 are kept and open again with a key.
 - The settings scroll when they do not fit on the screen.
 
 ### Fixed

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.791361
-+ Revised: 	2026/12/28 12:11:17.982308
++ Revised: 	2026/12/28 18:44:21.525866
 */
 
 //! The texts themselves.
@@ -150,6 +150,17 @@ texts! {
     ConnectBefore: "Connect to the internet before {}, or Bromar will stop until it can confirm its licence.",
         "Conéctate a internet antes do {}, ou Bromar parará ata que poida confirmar a súa licenza.";
     EnterKey: "Enter a key", "Escribir unha clave";
+    TrialLeft: "Trial: {} left", "Proba: quedan {}";
+    TrialEnding: "{} of trial left. Your game will be saved, and you can go on with a licence key.",
+        "Quedan {} de proba. A túa partida gardarase, e poderás seguir cunha clave de licenza.";
+    TrialStarting: "Starting the trial…", "Comezando a proba…";
+    TrialNotStarted: "Connect to the internet to start the trial, or enter a licence key.",
+        "Conéctate a internet para comezar a proba, ou escribe unha clave de licenza.";
+    TrialEnded: "The trial is over. Enter a licence key to go on where you were.",
+        "A proba rematou. Escribe unha clave de licenza para seguir onde estabas.";
+    NoTrialHere: "The trial doesn't work in a virtual machine. Enter a licence key.",
+        "A proba non funciona nunha máquina virtual. Escribe unha clave de licenza.";
+    TryAgain: "Try again", "Tentar de novo";
 
     WorldSize: "Regions of the world", "Rexións do mundo";
     WorldHelp: "More regions make a longer game.", "Con máis rexións a partida é máis longa.";

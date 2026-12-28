@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 21:30:47.095583
-#+ Revised: 	2026/12/28 12:11:17.616278
+#+ Revised: 	2026/12/28 18:44:18.880792
 # ------------------------------------------------------------------------------
 
 [workspace]
@@ -52,8 +52,8 @@ bromar-ui-shared = { path = "crates/ui/shared" }
 bromar-updater = { path = "crates/platform/updater" }
 bromar-world = { path = "crates/model/world" }
 # The licence: https://github.com/Ran-n/clavren. Read its changelog before moving the tag.
-clavren-client = { git = "https://github.com/Ran-n/clavren", tag = "v0.8.0" }
-clavren-protocol = { git = "https://github.com/Ran-n/clavren", tag = "v0.8.0" }
+clavren-client = { git = "https://github.com/Ran-n/clavren", tag = "v0.9.0" }
+clavren-protocol = { git = "https://github.com/Ran-n/clavren", tag = "v0.9.0" }
 directories = "6"
 ed25519-dalek = "3"
 getrandom = "0.4"

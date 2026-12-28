@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:58:59.684258
-+ Revised: 	2026/12/28 12:11:17.676531
++ Revised: 	2026/12/28 18:44:19.149284
 */
 
 //! Keeps the game and the person's choices on the disk, and brings them back.
@@ -124,7 +124,7 @@ fn lay_out(
     (mut trouble, mut page, mut next): (ResMut<Trouble>, ResMut<Page>, ResMut<NextState<Stage>>),
     mut commands: Commands,
 ) {
-    if !permit.licensed() {
+    if !permit.may_play() {
         return;
     }
     match read(&text) {

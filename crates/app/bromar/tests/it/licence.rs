@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 10:40:04.562250
-+ Revised: 	2026/12/28 12:11:17.796947
++ Revised: 	2026/12/28 18:44:20.958079
 */
 
 //! What can be done with and without a licence. The licence server lives in memory.
@@ -24,7 +24,7 @@ use bromar_ui_shared::{Choice, Desk, Lock, Page, Permit, Speech, Stage};
 use std::time::{Duration, Instant};
 
 /// A folder with the choices of somebody who reads English.
-fn folder() -> (tempfile::TempDir, Storage) {
+pub fn folder() -> (tempfile::TempDir, Storage) {
     let folder = tempfile::tempdir().expect("a folder");
     let storage = Storage::at(folder.path());
     let language = Some("en".to_owned());
@@ -39,19 +39,19 @@ fn open(computer: &Computer, storage: &Storage) -> App {
     app
 }
 
-fn page(app: &App) -> Page {
+pub fn page(app: &App) -> Page {
     *app.world().resource::<Page>()
 }
 
-fn locked(app: &App) -> bool {
+pub fn locked(app: &App) -> bool {
     app.world().resource::<Lock>().0
 }
 
-fn says(app: &mut App, words: &str) -> bool {
+pub fn says(app: &mut App, words: &str) -> bool {
     texts(app).iter().any(|text| text.contains(words))
 }
 
-fn wait_for(app: &mut App, what: impl Fn(&App) -> bool) {
+pub fn wait_for(app: &mut App, what: impl Fn(&App) -> bool) {
     let since = Instant::now();
     while !what(app) {
         app.update();
@@ -60,12 +60,12 @@ fn wait_for(app: &mut App, what: impl Fn(&App) -> bool) {
     app.update();
 }
 
-fn answered(app: &mut App) {
+pub fn answered(app: &mut App) {
     wait_for(app, |app| !app.world().resource::<Permit>().busy);
 }
 
 /// Types in the window, as a keyboard does.
-fn write(app: &mut App, words: &str) {
+pub fn write(app: &mut App, words: &str) {
     let mut windows = app.world_mut().query_filtered::<Entity, With<PrimaryWindow>>();
     let window = windows.single(app.world()).expect("a window");
     for letter in words.chars() {
@@ -204,7 +204,7 @@ fn a_cancelled_licence_locks_and_says_so() {
 }
 
 /// The game with a licence that says something, without the client that would correct it.
-fn quiet(status: Outcome, said: Option<Notice>) -> App {
+pub fn quiet(status: Outcome, said: Option<Notice>) -> App {
     let (_folder, storage) = folder();
     let mut app = open(&Computer::new(), &storage);
     app.world_mut().remove_resource::<Licensing>();
@@ -230,6 +230,9 @@ fn every_message_is_written_in_every_language() {
         Notice::Unreachable,
         Notice::NotConfirmed,
         Notice::NotSaved,
+        Notice::TrialNotStarted,
+        Notice::TrialEnded,
+        Notice::NoTrialHere,
     ];
     let mut seen = std::collections::HashSet::new();
     let mut app = quiet(Outcome::NeedsActivation, None);

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 10:37:44.864003
-+ Revised: 	2026/12/28 12:11:18.584586
++ Revised: 	2026/12/28 18:44:24.919733
 */
 
 //! The field for the key. It takes any way of writing one, keeps capitals only, and what was typed
@@ -109,7 +109,7 @@ fn tidy(
 
 /// A key that did its work is not kept.
 pub fn forget(permit: Res<Permit>, mut typed: ResMut<Typed>) {
-    if permit.licensed() {
+    if permit.status.is_licensed() {
         typed.0.clear();
     }
 }

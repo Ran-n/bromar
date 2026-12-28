@@ -1,16 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 10:37:44.267186
-+ Revised: 	2026/12/28 12:11:17.736313
++ Revised: 	2026/12/28 18:44:19.324647
 */
 
 //! Joins the licence client to the game: shows where the licence stands, asks the server for the
-//! person away from the picture, and keeps the daily check going until the program closes.
+//! person away from the picture, and keeps the daily check and the time of the trial going until the
+//! program closes.
 
 use bevy::prelude::*;
-use bromar_licence::{Background, Client, Notice, failed, notice};
+use bromar_licence::{Background, Client, Notice, Outcome, TRIAL_WARNING, failed, notice};
 use bromar_ui_shared::Permit;
-use bromar_ui_shared::licence::{Locking, Unlock};
+use bromar_ui_shared::licence::{Locking, TrialNews, Unlock};
+use std::mem::discriminant;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -21,10 +23,12 @@ const SELDOM: Duration = Duration::from_secs(20);
 /// How long closing waits for a check under way. What it would have saved is asked again at the
 /// next start.
 const PATIENCE: Duration = Duration::from_secs(2);
+/// How long the trial is said to be starting before the person is asked to do something.
+const START: Duration = Duration::from_secs(5);
 
 /// What came of asking the server.
 enum Answer {
-    /// The daily check found something else than before.
+    /// The checks found something else than before.
     Changed,
     /// What the person asked for is done, or why it is not.
     Asked(Option<Notice>),
@@ -42,14 +46,17 @@ pub struct Licensing {
 pub fn open(app: &mut App, client: Arc<Client>) {
     let (tell, answers) = channel();
     let key_page = client.get_key_url();
-    app.insert_resource(Permit { status: client.status(), key_page, ..Permit::default() });
+    let status = client.status();
+    let waits = status == Outcome::TrialNotStarted;
+    let trial_news = if waits { TrialNews::Starting } else { TrialNews::None };
+    app.insert_resource(Permit { status, trial_news, key_page, ..Permit::default() });
     let changed = tell.clone();
     // Nobody listens any more while the program closes.
     let checks = Background::spawn(client.clone(), move |_| drop(changed.send(Answer::Changed)))
         .inspect_err(|error| error!("the licence is not checked daily: {error}"))
         .ok();
     app.insert_resource(Licensing { client, tell, answers: Mutex::new(answers), checks });
-    let all = (answer, hear, look).chain().before(Locking);
+    let all = (answer, hear, look, give_up, warn).chain().before(Locking);
     app.add_systems(Update, all.run_if(resource_exists::<Licensing>));
 }
 
@@ -70,7 +77,7 @@ fn answer(mut asked: MessageReader<Unlock>, licensing: Res<Licensing>, mut permi
     }
 }
 
-/// Asks the server. `None` when the licence holds.
+/// Asks the server. `None` when the game may be played.
 fn done(client: &Client, ask: &Unlock) -> Option<Notice> {
     match ask {
         Unlock::Activate(key) => match client.activate(key) {
@@ -84,7 +91,7 @@ fn done(client: &Client, ask: &Unlock) -> Option<Notice> {
             Ok(outcome) => notice(&outcome),
             Err(why) => {
                 warn!("the licence check decided nothing: {why}");
-                Some(failed(&why))
+                Some(failed(&why, &client.status()))
             }
         },
     }
@@ -94,6 +101,9 @@ fn hear(licensing: Res<Licensing>, mut permit: ResMut<Permit>) {
     let answers = licensing.answers.lock().unwrap_or_else(PoisonError::into_inner);
     for answer in answers.try_iter() {
         permit.status = licensing.client.status();
+        if permit.trial_news == TrialNews::Starting {
+            permit.trial_news = TrialNews::None;
+        }
         if let Answer::Asked(said) = answer {
             permit.busy = false;
             permit.said = said;
@@ -102,21 +112,40 @@ fn hear(licensing: Res<Licensing>, mut permit: ResMut<Permit>) {
 }
 
 /// Notices a licence whose time runs out, or was renewed, while the game is open. One that does not
-/// hold is looked at less often, because the client writes a line about it each time.
+/// hold is looked at less often, because the client writes a line about it each time. Only the time
+/// left of a trial changes without a word, because everything is laid out anew at a change.
 fn look(
     time: Res<Time<Real>>,
     licensing: Res<Licensing>,
     mut permit: ResMut<Permit>,
     mut last: Local<Duration>,
 ) {
-    let pace = if permit.licensed() { LOOK } else { SELDOM };
+    let pace = if permit.may_play() { LOOK } else { SELDOM };
     if time.elapsed() < *last + pace {
         return;
     }
     *last = time.elapsed();
     let status = licensing.client.status();
-    if permit.status != status {
+    if discriminant(&permit.status) != discriminant(&status) {
         (permit.status, permit.said) = (status, None);
+    } else if permit.trial().is_some() {
+        permit.bypass_change_detection().status = status;
+    } else if permit.status != status {
+        permit.status = status;
+    }
+}
+
+/// A trial that does not start soon needs the person.
+fn give_up(time: Res<Time<Real>>, mut permit: ResMut<Permit>) {
+    if permit.trial_news == TrialNews::Starting && time.elapsed() > START {
+        permit.trial_news = TrialNews::None;
+    }
+}
+
+/// Tells once that the trial is nearly over.
+fn warn(mut permit: ResMut<Permit>, mut told: Local<bool>) {
+    if !*told && permit.trial().is_some_and(|left| left <= TRIAL_WARNING) {
+        (*told, permit.trial_news) = (true, TrialNews::Ending);
     }
 }
 

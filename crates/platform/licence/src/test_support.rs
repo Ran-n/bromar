@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 10:37:44.652954
-+ Revised: 	2026/12/28 12:11:18.105146
++ Revised: 	2026/12/28 18:44:23.397515
 */
 
 //! A licence server in memory and the computer that asks it. It answers as Clavren does, with
@@ -18,11 +18,13 @@ use clavren_client::{Client, Config};
 use clavren_protocol::check::{check_message, device_hash};
 use clavren_protocol::encoding::{decode_array, encode};
 use clavren_protocol::token::{self, Claims, TrustedKeys};
+use clavren_protocol::trial::{GrantClaims, sign_grant};
 use ed25519_dalek::{Signature, SigningKey, VerifyingKey};
 use jiff::{SignedDuration, Timestamp};
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 use uuid::Uuid;
 
 /// A well-formed key; the server takes any. It opens nothing real.
@@ -47,6 +49,8 @@ pub struct Server {
     mode: Mutex<Mode>,
     calls: AtomicU32,
     ends: Mutex<Option<Timestamp>>,
+    /// How long the product may be tried, in seconds, when it may be at all.
+    trial: Option<i64>,
     device: Mutex<[u8; 32]>,
 }
 
@@ -103,6 +107,30 @@ impl Server {
         })
     }
 
+    /// The whole trial, to the only computer there is.
+    fn trial(&self, body: &Value) -> Answer {
+        let now = self.clock.now();
+        let Some(limit) = self.trial else {
+            let body = json!({ "error": "trial_unavailable", "message": "no", "server_time": now });
+            return answer(403, body);
+        };
+        let used = body["used_seconds"].as_i64().expect("the time used").min(limit);
+        let claims = GrantClaims {
+            iss: "https://licences.example.com".into(),
+            aud: PRODUCT.into(),
+            cmp: text(body, "computer").to_owned(),
+            used,
+            limit,
+            iat: now.as_second(),
+            jti: Uuid::from_u128(9),
+        };
+        let grant = sign_grant(&claims, "v1", &signing());
+        let body = json!({
+            "grant": grant, "used_seconds": used, "limit_seconds": limit, "server_time": now
+        });
+        answer(200, body)
+    }
+
     /// A check counts only when the computer that was activated signed it.
     fn verify(&self, body: &Value) {
         let challenge = Uuid::parse_str(text(body, "challenge")).expect("a challenge");
@@ -139,6 +167,9 @@ impl Transport for Server {
             }
             Mode::Normal => {}
         }
+        if path == "/api/v1/trials" {
+            return Ok(self.trial(body));
+        }
         if path == "/api/v1/activations" {
             assert_eq!(text(body, "product"), PRODUCT);
             let device = decode_array(text(body, "device_public_key")).expect("a device key");
@@ -163,21 +194,31 @@ pub struct Computer {
     pub server: Arc<Server>,
     pub clock: Arc<ManualClock>,
     store: Arc<MemoryStore>,
+    /// Whether the program asks for a trial.
+    tries: bool,
 }
 
 impl Computer {
-    /// One that never had a licence, at the real time.
+    /// One that never had a licence, at the real time, where the program asks for no trial.
     #[must_use]
     pub fn new() -> Self {
+        Self { tries: false, ..Self::that_tries(None) }
+    }
+
+    /// One that never had a licence, where the program asks for the trial of the product: this
+    /// long, or none.
+    #[must_use]
+    pub fn that_tries(trial: Option<Duration>) -> Self {
         let clock = Arc::new(ManualClock::new(Timestamp::now()));
         let server = Server {
             clock: clock.clone(),
             mode: Mutex::default(),
             calls: AtomicU32::new(0),
             ends: Mutex::default(),
+            trial: trial.map(|trial| trial.as_secs().cast_signed()),
             device: Mutex::default(),
         };
-        Self { server: Arc::new(server), clock, store: Arc::default() }
+        Self { server: Arc::new(server), clock, store: Arc::default(), tries: true }
     }
 
     /// One whose key was activated.
@@ -207,6 +248,7 @@ impl Computer {
 
     fn client_on(&self, store: Box<dyn SecretStore>) -> Arc<Client> {
         let config = Config::new(PRODUCT, trusted(), "1.0.0");
+        let config = if self.tries { config.with_trial_on("a computer") } else { config };
         let transport = Box::new(self.server.clone());
         Arc::new(Client::new(config, store, transport, Box::new(self.clock.clone())))
     }

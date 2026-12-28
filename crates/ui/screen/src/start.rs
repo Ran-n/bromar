@@ -1,15 +1,16 @@
 //! The first screen, and the menu during a game.
 
 use crate::kit::{Kit, column, open, row};
+use crate::licence;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
 use bromar_ui_shared::button::worded;
 use bromar_ui_shared::shelf::{Ask, Shelf};
 use bromar_ui_shared::theme::{Role, Style};
-use bromar_ui_shared::{Page, Stage};
+use bromar_ui_shared::{Page, Permit, Stage};
 
-pub fn lay_out(page: Res<Page>, shelf: Res<Shelf>, mut kit: Kit) {
+pub fn lay_out((page, permit): (Res<Page>, Res<Permit>), shelf: Res<Shelf>, mut kit: Kit) {
     if *page != Page::Table {
         return;
     }
@@ -23,6 +24,7 @@ pub fn lay_out(page: Res<Page>, shelf: Res<Shelf>, mut kit: Kit) {
     let panel = kit.panel(node);
     kit.text(panel, "Bromar", (Style::Name, Role::Ink));
     kit.say(panel, (Words::AboutLine, &[]), (Style::Body, Role::Faint));
+    licence::on_trial(&mut kit, panel, &permit);
 
     let last = shelf.unfinished().and_then(|kept| Some((kept.id, kept.summary.as_ref().ok()?)));
     if let Some((id, summary)) = last {

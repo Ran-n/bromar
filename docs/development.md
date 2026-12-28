@@ -44,7 +44,7 @@ bromar/
 | Command | What it does |
 | --- | --- |
 | `cargo run --release -p bromar` | Plays the game |
-| `cargo run --release -p bromar -- --data <folder> --silent` | Plays without touching your own games or licence, and without sound |
+| `cargo run --release -p bromar -- --data <folder> --silent --no-trial` | Runs without touching your own games, licence or trial, and without sound |
 | `cargo test --workspace` | Runs every test, without a window |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Checks the code |
 | `cargo run --release -p bromar-look -- <folder> [word]` | Writes pictures of every screen to a folder, or of those with the word in their name |
@@ -90,7 +90,9 @@ The game uses the client of [Clavren](https://github.com/Ran-n/clavren), pinned 
 [integration guide](https://github.com/Ran-n/clavren/blob/main/docs/client-integration.md) says what the client does.
 
 - **Tests** talk to a server in memory (`test_support` in `crates/platform/licence`) and run with a licence, except those
-  in `crates/app/bromar/tests/it/licence.rs`.
+  in `licence.rs` and `trial.rs` of `crates/app/bromar/tests/it/`.
+- **The trial** is one per computer, also with another `--data`. Start the program with `--no-trial` unless you want to
+  use yours.
 - **The real server** is tried only on request, with the test key of the product Bromar from Clavren's dashboard:
   `BROMAR_LICENCE_TEST_KEY=<key> cargo test -p bromar-licence -- --ignored`. Never write a key in the repository.
 

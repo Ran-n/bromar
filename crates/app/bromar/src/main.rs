@@ -1,13 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.453812
-+ Revised: 	2026/12/28 12:11:17.767363
++ Revised: 	2026/12/28 18:44:19.681694
 */
 
 //! Starts the game.
 //!
 //! `--version` prints the version. To try the program without touching the person's own games,
 //! `--data <folder>` keeps everything, the licence too, in another folder and `--silent` plays no sound.
+//! `--no-trial` asks for a key at once: a computer gets only one trial, and trying the program must
+//! not use it up.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -15,8 +17,9 @@ use bevy::app::AppExit;
 use bevy::prelude::*;
 use bevy::window::PresentMode;
 use bromar::{VERSION, Voice, answer_calls, game};
-use bromar_licence::client;
+use bromar_licence::{client, config, is_virtual_machine};
 use bromar_storage::Storage;
+use bromar_ui_shared::Permit;
 use bromar_ui_shared::prefs::window_mode;
 use bromar_updater::run_helper;
 use std::path::PathBuf;
@@ -31,6 +34,7 @@ const PATIENCE: Duration = Duration::from_secs(12);
 struct Wishes {
     data: Option<PathBuf>,
     silent: bool,
+    no_trial: bool,
 }
 
 fn wishes() -> Wishes {
@@ -40,6 +44,7 @@ fn wishes() -> Wishes {
         match word.to_str() {
             Some("--data") => wishes.data = words.next().map(PathBuf::from),
             Some("--silent") => wishes.silent = true,
+            Some("--no-trial") => wishes.no_trial = true,
             _ => {}
         }
     }
@@ -76,8 +81,11 @@ fn main() -> ExitCode {
     };
     let window = WindowPlugin { primary_window: Some(window), ..WindowPlugin::default() };
     let voice = if wishes.silent { Voice::Silent } else { Voice::Loud };
-    let client = client(wishes.data.as_deref());
+    let config = if wishes.no_trial { config() } else { config().with_trial() };
+    let client = client(config, wishes.data.as_deref());
     let mut app = game(DefaultPlugins.set(window), storage, voice, client);
+    app.world_mut().resource_mut::<Permit>().virtual_machine =
+        !wishes.no_trial && is_virtual_machine();
     if let Some(claim) = claim.flatten() {
         answer_calls(&mut app, claim);
     }
