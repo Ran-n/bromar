@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.453812
-+ Revised: 	2026/12/28 18:44:19.681694
++ Revised: 	2026/12/28 20:08:17.936364
 */
 
 //! Starts the game.
@@ -51,6 +51,19 @@ fn wishes() -> Wishes {
     wishes
 }
 
+/// Where games are kept. It knows where the program is, because the installer leaves a note there.
+fn storage(wishes: &Wishes) -> Option<Storage> {
+    let storage = match &wishes.data {
+        Some(folder) => Storage::at(folder),
+        None => Storage::of_this_user()?,
+    };
+    let program = std::env::current_exe().ok();
+    Some(match program.as_deref().and_then(Path::parent) {
+        Some(program) => storage.installed_in(program),
+        None => storage,
+    })
+}
+
 fn main() -> ExitCode {
     // An administrator's part of an update: nothing of this person's may be opened before it.
     if let Some(code) = run_helper(std::env::args_os().skip(1)) {
@@ -61,15 +74,7 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let wishes = wishes();
-    let storage = match &wishes.data {
-        Some(folder) => Some(Storage::at(folder)),
-        None => Storage::of_this_user(),
-    };
-    let program = std::env::current_exe().ok();
-    let storage = match program.as_deref().and_then(Path::parent) {
-        Some(program) => storage.map(|storage| storage.installed_in(program)),
-        None => storage,
-    };
+    let storage = storage(&wishes);
     let claim = storage.as_ref().map(|storage| storage.claim(PATIENCE));
     if let Some(None) = claim {
         // The copy that is open comes to the front.

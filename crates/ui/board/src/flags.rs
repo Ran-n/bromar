@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.621627
-+ Revised: 	2026/12/28 19:06:12.812970
++ Revised: 	2026/12/28 20:35:38.945052
 */
 
 //! The number of soldiers on every region in sight, castles, and marching armies.
 
+use crate::Drawing;
 use crate::camera::Eye;
 use crate::place::{Way, seat};
 use crate::standards::{Pictures, draw_all, number_ink, shape};
@@ -41,7 +42,7 @@ pub fn build(app: &mut App) {
         .or_eager(resource_changed::<Prefs>)
         .or_eager(resource_changed::<Page>)
         .or_eager(resource_changed::<WorldMap>);
-    app.add_systems(PostUpdate, (stand.run_if(changed), walk, keep_size).chain());
+    app.add_systems(Drawing, (stand.run_if(changed), walk, keep_size).chain());
 }
 
 /// The means to put things on the map.

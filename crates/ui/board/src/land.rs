@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.717512
-+ Revised: 	2026/12/28 16:50:06.444642
++ Revised: 	2026/12/28 20:35:38.992571
 */
 
 //! The land on screen, and the clicks on it.
 
+use crate::Drawing;
 use crate::brush::Brush;
 use crate::canvas::Canvas;
 use crate::ground::{Coat, Ground, Outline};
@@ -39,7 +40,7 @@ pub fn build(app: &mut App) {
         ..default()
     });
     app.add_systems(Startup, lay_out);
-    app.add_systems(PostUpdate, (paint, fit).chain());
+    app.add_systems(Drawing, (paint, fit).chain());
 }
 
 #[expect(clippy::cast_precision_loss, reason = "a map is a few thousand dots wide")]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 16:48:17.569119
-+ Revised: 	2026/12/28 18:44:25.734637
++ Revised: 	2026/12/28 19:58:47.506955
 */
 
 //! The trial: the whole game without a key, for as long as the product allows.
@@ -95,7 +95,7 @@ fn it_warns_once_then_locks_with_the_game_saved_and_a_key_goes_on() {
     press(&mut app, "All right");
     assert!(!says(&mut app, "of trial left"));
 
-    app.world_mut().resource_mut::<Desk>().recruit(place("iberia"), 2);
+    app.world_mut().resource_mut::<Desk>().recruit((place("iberia"), bromar_rules::Kind::Foot), 2);
     let draft = app.world().resource::<Desk>().draft.clone();
     play(&client, 4);
     wait_for(&mut app, locked);

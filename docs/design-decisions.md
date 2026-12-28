@@ -59,6 +59,9 @@ There are three maps, because the size of the world sets how long a game lasts. 
 gives the middle one, so both agree on every coast. On the finer maps free land has larger garrisons: with the same ones,
 everyone would grow faster than the borders could matter.
 
+The map has a step of its own in every frame, `Drawing`, before Bevy's `PostUpdate`. There Bevy gives new sprites their
+mesh, and it stops the program when a sprite is removed at the same time.
+
 ## Saving
 
 There is no save button. The game is written down shortly after every change, together with the orders of the turn that
@@ -119,6 +122,9 @@ the world, because nobody can catch up from there.
 
 - **The end must not drag.** A rival with a twentieth of the world or less surrenders to the master (`victory.rs`), and
   the master can order all sure attacks at once. Free land does not count: with no rival left there is nobody to fight.
+- **Rivals finish what they start.** An attack that only beats the soldiers in sight fails for ever against a few fresh
+  recruits. Against somebody much smaller, or in a long war, rivals reckon with those too (`plan.rs`). Always doing so
+  would make them too hard.
 - **Allies only win a conquest when the whole world is theirs.** If it were enough that everybody left is an ally, a
   treaty with the only rival would win on the first turn.
 - **Somebody is always left to fight.** Once hardly any land is free, a rival signs nothing with its last foe. Before

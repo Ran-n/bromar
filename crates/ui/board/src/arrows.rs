@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.511024
-+ Revised: 	2026/12/28 19:06:12.783517
++ Revised: 	2026/12/28 20:35:38.879956
 */
 
 //! Arrows for the marches being ordered, and dots along the sea lanes.
 
+use crate::Drawing;
 use crate::camera::Eye;
 use crate::flags::{KeepSize, size_at};
 use crate::place::{Way, in_scene, region_at};
@@ -37,10 +38,10 @@ const PIECES: u16 = 20;
 pub fn build(app: &mut App) {
     app.insert_resource(Thick(1.0));
     let moved = resource_changed::<WorldMap>.or_eager(resource_changed::<Prefs>);
-    app.add_systems(PostUpdate, mark_lanes.run_if(moved.or_eager(resource_changed::<Theme>)));
+    app.add_systems(Drawing, mark_lanes.run_if(moved.or_eager(resource_changed::<Theme>)));
     let changed = resource_exists_and_changed::<Desk>.or_eager(state_changed::<Stage>);
     let changed = resource_exists::<Desk>.and_then(changed.or_eager(resource_changed::<Thick>));
-    app.add_systems(PostUpdate, (thicken, draw.run_if(changed)).chain());
+    app.add_systems(Drawing, (thicken, draw.run_if(changed)).chain());
 }
 
 fn thicken(eye: Single<&Projection, With<Eye>>, mut thick: ResMut<Thick>) {
@@ -108,12 +109,8 @@ fn draw(
                     Mesh2d(meshes.add(shape(&way, (wide, thick.0)))),
                     MeshMaterial2d(paint.clone()),
                 );
-                commands.spawn((
-                    Arrow,
-                    look,
-                    Transform::from_xyz(0.0, 0.0, height),
-                    Pickable::IGNORE,
-                ));
+                let place = Transform::from_xyz(0.0, 0.0, height);
+                commands.spawn((Arrow, look, place, Pickable::IGNORE));
             }
             if hop > 0 {
                 continue;

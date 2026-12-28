@@ -46,6 +46,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Fixed the language picked in the installer, which the game ignored: it now opens in that one, also when installed over an older copy. An update keeps the language chosen in the game.
 - Fixed clicks that were lost in the moment after something changed on the screen, because the panels were laid out again several times.
 - Fixed the news, which covered the top of the region panel after a busy turn. It now rolls in the room that is left.
+- Fixed a crash that could stop the game when flags on the map were replaced.
 - Fixed arrows and sea lanes that grew as thick as the land when one came closer.
 
 ## [0.1.0] - 2026-12-28

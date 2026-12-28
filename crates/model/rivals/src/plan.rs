@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.173056
-+ Revised: 	2026/12/28 19:07:49.097834
++ Revised: 	2026/12/28 20:38:12.924915
 */
 
 //! What a rival orders in a turn.
@@ -40,6 +40,9 @@ pub fn plan(sight: &Sight, atlas: &Atlas, skill: Skill) -> Orders {
     mind.orders.surrender = mind.is_hopeless();
     mind.orders
 }
+
+/// The turn from which rivals spare no soldiers to end a war.
+const LONG_WAR: u32 = 60;
 
 struct Mind<'a> {
     sight: &'a Sight,
@@ -173,6 +176,8 @@ impl<'a> Mind<'a> {
             return Vec::new();
         }
         // The last of them sends no more than it takes.
+        let target = &Target { margin: target.margin + self.raised(target), ..*target };
+        let strong = |bands: &[Band]| self.is_strong(target, bands);
         let last = bands.len() - 1;
         let all = bands[last].troops;
         for troops in 1..=all.count() {
@@ -182,6 +187,16 @@ impl<'a> Mind<'a> {
             }
         }
         bands
+    }
+
+    /// Recruits to reckon with besides the soldiers that are there, when it is time to make an end:
+    /// against somebody much smaller, or in a long war. Otherwise a few of them would hold a last
+    /// corner for ever. To always reckon with them would make rivals too hard for most people.
+    fn raised(&self, target: &Target) -> u32 {
+        let size = |player: PlayerId| self.sight.sizes[player.index()];
+        let small = target.owner.is_some_and(|owner| size(owner) * 4 <= size(self.me));
+        let late = target.owner.is_some() && self.sight.turn >= LONG_WAR;
+        if small || late { self.world.muster(target.region) } else { 0 }
     }
 
     /// Whether armies take a target together, by what is known of it.
