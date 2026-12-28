@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:37:34.905609
-+ Revised: 	2026/12/28 00:50:05.924432
++ Revised: 	2026/12/28 12:11:18.165113
 */
 
 use crate::release::ReleaseError;
@@ -104,8 +104,11 @@ fn a_skipped_version_is_quiet_until_a_newer_one_or_a_change_of_mind() {
     updater.skip(version(NEW));
     world.publish("1.2.0");
     updater.check_now();
-    let state = until(&updater, is_offer);
-    assert!(matches!(state, State::Available { version: newer, .. } if newer == version("1.2.0")));
+    // The skip shows a moment later, so the old offer can still be there.
+    until(
+        &updater,
+        |state| matches!(state, State::Available { version: newer, .. } if *newer == version("1.2.0")),
+    );
 }
 
 /// The answer was made without knowing of the choice, so it is asked again.
