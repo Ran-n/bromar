@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/28 00:32:15.341314
-Revised: 2026/12/28 02:16:56.886592
+Revised: 2026/12/28 02:17:41.538052
 
 Draws the game's icon and writes it to `assets/brand/`: an octopus that holds the world, as in the satirical war maps of
 the nineteenth century. The globe is the game's own map. Also draws Breren's logo for light and for dark backgrounds, as
@@ -25,7 +25,8 @@ from PIL import Image, ImageFilter
 FOLDER = Path("assets/brand")
 MAP = Path("assets/map/few.bin")
 DETAILED = [48, 64, 128, 256]
-SIMPLE = [16, 24, 32]
+# How much closer the small sizes look at the octopus.
+CLOSER = {16: 1.5, 24: 1.35, 32: 1.2}
 OUTLINE, SHADE, CUP, DIMPLE, SHINE, LID = "#8E1838", "#B92647", "#FFD9C0", "#E8909A", "#FFD0B4", "#7A1233"
 SEA, LAND, NIGHT = (30, 157, 179), (255, 233, 184), (42, 20, 112)
 # Where the globe is turned to, in degrees, and how many dots it is drawn with.
@@ -210,9 +211,9 @@ def picture(drawing: str, wide: int, high: int) -> Image.Image:
 def write_icon() -> None:
     """The icon's source, its picture, and the file with every size."""
     earth = globe()
-    detailed, simple = icon(earth, 1.0), icon(earth, 1.2)
+    detailed = icon(earth, 1.0)
     (FOLDER / "bromar.svg").write_text(detailed, encoding="utf-8", newline="\n")
-    sizes = {size: picture(simple, size, size) for size in SIMPLE}
+    sizes = {size: picture(icon(earth, closer), size, size) for size, closer in CLOSER.items()}
     sizes |= {size: picture(detailed, size, size) for size in DETAILED}
     sizes[256].save(FOLDER / "bromar-256.png")
     others = [image for size, image in sizes.items() if size != 256]
