@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.897524
-+ Revised: 	2026/12/28 12:11:18.470495
++ Revised: 	2026/12/28 14:04:48.776105
 */
 
 //! What every panel is made with.
@@ -12,8 +12,9 @@ use bevy::ui_widgets::{Activate, ScrollArea};
 use bromar_language::Text as Words;
 use bromar_rules::PlayerId;
 use bromar_storage::Settings;
-use bromar_ui_shared::button::{small, whole_screen, worded};
-use bromar_ui_shared::theme::{Letters, Role, Style, sheet};
+use bromar_ui_shared::button::{button, small, whole_screen, worded};
+use bromar_ui_shared::icons::{Icon, Icons};
+use bromar_ui_shared::theme::{Fill, Letters, Role, Style, sheet};
 use bromar_ui_shared::{Desk, Page, Prefs, Speech, colour_of};
 use std::fmt::Display;
 
@@ -31,6 +32,7 @@ pub struct Kit<'w, 's> {
     pub commands: Commands<'w, 's>,
     pub letters: Res<'w, Letters>,
     pub speech: Res<'w, Speech>,
+    icons: Res<'w, Icons>,
 }
 
 /// Lays children out in a column.
@@ -170,6 +172,65 @@ impl Kit<'_, '_> {
         action: impl Fn(&mut Desk) + Send + Sync + 'static,
     ) {
         self.button(parent, look, move |_: On<Activate>, mut desk: ResMut<Desk>| action(&mut desk));
+    }
+
+    /// A row of little steps, each one higher than the one before it. `change` makes what happens
+    /// when one is pressed.
+    pub fn bars<M: 'static, A: IntoObserverSystem<Activate, M>>(
+        &mut self,
+        line: Entity,
+        (now, most): (u8, u8),
+        change: impl Fn(u8) -> A,
+    ) {
+        self.button(line, (Role::Raised, "−"), change(now.saturating_sub(1)));
+        let steps = self.group(line, Node { flex_wrap: FlexWrap::NoWrap, ..row(3.0) });
+        for step in 1..=most {
+            let one = button(&mut self.commands, steps, Role::Paper);
+            let align_items = AlignItems::FlexEnd;
+            let node = Node { width: px(17), height: px(32), align_items, ..default() };
+            self.commands.entity(one).insert(node).observe(change(step));
+            let role = if step <= now { Role::Accent } else { Role::Raised };
+            let bar = Node {
+                width: percent(100),
+                height: px(8.0 + f32::from(step) * 2.2),
+                border_radius: BorderRadius::all(px(3)),
+                ..default()
+            };
+            let look = (bar, Fill(role), BackgroundColor(Color::NONE), Pickable::IGNORE);
+            self.commands.spawn((look, ChildOf(one)));
+        }
+        self.button(line, (Role::Raised, "+"), change((now + 1).min(most)));
+    }
+
+    pub fn icon(&mut self, parent: Entity, icon: Icon, size: f32) {
+        let node = Node { width: px(size), height: px(size), flex_shrink: 0.0, ..default() };
+        let picture = ImageNode::new(self.icons.of(icon));
+        self.commands.spawn((picture, node, Pickable::IGNORE, ChildOf(parent)));
+    }
+
+    /// A number with the picture of what it counts.
+    pub fn amount(&mut self, parent: Entity, icon: Icon, (value, look): (&str, (Style, Role))) {
+        let one = self.group(parent, Node { flex_wrap: FlexWrap::NoWrap, ..row(4.0) });
+        self.icon(one, icon, 22.0);
+        self.text(one, value, look);
+    }
+
+    /// A line with a name, and food and gold below each other in every line.
+    pub fn goods_line(
+        &mut self,
+        table: Entity,
+        (words, look): (Words, (Style, Role)),
+        (food, gold): (String, String),
+    ) {
+        let line = self.group(table, Node { flex_wrap: FlexWrap::NoWrap, ..row(4.0) });
+        let name = self.group(line, Node { flex_grow: 1.0, ..column(0.0) });
+        self.say(name, (words, &[]), look);
+        for (icon, value) in [(Icon::Food, food), (Icon::Gold, gold)] {
+            let place = self.group(line, Node { width: px(68), ..row(4.0) });
+            if !value.is_empty() {
+                self.amount(place, icon, (&value, look));
+            }
+        }
     }
 
     /// A little square in the colour of a player.

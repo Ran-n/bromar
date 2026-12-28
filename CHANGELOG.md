@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added a licence key from Clavren, Breren's licence server: Bromar asks for one, keeps it encrypted for the Windows account, works 30 days without internet and confirms it once a day.
 - Added a trial: without a key the whole game can be played for the time that Breren sets, counted only while the game is open. It starts by itself with internet and then works without it. The time left is on the first screen and in the settings, and the last five minutes are announced.
 - Added a page for the licence key, with a link to how to get one, and a Licence part in the settings that shows until when it is valid and checks it at once.
+- Added a plan for the realm, set once: it shares the gold between soldiers, castles, farms and mines, and savings, and fills in the orders of every turn, which can still be changed by hand.
+- Added a flag where new soldiers gather. Without one they appear where the border is most in danger.
+- Added soldiers that leave the inner land for the border by themselves, if the plan says so.
+- Added control over food and gold: what people work at in the whole realm or in one region, farms and mines, and a market that gives one for two.
+- Added a panel for the whole realm (key R) that says where food and gold come from, where they go and what will be left next turn.
+- Added the food and gold of each region to the map, with its farms and mines. Key H or the settings hide them.
 
 ### Changed
 
@@ -18,15 +24,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The privacy part of the README lists everything that is sent for the trial, the licence and updates, and to whom.
 - The build takes Clavren's client 0.9.0 from the commit that its tag names since 2026-12-29, so that it can be fetched on any computer.
 - Soldiers now cross any distance within connected land of their own in one turn. Those that come from farther than next door arrive after the fights. Attacks still go next door.
+- Every new game proposes another home, picked by chance; a button picks again, and a click on the map still chooses.
+- The bar at the top shows food, gold and soldiers with pictures, and how much they change each turn.
 - The rivals use farms, mines and the work of their people too.
 
 ### Fixed
 
 - Fixed clicks that were lost in the moment after something changed on the screen, because the panels were laid out again several times.
-- Added a plan for the realm, set once: it shares the gold between soldiers, castles, farms and mines, and savings, and fills in the orders of every turn, which can still be changed by hand.
-- Added a flag where new soldiers gather. Without one they appear where the border is most in danger.
-- Added soldiers that leave the inner land for the border by themselves, if the plan says so.
-- Added control over food and gold: what people work at in the whole realm or in one region, farms and mines, and a market that gives one for two.
 
 ## [0.1.0] - 2026-12-28
 

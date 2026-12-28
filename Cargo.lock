@@ -2125,6 +2125,7 @@ dependencies = [
  "bromar-rules",
  "bromar-save",
  "bromar-sound",
+ "bromar-steward",
  "bromar-storage",
  "bromar-ui-board",
  "bromar-ui-screen",
@@ -2177,6 +2178,7 @@ dependencies = [
  "bromar-rivals",
  "bromar-rules",
  "bromar-save",
+ "bromar-steward",
  "bromar-storage",
  "bromar-ui-shared",
  "bromar-updater",
@@ -2188,6 +2190,7 @@ name = "bromar-rivals"
 version = "0.1.0"
 dependencies = [
  "bromar-rules",
+ "bromar-steward",
  "bromar-world",
  "serde",
 ]
@@ -2207,6 +2210,7 @@ version = "0.1.0"
 dependencies = [
  "bromar-rivals",
  "bromar-rules",
+ "bromar-steward",
  "bromar-world",
  "serde",
  "serde_json",
@@ -2229,10 +2233,20 @@ name = "bromar-sound"
 version = "0.1.0"
 
 [[package]]
+name = "bromar-steward"
+version = "0.1.0"
+dependencies = [
+ "bromar-rules",
+ "bromar-world",
+ "serde",
+]
+
+[[package]]
 name = "bromar-storage"
 version = "0.1.0"
 dependencies = [
  "bromar-rivals",
+ "bromar-steward",
  "bromar-world",
  "directories",
  "serde",
@@ -2264,6 +2278,7 @@ dependencies = [
  "bromar-rivals",
  "bromar-rules",
  "bromar-save",
+ "bromar-steward",
  "bromar-storage",
  "bromar-ui-shared",
  "bromar-updater",
@@ -2281,6 +2296,7 @@ dependencies = [
  "bromar-rivals",
  "bromar-rules",
  "bromar-save",
+ "bromar-steward",
  "bromar-storage",
  "bromar-updater",
  "bromar-world",

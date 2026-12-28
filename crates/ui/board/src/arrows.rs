@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.511024
-+ Revised: 	2026/12/28 12:11:18.328061
++ Revised: 	2026/12/28 14:04:48.538233
 */
 
 //! Arrows for the marches being ordered, and dots along the sea lanes.
@@ -80,10 +80,13 @@ fn draw(
     let ink = materials.add(Color::srgb(0.17, 0.11, 0.09));
     let red = materials.add(colour_of(Some(Table::ME)).lighter(0.08));
     let bright = materials.add(Color::srgb(1.0, 0.93, 0.74));
+    let world = desk.sight.known_world();
     for march in &desk.draft.marches {
+        let route = world.route(&desk.table.atlas, (Table::ME, march));
         let prepared = desk.march() == Some(*march);
         let fill = if prepared { &bright } else { &red };
-        for way in Way::between(&desk.table.atlas, march.from, march.to) {
+        let hops = Way::through(&desk.table.atlas, &route).into_iter().enumerate();
+        for (hop, way) in hops.flat_map(|(hop, ways)| ways.into_iter().map(move |way| (hop, way))) {
             for (paint, wide, height) in [(&ink, 13.0, 5.0), (fill, 8.0, 5.1)] {
                 let look = (Mesh2d(meshes.add(shape(&way, wide))), MeshMaterial2d(paint.clone()));
                 commands.spawn((
@@ -92,6 +95,9 @@ fn draw(
                     Transform::from_xyz(0.0, 0.0, height),
                     Pickable::IGNORE,
                 ));
+            }
+            if hop > 0 {
+                continue;
             }
             let place = Transform::from_translation(way.at(0.42).extend(8.0));
             let look = (Mesh2d(coin.clone()), MeshMaterial2d(ink.clone()));

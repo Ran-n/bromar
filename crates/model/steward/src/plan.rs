@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:33:01.974703
-+ Revised: 	2026/12/28 12:33:01.974703
++ Revised: 	2026/12/28 14:04:48.304063
 */
 
 //! The plan of a player, and the orders that follow from it.
@@ -21,6 +21,14 @@ pub struct Shares {
     pub works: u8,
 }
 
+/// What gold is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Purpose {
+    Soldiers,
+    Castles,
+    Works,
+}
+
 impl Shares {
     /// Land first: farms and mines, and the soldiers it takes to grow.
     pub const GROW: Self = Self { soldiers: 5, castles: 0, works: 4 };
@@ -35,6 +43,33 @@ impl Shares {
     #[must_use]
     pub const fn saved(self) -> u8 {
         Self::WHOLE.saturating_sub(self.soldiers + self.castles + self.works)
+    }
+
+    #[must_use]
+    pub const fn of(self, purpose: Purpose) -> u8 {
+        match purpose {
+            Purpose::Soldiers => self.soldiers,
+            Purpose::Castles => self.castles,
+            Purpose::Works => self.works,
+        }
+    }
+
+    /// The shares with another one for a purpose. What the savings lack for it comes from the
+    /// largest of the others.
+    #[must_use]
+    pub fn with(self, purpose: Purpose, tenths: u8) -> Self {
+        let Self { mut soldiers, mut castles, mut works } = self;
+        let [set, one, other] = match purpose {
+            Purpose::Soldiers => [&mut soldiers, &mut castles, &mut works],
+            Purpose::Castles => [&mut castles, &mut soldiers, &mut works],
+            Purpose::Works => [&mut works, &mut soldiers, &mut castles],
+        };
+        *set = tenths.min(Self::WHOLE);
+        while *set + *one + *other > Self::WHOLE {
+            let largest = if *one >= *other { &mut *one } else { &mut *other };
+            *largest -= 1;
+        }
+        Self { soldiers, castles, works }
     }
 
     /// Whether they come to no more than there is.
@@ -77,6 +112,14 @@ impl Default for Plan {
             flag: None,
             purse: Purse::default(),
         }
+    }
+}
+
+impl Plan {
+    /// The plan without what belongs to one game: the flag and the gold put aside.
+    #[must_use]
+    pub const fn habit(self) -> Self {
+        Self { flag: None, purse: Purse::EMPTY, ..self }
     }
 }
 

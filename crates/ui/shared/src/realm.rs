@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:35:39.395769
-+ Revised: 	2026/12/28 12:35:39.395769
++ Revised: 	2026/12/28 14:04:49.131755
 */
 
 //! What the person decides for the whole realm: the plan, the flag, what people work at, farms
@@ -9,7 +9,7 @@
 
 use crate::Desk;
 use bromar_rivals::Table;
-use bromar_rules::{Goods, Lean, Ledger, March, Orders, Swap, Works, pace};
+use bromar_rules::{Game, Goods, Lean, Ledger, March, Orders, Stores, Swap, Works, pace};
 use bromar_steward::{Front, Plan, Work};
 use bromar_world::RegionId;
 
@@ -53,7 +53,7 @@ impl Desk {
 
     /// Plants the flag, or takes it away from where it stands.
     pub fn plant_flag(&mut self, region: RegionId) {
-        self.plan_anew(|plan| plan.flag = Some(region).filter(|_| plan.flag != Some(region)));
+        self.plan_anew(|plan| plan.flag = (plan.flag != Some(region)).then_some(region));
     }
 
     /// What people in the whole realm work at after this turn's orders.
@@ -126,8 +126,23 @@ impl Desk {
         }
     }
 
+    /// Whether idle soldiers of the inner land could come here.
+    #[must_use]
+    pub fn can_gather(&self, to: RegionId) -> bool {
+        self.gathered(to) != self.draft.marches
+    }
+
     /// Brings every idle soldier of the inner land here.
     pub fn gather(&mut self, to: RegionId) {
+        let marches = self.gathered(to);
+        if marches != self.draft.marches {
+            self.note();
+            self.draft.marches = marches;
+            self.aim = None;
+        }
+    }
+
+    fn gathered(&self, to: RegionId) -> Vec<March> {
         let world = self.sight.known_world();
         let front = Front { world: &world, atlas: &self.table.atlas, me: Table::ME };
         let near = world.connected(&self.table.atlas, to);
@@ -142,11 +157,19 @@ impl Desk {
                 marches.push(March { from, to, troops });
             }
         }
-        if marches != self.draft.marches {
-            self.note();
-            self.draft.marches = marches;
-            self.aim = None;
-        }
+        marches
+    }
+
+    /// What a region in sight gives each turn after this turn's orders.
+    #[must_use]
+    pub fn harvest(&self, region: RegionId) -> Stores {
+        self.worked().harvest(region)
+    }
+
+    /// The world in sight once people work as ordered.
+    #[must_use]
+    pub fn worked(&self) -> Game {
+        self.sight.known_world().worked(Table::ME, &self.draft)
     }
 
     /// What this turn brings and takes.

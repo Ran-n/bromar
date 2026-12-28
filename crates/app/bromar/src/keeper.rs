@@ -147,6 +147,7 @@ fn lay_out(
 /// Remembers a choice as soon as it is made.
 fn note_choices(
     (speech, choice): (Res<Speech>, Res<Choice>),
+    desk: Option<Res<Desk>>,
     (mut prefs, mut disk): (ResMut<Prefs>, ResMut<Disk>),
 ) {
     if speech.is_changed() && !speech.is_added() {
@@ -154,6 +155,10 @@ fn note_choices(
     }
     if choice.is_changed() && !choice.is_added() {
         prefs.0.setup = Some(choice.0);
+    }
+    let habit = desk.filter(|desk| desk.is_changed()).map(|desk| desk.plan().habit());
+    if habit.is_some() && prefs.0.plan != habit {
+        prefs.0.plan = habit;
     }
     if disk.remembered.as_ref() != Some(&prefs.0) && disk.again.is_none() {
         disk.remembered = Some(prefs.0.clone());

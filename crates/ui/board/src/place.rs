@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.816006
-+ Revised: 	2026/12/27 21:30:49.816006
++ Revised: 	2026/12/28 14:04:48.615750
 */
 
 //! Turns places on the map into places in the scene, whose middle is the middle of the map.
@@ -53,6 +53,11 @@ impl Way {
         }
         let round = Vec2::X * wide * across.signum();
         vec![Self::bent(from, to - round), Self::bent(from + round, to)]
+    }
+
+    /// The ways of a longer march, region by region.
+    pub fn through(atlas: &Atlas, route: &[RegionId]) -> Vec<Vec<Self>> {
+        route.windows(2).map(|hop| Self::between(atlas, hop[0], hop[1])).collect()
     }
 
     fn bent(from: Vec2, to: Vec2) -> Self {

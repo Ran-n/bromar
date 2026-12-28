@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:35:39.279728
-+ Revised: 	2026/12/28 12:35:39.279728
++ Revised: 	2026/12/28 14:04:48.118504
 */
 
 //! What a turn will bring and take, before it is played.
@@ -51,9 +51,9 @@ impl Ledger {
 }
 
 impl Game {
-    /// What a turn with these orders brings a player who keeps the land there is now.
+    /// The game once people work as a player orders, farms and mines included.
     #[must_use]
-    pub fn ledger(&self, player: PlayerId, orders: &Orders) -> Ledger {
+    pub fn worked(&self, player: PlayerId, orders: &Orders) -> Self {
         let mut after = self.clone();
         if let Some(lean) = orders.lean {
             after.set_lean(player, lean);
@@ -64,6 +64,13 @@ impl Game {
         for (region, works) in &orders.works {
             after.lands[region.index()].works = Some(*works);
         }
+        after
+    }
+
+    /// What a turn with these orders brings a player who keeps the land there is now.
+    #[must_use]
+    pub fn ledger(&self, player: PlayerId, orders: &Orders) -> Ledger {
+        let after = self.worked(player, orders);
         let stores = self.stores[player.index()];
         let sold = orders.market(stores);
         let change = |now: u32, then: u32| i64::from(then) - i64::from(now);

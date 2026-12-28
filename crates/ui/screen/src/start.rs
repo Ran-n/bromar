@@ -1,3 +1,9 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/28 12:46:38.882842
++ Revised: 	2026/12/28 14:04:48.982530
+*/
+
 //! The first screen, and the menu during a game.
 
 use crate::kit::{Kit, column, open, row};
@@ -41,7 +47,9 @@ pub fn lay_out((page, permit): (Res<Page>, Res<Permit>), shelf: Res<Shelf>, mut 
         );
     }
     let role = if last.is_some() { Role::Raised } else { Role::Accent };
-    wide(&mut kit, panel, (role, Words::NewGame), Page::NewGame);
+    let fresh = wide(&mut kit, panel, (role, Words::NewGame), Page::NewGame);
+    // Another home each time, so that no two games begin alike.
+    kit.commands.entity(fresh).observe(crate::new_game::roll);
     if !shelf.0.is_empty() {
         wide(&mut kit, panel, (Role::Raised, Words::SavedGames), Page::Games);
     }
@@ -52,10 +60,11 @@ pub fn lay_out((page, permit): (Res<Page>, Res<Permit>), shelf: Res<Shelf>, mut 
 }
 
 /// A button as wide as the panel that opens a page.
-fn wide(kit: &mut Kit, panel: Entity, (role, words): (Role, Words), page: Page) {
+fn wide(kit: &mut Kit, panel: Entity, (role, words): (Role, Words), page: Page) -> Entity {
     let words = kit.speech.say(words);
     let one = worded(&mut kit.commands, panel, &kit.letters, (role, words));
     kit.commands.entity(one).observe(open(page));
+    one
 }
 
 fn ask(kit: &mut Kit, parent: Entity, words: Words, wish: Ask) {

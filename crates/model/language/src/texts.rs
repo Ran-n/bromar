@@ -185,12 +185,18 @@ texts! {
     HelpTurnTitle: "Turns", "As quendas";
     HelpTurn: "Everyone gives orders in secret. When you end the turn, all orders happen at the same time: recruits arrive, armies march, they fight, castles are finished, and then food and gold come in.",
         "Todos dan ordes en segredo. Ao rematares a quenda ocorren todas á vez: chegan os recrutas, marchan os exércitos, loitan, remátanse os castelos e logo entran a comida e o ouro.";
+    HelpMoveTitle: "Moving", "Os movementos";
+    HelpMove: "Soldiers attack the regions next to theirs. Within your own connected land they reach any region in one turn, and arrive after the fights.",
+        "Os soldados atacan as rexións veciñas. Dentro da túa terra, se está unida, chegan a calquera rexión nunha quenda, despois dos combates.";
     HelpFightTitle: "Fights", "Os combates";
     HelpFight: "There is no luck. Each soldier cancels one soldier, and the attacker needs more than the defence. Castles, mountains, forests and allies next door help to defend. A tie keeps the land.",
         "Non hai azar. Cada soldado anula outro, e quen ataca precisa máis ca a defensa. Castelos, montañas, bosques e aliados do lado axudan a defender. Co empate a terra non cambia de mans.";
     HelpFoodTitle: "Food and gold", "Comida e ouro";
     HelpFoodText: "One food feeds two soldiers each turn. Without food, soldiers go home. Gold pays for recruits and castles. Recruits cannot march in the turn in which they arrive.",
         "Unha de comida mantén dous soldados cada quenda. Sen comida, os soldados vanse. O ouro paga recrutas e castelos. Os recrutas non poden marchar na quenda en que chegan.";
+    HelpRealmTitle: "The realm", "O reino";
+    HelpRealm: "Food and gold are one store for all your land. Say once how new gold is shared out, and each turn soldiers, farms, mines and castles are ordered by themselves where they are most needed. You can always change it, for the realm or for one region.",
+        "A comida e o ouro son un só almacén para toda a túa terra. Di unha vez en que se gasta o ouro novo, e cada quenda encárganse sós os soldados, as granxas, as minas e os castelos onde máis falta fan. Sempre o podes cambiar, para o reino ou para unha rexión.";
     HelpDarkTitle: "The dark", "A escuridade";
     HelpDark: "You see your land, that of your allies and what lies next to either. The rest is dark, and the map does not remember what you saw there. You have to.",
         "Ves a túa terra, a dos teus aliados e o que está ao carón. O resto está ás escuras, e o mapa non lembra o que viches alí. Tes que lembralo ti.";
@@ -198,8 +204,8 @@ texts! {
     HelpPact: "Click a rival to propose one. Every treaty also means peace. Attacking a partner breaks it: everyone hears of it, it costs you gold, and rivals trust you less for the rest of the game.",
         "Preme nun rival para propoñerlle un. Todo tratado é tamén de paz. Se atacas un socio, o tratado rompe: entéranse todos, cústache ouro e os rivais fíanse menos de ti o resto da partida.";
     HelpKeysTitle: "Mouse and keys", "Rato e teclado";
-    HelpKeys: "Wheel: closer or farther. Drag or arrows: move the map. Tab: next region with soldiers. Ctrl+Z: undo. Enter: end the turn. Esc: menu. F11: window or whole screen.",
-        "Roda: achegar ou afastar. Arrastrar ou frechas: mover o mapa. Tab: seguinte rexión con soldados. Ctrl+Z: desfacer. Intro: rematar a quenda. Esc: menú. F11: xanela ou pantalla completa.";
+    HelpKeys: "Wheel: closer or farther. Drag or arrows: move the map. Right click: send soldiers. Tab: next region with soldiers. R: the realm. H: food and gold on the map. Ctrl+Z: undo. Enter: end the turn. Esc: menu. F11: window or whole screen.",
+        "Roda: achegar ou afastar. Arrastrar ou frechas: mover o mapa. Botón dereito: enviar soldados. Tab: seguinte rexión con soldados. R: o reino. H: comida e ouro no mapa. Ctrl+Z: desfacer. Intro: rematar a quenda. Esc: menú. F11: xanela ou pantalla completa.";
 
     LookOf: "Look", "Aspecto";
     Painted: "Painted world", "Mundo pintado";
@@ -217,6 +223,9 @@ texts! {
     MarchSpeed: "Marching armies", "Marcha dos exércitos";
     Calm: "Calm", "Con calma";
     Fast: "Fast", "Rápida";
+    HarvestOnMap: "Food and gold", "Comida e ouro";
+    Shown: "On the map", "No mapa";
+    Hidden: "Hidden", "Agochados";
     LanguageOf: "Language", "Lingua";
 
     AboutLine: "Conquer the world with plans, treaties and betrayal.",
@@ -244,6 +253,7 @@ texts! {
 
     PickHome: "Pick your home on the map", "Escolle o teu fogar no mapa";
     HomeIs: "Your home: {}", "O teu fogar: {}";
+    AnotherPlace: "Another place", "Outro lugar";
     HowMany: "Rivals", "Rivais";
     Begin: "Begin", "Comezar";
     Quit: "Quit", "Saír";
@@ -274,7 +284,7 @@ texts! {
     Yours: "Your land", "Terra túa";
     HeldBy: "Held by {}", "En mans de {}";
     Soldiers: "Soldiers: {}", "Soldados: {}";
-    Gives: "Every turn: {} food, {} gold", "Cada quenda: {} de comida, {} de ouro";
+    Gives: "Every turn:", "Cada quenda:";
     Castle: "Castle: defends like 4 soldiers", "Castelo: defende coma 4 soldados";
     Wild: "Forest and marsh: defends like 1 soldier", "Bosque e lameiro: defende coma 1 soldado";
     Mountains: "Mountains: defend like 2 soldiers", "Montañas: defenden coma 2 soldados";
@@ -283,7 +293,8 @@ texts! {
     MarchHint: "To attack, click a region next to it.",
         "Para atacar, preme nunha rexión veciña.";
     Move: "Move soldiers…", "Mover soldados…";
-    MoveHint: "Now click where they should go.", "Agora preme onde deben ir.";
+    MoveHint: "Now click where they should go. They can cross all your connected land in one turn.",
+        "Agora preme onde deben ir. Nunha quenda poden cruzar toda a túa terra que estea unida.";
     Recruit: "Recruit ({} gold each)", "Recrutar ({} de ouro cada un)";
     BuildCastle: "Build a castle ({} gold)", "Construír un castelo ({} de ouro)";
     CastleOrdered: "Castle ordered. Undo", "Castelo encargado. Desfacer";
@@ -298,6 +309,55 @@ texts! {
     WeHave: "You will have {} there.", "Terás {} alí.";
     WouldBetray: "This breaks your treaty with {}. It costs {} gold, and rivals will trust you less.",
         "Isto rompe o teu tratado con {}. Cústache {} de ouro, e os rivais fiaranse menos de ti.";
+
+    WorkHere: "Work", "Traballo";
+    AsRealm: "As the realm", "Coma o reino";
+    Both: "Both", "As dúas";
+    BuildFarm: "Farm: +{} food ({} gold)", "Granxa: +{} comida ({} ouro)";
+    BuildMine: "Mine: +{} gold ({} gold)", "Mina: +{} ouro ({} ouro)";
+    FarmOrdered: "Farm ordered. Undo", "Granxa encargada. Desfacer";
+    MineOrdered: "Mine ordered. Undo", "Mina encargada. Desfacer";
+    HasFarm: "Farm: {} more food every turn", "Granxa: {} máis de comida cada quenda";
+    HasMine: "Mine: {} more gold every turn", "Mina: {} máis de ouro cada quenda";
+    BringAll: "Bring idle soldiers here", "Traer aquí os soldados parados";
+    PlantFlag: "New soldiers gather here", "Xuntar aquí os soldados novos";
+    TakeFlag: "Stop gathering here", "Deixar de xuntalos aquí";
+
+    Realm: "The realm", "O reino";
+    Close: "Close", "Pechar";
+    InStore: "In store", "No almacén";
+    FromMarket: "Market", "Mercado";
+    ForSoldiers: "New soldiers", "Soldados novos";
+    ForCastles: "Castles", "Castelos";
+    ForWorks: "Farms and mines", "Granxas e minas";
+    FromLand: "The land gives", "A terra dá";
+    FromTreaties: "Treaties", "Tratados";
+    ArmyEats: "The army eats", "O exército come";
+    NextTurn: "Next turn", "Próxima quenda";
+    Hunger: "There will not be enough food, and soldiers will leave. Put more people to work at food, or buy some.",
+        "Non vai chegar a comida e marcharán soldados. Pon máis xente a traballar na comida, ou merca algunha.";
+    PlanOf: "Where new gold goes", "En que se gasta o ouro novo";
+    PlanGrow: "Grow", "Medrar";
+    PlanEven: "Balanced", "Equilibrio";
+    PlanWar: "War", "Guerra";
+    PlanNone: "By hand", "Á man";
+    Saved: "{} % is saved.", "Gárdase o {} %.";
+    ThisTurn: "This turn: {}", "Nesta quenda: {}";
+    OrderedSoldiers: "{} soldiers", "{} soldados";
+    OrderedFarm: "farm ({})", "granxa ({})";
+    OrderedMine: "mine ({})", "mina ({})";
+    OrderedCastle: "castle ({})", "castelo ({})";
+    OrderedNothing: "nothing", "nada";
+    WorkOf: "What people work at", "En que traballa a xente";
+    WorkFitting: "They grow the food the army needs, and make gold with the rest.",
+        "Producen a comida que precisa o exército, e ouro co resto.";
+    Market: "Market: {} for 1", "Mercado: {} por 1";
+    GatherAt: "New soldiers gather here: {}", "Os soldados novos xúntanse aquí: {}";
+    GatherInDanger: "New soldiers go where the danger is. To choose the place, click a region of yours.",
+        "Os soldados novos van onde hai perigo. Para escoller o lugar, preme nunha rexión túa.";
+    IdleSoldiers: "Idle soldiers", "Soldados parados";
+    GoForward: "Go to the border", "Van á fronteira";
+    StayPut: "Stay", "Quedan";
 
     Rivals: "Rivals", "Rivais";
     RegionsOf: "Regions: {}", "Rexións: {}";
@@ -349,6 +409,8 @@ texts! {
     NewsMet: "Two armies met between {} and {}: {} against {}",
         "Dous exércitos batéronse entre {} e {}: {} contra {}";
     NewsBuilt: "{}: a new castle", "{}: un novo castelo";
+    NewsImproved: "{}: the works are done and the land gives more",
+        "{}: remataron as obras e a terra dá máis";
     NewsHunger: "No food: {} soldiers left you", "Sen comida: marcháronche {} soldados";
     NewsPactEnded: "{} and {}: the treaty ended ({})", "{} e {}: rematou o tratado ({})";
     NewsFallen: "{} has no land left", "{} quedou sen terra";

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:33:01.932895
-+ Revised: 	2026/12/28 12:33:01.932895
++ Revised: 	2026/12/28 14:04:48.259510
 */
 
 //! Which region something is for.
@@ -21,7 +21,7 @@ pub fn muster_places(front: &Front, flag: Option<RegionId>) -> Vec<RegionId> {
     let mut places: Vec<_> = front.world.held_by(front.me).collect();
     places.sort_by_key(|region| {
         let land = front.world.land(*region);
-        let away = near.contains(region).then(|| steps[region.index()]).unwrap_or(u32::MAX);
+        let away = if near.contains(region) { steps[region.index()] } else { u32::MAX };
         let lacks = Reverse(front.lacks(*region, land.troops));
         (away, Reverse(front.is_border(*region)), lacks, Reverse(land.castle), *region)
     });

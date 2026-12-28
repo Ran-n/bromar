@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.976901
-+ Revised: 	2026/12/27 21:30:49.976901
++ Revised: 	2026/12/28 14:04:48.880199
 */
 
 //! What the last turn brought, and what rivals offer.
@@ -23,8 +23,8 @@ pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
     }
     let node = Node {
         position_type: PositionType::Absolute,
-        top: px(88),
-        left: px(14),
+        top: px(104),
+        left: px(14.0 + if desk.at_realm { crate::realm::WIDTH + 14.0 } else { 0.0 }),
         width: px(340),
         ..column(10.0)
     };
@@ -99,6 +99,9 @@ fn tell(speech: Speech, event: &Event) -> Option<(String, bool)> {
         }
         Event::Built { player, region } => {
             (speech.say_with(Words::NewsBuilt, &[&speech.region(*region)]), *player == me)
+        }
+        Event::Improved { player, region } => {
+            (speech.say_with(Words::NewsImproved, &[&speech.region(*region)]), *player == me)
         }
         Event::Deserted { troops, .. } => (speech.say_with(Words::NewsHunger, &[troops]), true),
         Event::PactEnded(pact) => {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:01:51.971206
-+ Revised: 	2026/12/28 12:11:18.435027
++ Revised: 	2026/12/28 14:04:48.735716
 */
 
 //! What the keys do.
@@ -11,10 +11,17 @@ use crate::new_game::begin;
 use crate::top::end_turn;
 use bevy::prelude::*;
 use bromar_ui_shared::licence::Locking;
-use bromar_ui_shared::{Desk, Page, Stage};
+use bromar_ui_shared::{Desk, Page, Prefs, Stage};
 
 pub fn build(app: &mut App) {
-    app.add_systems(Update, (answer_page, answer_game, go_back).before(Locking));
+    app.add_systems(Update, (answer_page, answer_game, show_harvest, go_back).before(Locking));
+}
+
+/// Shows or hides food and gold on the map.
+fn show_harvest(keys: Res<ButtonInput<KeyCode>>, page: Res<Page>, mut prefs: ResMut<Prefs>) {
+    if *page == Page::Table && keys.just_pressed(KeyCode::KeyH) {
+        prefs.0.harvest = !prefs.0.harvest;
+    }
 }
 
 /// Enter begins a game that is ready, and activates a key.
@@ -29,7 +36,8 @@ fn answer_page(keys: Res<ButtonInput<KeyCode>>, page: Res<Page>, mut commands: C
     }
 }
 
-/// Escape does one thing at a time: it closes a page, lets go of a region, or opens the menu.
+/// Escape does one thing at a time: it closes a page or the realm, lets go of a region, or opens
+/// the menu.
 fn go_back(
     keys: Res<ButtonInput<KeyCode>>,
     stage: Res<State<Stage>>,
@@ -39,9 +47,10 @@ fn go_back(
     if !keys.just_pressed(KeyCode::Escape) {
         return;
     }
-    let busy = desk.filter(|desk| desk.chosen.is_some() || desk.moving);
+    let busy = desk.filter(|desk| desk.chosen.is_some() || desk.moving || desk.at_realm);
     match (*page, *stage.get(), busy) {
         (Page::Table, Stage::Start | Stage::March, _) => {}
+        (Page::Table, Stage::Orders, Some(mut desk)) if desk.at_realm => desk.turn_to_realm(),
         (Page::Table, Stage::Orders, Some(mut desk)) => {
             desk.chosen = None;
             desk.aim = None;
@@ -67,6 +76,9 @@ fn answer_game(
     }
     if keys.just_pressed(KeyCode::Tab) {
         desk.next_waiting();
+    }
+    if keys.just_pressed(KeyCode::KeyR) {
+        desk.turn_to_realm();
     }
     let held = keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
     if held && keys.just_pressed(KeyCode::KeyZ) && desk.can_undo() {

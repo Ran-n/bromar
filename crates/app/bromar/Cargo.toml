@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 21:30:47.277972
-#+ Revised: 	2026/12/28 12:11:17.646795
+#+ Revised: 	2026/12/28 14:04:47.609697
 # ------------------------------------------------------------------------------
 
 [package]
@@ -41,5 +41,6 @@ winresource = "0.1"
 bromar-licence = { workspace = true, features = ["test-support"] }
 bromar-sound = { workspace = true }
 bromar-rules = { workspace = true }
+bromar-steward = { workspace = true }
 bromar-world = { workspace = true }
 tempfile = "3"

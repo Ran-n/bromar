@@ -19,6 +19,7 @@ mod licence;
 mod new_game;
 mod news;
 mod over;
+mod realm;
 mod region;
 mod rivals;
 mod settings;

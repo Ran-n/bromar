@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:05.762104
-+ Revised: 	2026/12/28 00:59:05.762104
++ Revised: 	2026/12/28 14:04:48.016034
 */
 
 //! Plays many games between rivals and prints how long they last and who wins them:
@@ -15,18 +15,20 @@ use bromar_world::{Atlas, World};
 const GAMES: u64 = 30;
 const LONGEST: u32 = 300;
 
-/// The orders of the first player.
-fn first(table: &Table, steward: bool) -> Orders {
-    let like_a_rival = plan(&table.sight(), &table.atlas, Skill::Fair);
-    if steward {
-        Orders { marches: like_a_rival.marches, ..table.arranged() }
-    } else {
-        like_a_rival
-    }
+/// Gives the orders of the first player.
+type First = fn(&Table) -> Orders;
+
+fn like_a_rival(table: &Table) -> Orders {
+    plan(&table.sight(), &table.atlas, Skill::Fair)
+}
+
+fn with_a_plan(table: &Table) -> Orders {
+    Orders { marches: like_a_rival(table).marches, ..table.arranged() }
 }
 
 fn main() {
     let steward = std::env::args().any(|word| word == "steward");
+    let first: First = if steward { with_a_plan } else { like_a_rival };
     for (world, rivals) in World::ALL.into_iter().flat_map(|world| [2, 4, 5].map(|r| (world, r))) {
         let atlas = Atlas::of(world);
         let mut turns = Vec::new();
@@ -37,7 +39,7 @@ fn main() {
             let setup = Setup { home, rivals, skill: Skill::Fair, clock: None, seed };
             let mut table = Table::new(atlas.clone(), setup);
             while table.game.winners.is_empty() && table.game.turn < LONGEST {
-                let orders = first(&table, steward);
+                let orders = first(&table);
                 table.end_turn(orders);
             }
             match table.game.winners[..] {

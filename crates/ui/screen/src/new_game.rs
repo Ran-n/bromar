@@ -13,7 +13,7 @@ use bromar_language::Text as Words;
 use bromar_rivals::Skill;
 use bromar_rules::land_to_win;
 use bromar_ui_shared::theme::{Role, Style};
-use bromar_ui_shared::{Choice, Desk, Page, Permit, Stage, WorldMap};
+use bromar_ui_shared::{Choice, Desk, Page, Permit, Prefs, Stage, WorldMap};
 use bromar_world::{Atlas, World};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -33,7 +33,10 @@ pub fn lay_out(choice: Res<Choice>, mut kit: Kit) {
     kit.say(panel, (Words::NewGame, &[]), (Style::Title, Role::Ink));
     kit.say(panel, (Words::PickHome, &[]), (Style::Body, Role::Ink));
     let home = kit.speech.region(setup.home);
-    kit.say(panel, (Words::HomeIs, &[&home]), (Style::Strong, Role::Accent));
+    let line = kit.group(panel, row(12.0));
+    kit.say(line, (Words::HomeIs, &[&home]), (Style::Strong, Role::Accent));
+    let words = kit.speech.say(Words::AnotherPlace);
+    kit.button(line, (Role::Raised, words), roll);
 
     let worlds = World::ALL.map(|world| (world, world.list().len().to_string()));
     pick(&mut kit, (panel, Words::WorldSize), (&worlds, setup.home.world()), Choice::divide);
@@ -101,9 +104,20 @@ fn pick<T: Copy + PartialEq + Send + Sync + 'static>(
     }
 }
 
+/// Picks another home by chance.
+pub fn roll(_: On<Activate>, mut choice: ResMut<Choice>) {
+    choice.roll(luck());
+}
+
+/// A number that nobody can foresee. It only chooses where one starts.
+fn luck() -> u64 {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    u64::from(now.subsec_nanos() / 100) ^ now.as_secs()
+}
+
 /// Begins a game with what is chosen, if the game may be played.
 pub fn begin(
-    (map, mut choice): (Res<WorldMap>, ResMut<Choice>),
+    (map, prefs, mut choice): (Res<WorldMap>, Res<Prefs>, ResMut<Choice>),
     (mut page, mut next): (ResMut<Page>, ResMut<NextState<Stage>>),
     permit: Res<Permit>,
     mut commands: Commands,
@@ -111,12 +125,11 @@ pub fn begin(
     if !permit.may_play() {
         return;
     }
-    // The clock only chooses where the rivals start.
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
-    choice.0.seed = u64::from(now.subsec_nanos()) ^ now.as_secs();
+    choice.0.seed = luck();
+    let plan = prefs.0.plan.filter(|plan| plan.shares.fit()).unwrap_or_default();
     let world = choice.0.home.world();
     let atlas = if map.0.world == world { map.0.clone() } else { Atlas::of(world) };
-    commands.insert_resource(Desk::new(atlas, choice.0));
+    commands.insert_resource(Desk::new(atlas, choice.0, plan));
     *page = Page::Table;
     next.set(Stage::Orders);
 }

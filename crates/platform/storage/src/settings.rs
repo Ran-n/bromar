@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:41.768845
-+ Revised: 	2026/12/28 00:59:41.768845
++ Revised: 	2026/12/28 14:04:48.424607
 */
 
 //! What a person chose, remembered between games.
 
 use bromar_rivals::Setup;
+use bromar_steward::Plan;
 use serde::{Deserialize, Serialize};
 
 /// How the world is drawn.
@@ -53,8 +54,12 @@ pub struct Settings {
     pub effects: u8,
     /// Whether armies march fast.
     pub hurry: bool,
+    /// Whether the map shows the food and gold that each region gives.
+    pub harvest: bool,
     /// What was chosen for the last game.
     pub setup: Option<Setup>,
+    /// How the realm was run in the last game.
+    pub plan: Option<Plan>,
     pub updates: Updates,
 }
 
@@ -102,7 +107,9 @@ impl Default for Settings {
             music: 5,
             effects: 7,
             hurry: false,
+            harvest: true,
             setup: None,
+            plan: None,
             updates: Updates::default(),
         }
     }

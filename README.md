@@ -56,7 +56,9 @@ The first key signs the releases. The backup key only signs if the first one is 
 - **Fog of war.** You see your own land and what lies next to it. The rest is dark.
 - **Treaties that matter.** Peace, alliance, trade, free passage and tribute, in public or in secret. Any of them can be
   broken, at a price.
-- **Land is more than troops.** Food feeds your army, and gold pays for soldiers and castles.
+- **Land is more than troops.** Food feeds your army, and gold pays for soldiers, castles, farms and mines. People work
+  at what you say, and a market changes one good for the other.
+- **Little clicking.** Say once where new gold goes, and the orders of every turn are filled in for you to change.
 - **A game as long as you like.** Divide the world into 41, 85 or 134 regions, against one to five rivals.
 - **Your own look.** A painted world, an old atlas or a war room, light or dark.
 
@@ -66,9 +68,11 @@ The first key signs the releases. The backup key only signs if the first one is 
 
 1. Pick your home on the map, how finely the world is divided, and the rivals.
 2. Click one of your regions, then a region next to it, to send soldiers there.
-3. Recruit soldiers and build castles in the panel of a region.
-4. Click a rival to propose a treaty.
-5. End the turn and watch the armies march.
+3. Open **The realm** in the bar at the top and choose where new gold goes. Food and gold are one store for all your
+   land; new soldiers go where the danger is, or where you plant your flag.
+4. Change any region by hand in its own panel, when you want to: recruits, castles, a farm or a mine, what people work at.
+5. Click a rival to propose a treaty.
+6. End the turn and watch the armies march.
 
 Hold half of the regions to win, or two thirds together with your allies. The game is saved by itself after every
 change.
@@ -76,10 +80,12 @@ change.
 | Input | What it does |
 | --- | --- |
 | Left click | Choose a region, or attack from the chosen one |
-| Right click | Send soldiers there, also to your own land |
+| Right click | Send soldiers there, also across your own land |
 | Drag, W A S D or arrows | Move the map |
 | Mouse wheel | Come closer |
 | Enter | End the turn |
+| R | Open or close the realm |
+| H | Show or hide food and gold on the map |
 | Tab | Go to the next region with soldiers |
 | Ctrl + Z | Take back the last order |
 | Esc | Choose nothing, or open the menu |

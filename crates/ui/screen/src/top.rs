@@ -12,7 +12,8 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
 use bromar_rivals::Table;
-use bromar_rules::{Sight, land_to_win};
+use bromar_rules::{Orders, Sight, land_to_win};
+use bromar_ui_shared::icons::Icon;
 use bromar_ui_shared::theme::{Role, Style};
 use bromar_ui_shared::{Desk, Page, Permit, Stage};
 
@@ -24,31 +25,50 @@ pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
     let marching = *stage.get() == Stage::March;
     let sight = if marching { &desk.before } else { &desk.sight };
     kit.say(bar, (Words::Turn, &[&sight.turn]), (Style::Strong, Role::Ink));
-    let spent = if marching { 0 } else { desk.draft.cost() };
-    for (name, value, alarming) in facts(sight, spent) {
-        let fact = kit.group(bar, row(7.0));
-        kit.say(fact, (name, &[]), (Style::Small, Role::Faint));
-        kit.text(fact, value, (Style::Strong, if alarming { Role::Accent } else { Role::Ink }));
+    let none = Orders::default();
+    goods(&mut kit, bar, (sight, if marching { &none } else { &desk.draft }));
+    let last = kit.group(bar, row(8.0));
+    if *stage.get() == Stage::Orders {
+        let words = kit.speech.say(Words::Realm);
+        let role = if desk.at_realm { Role::Accent } else { Role::Raised };
+        kit.act(last, (role, words), Desk::turn_to_realm);
     }
-    kit.go(bar, Words::Menu, Page::Pause);
+    kit.go(last, Words::Menu, Page::Pause);
     if *stage.get() != Stage::Over {
         end_of_turn(&mut kit, &desk, *stage.get());
     }
 }
 
-/// What the person has: names, values and whether to worry.
-fn facts(sight: &Sight, spent: u32) -> [(Words, String, bool); 4] {
+/// What the person has once the orders are paid, and how much it changes each turn.
+fn goods(kit: &mut Kit, bar: Entity, (sight, orders): (&Sight, &Orders)) {
     let world = sight.known_world();
-    let income = world.income(Table::ME);
-    let fed = i64::from(income.food) - i64::from(world.appetite(Table::ME));
+    let ledger = world.ledger(Table::ME, orders);
+    let left = orders.left(sight.stores);
+    let (food, gold) = ledger.steady();
+    let hungry = ledger.next().0 < 0;
+    let recruits: u32 = orders.recruits.values().sum();
     let regions = sight.sizes[Table::ME.index()];
-    let gold = sight.stores.gold.saturating_sub(spent);
-    [
-        (Words::Food, format!("{} ({fed:+})", sight.stores.food), fed < 0),
-        (Words::Gold, format!("{gold} (+{})", income.gold), false),
-        (Words::Army, world.army(Table::ME).to_string(), false),
-        (Words::Regions, format!("{regions} / {}", land_to_win(sight.world, 1)), false),
-    ]
+    let goal = land_to_win(sight.world, 1);
+    let coming = if recruits > 0 { format!("+{recruits}") } else { String::new() };
+    for (words, icon, (value, change), alarming) in [
+        (Words::Food, Some(Icon::Food), (left.food.to_string(), format!("{food:+}")), hungry),
+        (Words::Gold, Some(Icon::Gold), (left.gold.to_string(), format!("{gold:+}")), false),
+        (Words::Army, Some(Icon::Soldier), (world.army(Table::ME).to_string(), coming), false),
+        (Words::Regions, None, (format!("{regions} / {goal}"), String::new()), false),
+    ] {
+        let fact = kit.group(bar, Node { flex_wrap: FlexWrap::NoWrap, ..row(8.0) });
+        if let Some(icon) = icon {
+            kit.icon(fact, icon, 32.0);
+        }
+        let side = kit.group(fact, column(0.0));
+        kit.say(side, (words, &[]), (Style::Small, Role::Faint));
+        let line = kit.group(side, Node { flex_wrap: FlexWrap::NoWrap, ..row(6.0) });
+        let role = if alarming { Role::Alarm } else { Role::Ink };
+        kit.text(line, value, (Style::Strong, role));
+        if !change.is_empty() {
+            kit.text(line, change, (Style::Small, if alarming { role } else { Role::Faint }));
+        }
+    }
 }
 
 fn end_of_turn(kit: &mut Kit, desk: &Desk, stage: Stage) {

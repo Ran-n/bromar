@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.873267
-+ Revised: 	2026/12/28 02:02:28.272885
++ Revised: 	2026/12/28 14:04:49.058223
 */
 
 //! The game on the table and what the person is doing with it.
@@ -92,6 +92,8 @@ pub struct Desk {
     pub chosen: Option<RegionId>,
     /// Where the march being prepared goes.
     pub aim: Option<RegionId>,
+    /// Whether the panel of the whole realm is open.
+    pub at_realm: bool,
     /// The next click says where soldiers go, also on the person's own land.
     pub moving: bool,
     pub news: Vec<Event>,
@@ -171,6 +173,7 @@ impl Desk {
             draft,
             chosen: still.then_some(home),
             aim: None,
+            at_realm: false,
             moving: false,
             news,
             past: Vec::new(),
@@ -212,6 +215,7 @@ impl Desk {
             return;
         }
         self.chosen = Some(region);
+        self.at_realm = false;
         self.aim = None;
         self.moving = false;
     }
@@ -318,12 +322,19 @@ impl Desk {
         mine.filter(move |region| self.idle(*region) > 0 && foreign(*region))
     }
 
+    /// Opens the panel of the whole realm, or closes it.
+    pub const fn turn_to_realm(&mut self) {
+        self.at_realm = !self.at_realm;
+        self.moving = false;
+    }
+
     /// Chooses the next region that waits for orders.
     pub fn next_waiting(&mut self) {
         let after = |region: &RegionId| self.chosen.is_none_or(|chosen| *region > chosen);
         let next = self.waiting().find(after).or_else(|| self.waiting().next());
         if next.is_some() {
             self.chosen = next;
+            self.at_realm = false;
             self.aim = None;
             self.moving = false;
         }

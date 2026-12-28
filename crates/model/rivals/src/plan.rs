@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.173056
-+ Revised: 	2026/12/28 02:02:25.276342
++ Revised: 	2026/12/28 14:04:48.069661
 */
 
 //! What a rival orders in a turn.
@@ -13,7 +13,7 @@ use crate::diplomacy::would_betray;
 use crate::skill::Skill;
 use crate::temper::Temper;
 use bromar_rules::{Game, Lean, March, Orders, PlayerId, Sight, Works, defence, land_to_win, pace};
-use bromar_steward::{Front, fitting_lean, forward, most_fed, muster_places, works_place};
+use bromar_steward::{Front, fitting_lean, forward, most_fed, works_place};
 use bromar_world::{Atlas, RegionId};
 use std::cmp::Reverse;
 
@@ -25,6 +25,9 @@ pub fn plan(sight: &Sight, atlas: &Atlas, skill: Skill) -> Orders {
     mind.attack();
     if skill == Skill::Fierce {
         mind.follow_through();
+    }
+    if skill != Skill::Gentle {
+        mind.gather_for_an_assault();
     }
     mind.gather_at_the_border();
     mind.build();
@@ -159,6 +162,38 @@ impl<'a> Mind<'a> {
         }
     }
 
+    /// Brings soldiers from the whole realm next to the best target that no single border is strong
+    /// enough to take, if all of them together are.
+    fn gather_for_an_assault(&mut self) {
+        let Some((camp, need)) = self.targets().iter().find_map(|target| self.camp(target)) else {
+            return;
+        };
+        let steps = self.atlas.steps_from(&[camp]);
+        let mut near = self.world.connected(self.atlas, camp);
+        near.retain(|region| *region != camp);
+        near.sort_by_key(|region| (steps[region.index()], *region));
+        // Some more than it takes, because the other side does not sleep.
+        let mut missing = (need + need / 4).saturating_sub(self.free(camp));
+        for from in near {
+            let troops = missing.min(self.free(from));
+            self.send(March { from, to: camp, troops });
+            missing -= troops;
+        }
+    }
+
+    /// Where to gather against a target that is not attacked yet, and the soldiers it takes.
+    fn camp(&self, target: &Target) -> Option<(RegionId, u32)> {
+        if self.orders.marches.iter().any(|march| march.to == target.region) {
+            return None;
+        }
+        let around = self.atlas.around(target.region).iter().copied();
+        let mine = around.filter(|region| self.front().owns(*region));
+        let camp = mine.max_by_key(|region| (self.free(*region), Reverse(*region)))?;
+        let near = self.world.connected(self.atlas, camp);
+        let ready: u32 = near.iter().map(|region| self.free(*region)).sum();
+        (ready >= target.need).then_some((camp, target.need))
+    }
+
     /// Sends soldiers with nothing to do to the border.
     fn gather_at_the_border(&mut self) {
         let marches = forward(&self.front(), &self.idle, None);
@@ -205,8 +240,14 @@ impl<'a> Mind<'a> {
         gold = gold * self.skill.thrift() / 10;
         let mut fed = most_fed(&self.world, self.me);
         let front = self.front();
-        let mut places = muster_places(&front, None);
-        places.retain(|region| front.is_border(*region));
+        let mut places: Vec<_> =
+            self.mine.iter().copied().filter(|region| front.is_border(*region)).collect();
+        // Where the strongest army is, not where most are lacking: soldiers spread evenly hold every
+        // border and break none, and then a game never ends.
+        places.sort_by_key(|region| {
+            let castle = self.world.land(*region).castle;
+            (Reverse(front.threat(*region)), Reverse(castle), *region)
+        });
         for region in places {
             let troops = self.world.muster(region).min(gold / pace::RECRUIT).min(fed);
             if troops > 0 {

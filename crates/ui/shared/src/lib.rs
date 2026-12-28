@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.973334
-+ Revised: 	2026/12/28 12:11:18.823698
++ Revised: 	2026/12/28 14:04:49.095844
 */
 
 //! What the map and the panels share: the game on the table, colours, letters and buttons.
@@ -10,6 +10,7 @@ pub mod button;
 pub mod canvas;
 pub mod desk;
 pub mod flags;
+pub mod icons;
 pub mod languages;
 pub mod licence;
 pub mod pages;
@@ -98,6 +99,7 @@ impl Plugin for SharedPlugin {
         theme::build(app);
         button::build(app);
         flags::build(app);
+        icons::build(app);
         languages::build(app);
         desk::build(app);
         licence::build(app);

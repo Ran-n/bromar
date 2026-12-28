@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.612479
-+ Revised: 	2026/12/28 02:02:25.799144
++ Revised: 	2026/12/28 14:04:48.169725
 */
 
 //! What a player wants to happen this turn.
@@ -174,12 +174,11 @@ impl Game {
         before[from.index()] = Some(from);
         let mut line = VecDeque::from([from]);
         while let Some(here) = line.pop_front() {
-            for next in atlas.around(here) {
-                if before[next.index()].is_none() && self.land(*next).owner == owner {
-                    before[next.index()] = Some(here);
-                    line.push_back(*next);
-                }
-            }
+            let fresh =
+                |next: &RegionId| before[next.index()].is_none() && self.land(*next).owner == owner;
+            let next: Vec<_> = atlas.around(here).iter().copied().filter(fresh).collect();
+            next.iter().for_each(|next| before[next.index()] = Some(here));
+            line.extend(next);
         }
         before
     }

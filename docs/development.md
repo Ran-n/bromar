@@ -14,6 +14,7 @@ bromar/
 │   │   ├── rivals/          the players that the computer plays, and a game with them
 │   │   ├── save/            a game written down, and read back
 │   │   ├── sound/           every effect and tune, computed from notes
+│   │   ├── steward/         the plan of a realm: fills in the orders of each turn
 │   │   └── language/        every text, in Galician and English
 │   ├── platform/
 │   │   ├── licence/         which licence server and keys count, and what its answers mean
@@ -75,7 +76,7 @@ In the data folder of the person signed in; on Windows, `%APPDATA%\Bromar\data`:
 
 | File | What it holds |
 | --- | --- |
-| `settings.json` | Every choice: language, look, volumes, the last setup, updates |
+| `settings.json` | Every choice: language, look, volumes, the last setup and plan, updates |
 | `games/game-N.json` | A saved game, with the orders of the turn that is not over |
 
 A saved game carries the number of its format. A game from a newer format is not opened, and the updater then looks for

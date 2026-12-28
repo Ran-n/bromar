@@ -15,15 +15,16 @@ use bevy::render::render_resource::{TextureFormat, TextureUsages};
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
 use bromar_language::Language::{self, English, Galician};
 use bromar_rivals::{Setup, Skill, Table, plan};
-use bromar_rules::{Offer, PactKind, PlayerId};
+use bromar_rules::{March, Offer, PactKind, PlayerId};
 use bromar_save::{Summary, Unreadable};
+use bromar_steward::Plan;
 use bromar_storage::Look::{self, OldAtlas, Painted, WarRoom};
 use bromar_storage::{GameId, Scheme};
 use bromar_ui_shared::shelf::{Kept, Shelf, Trouble};
 use bromar_ui_shared::upkeep::Upkeep;
 use bromar_ui_shared::{Choice, Desk, Page, Permit, Prefs, Speech, Stage};
 use bromar_updater::{HttpError, ReleaseError, SourceFailure, State, Version};
-use bromar_world::{Atlas, World};
+use bromar_world::{Atlas, RegionId, World};
 use licence::Said::{self, *};
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
@@ -38,6 +39,9 @@ enum Shot {
     FirstTurn,
     Attack,
     Marching,
+    Realm,
+    Region,
+    LongMarch,
     Treaties,
     Later(World),
     Broken,
@@ -50,8 +54,8 @@ enum Shot {
     Licence(Said),
 }
 use Shot::{
-    Attack, Broken, Fetching, FirstTurn, Later, Licence, Marching, Offered, Open, Over, Start,
-    Treaties, Unreached,
+    Attack, Broken, Fetching, FirstTurn, Later, Licence, LongMarch, Marching, Offered, Open, Over,
+    Realm, Region, Start, Treaties, Unreached,
 };
 
 const LIGHT: Scheme = Scheme::Light;
@@ -75,6 +79,16 @@ const SCENES: &[(Shot, Language, Look, Scheme)] = &[
     (Attack, Galician, Painted, LIGHT),
     (Attack, English, OldAtlas, LIGHT),
     (Attack, Galician, WarRoom, DARK),
+    (Realm, English, Painted, LIGHT),
+    (Realm, Galician, Painted, DARK),
+    (Realm, Galician, OldAtlas, LIGHT),
+    (Realm, English, OldAtlas, DARK),
+    (Realm, English, WarRoom, LIGHT),
+    (Realm, Galician, WarRoom, DARK),
+    (Region, Galician, Painted, LIGHT),
+    (Region, English, WarRoom, DARK),
+    (LongMarch, English, Painted, LIGHT),
+    (LongMarch, Galician, OldAtlas, DARK),
     (Marching, English, Painted, DARK),
     (Marching, English, OldAtlas, DARK),
     (Treaties, English, WarRoom, LIGHT),
@@ -273,13 +287,26 @@ fn kept() -> Vec<Kept> {
 /// A game in the state that the scene shows.
 fn desk(scene: Shot) -> Desk {
     let world = if let Later(world) = scene { world } else { World::Few };
-    let mut desk = Desk::new(Atlas::of(world), setup(world));
+    let mut desk = Desk::new(Atlas::of(world), setup(world), Plan::default());
     match scene {
         Attack => {
             let near = desk.table.atlas.around(desk.chosen.expect("a home")).to_vec();
             near.first().iter().for_each(|region| desk.click(**region));
         }
         Marching => play(&mut desk, 7),
+        Realm => {
+            play(&mut desk, 9);
+            desk.at_realm = true;
+        }
+        Region => {
+            play(&mut desk, 9);
+            desk.next_waiting();
+            desk.chosen.iter().for_each(|region| desk.table.plan.flag = Some(*region));
+        }
+        LongMarch => {
+            play(&mut desk, 9);
+            march_far(&mut desk);
+        }
         Treaties => {
             desk.partner = Some(PlayerId(2));
             desk.propose(PactKind::Trade, Table::ME);
@@ -295,6 +322,23 @@ fn desk(scene: Shot) -> Desk {
         _ => {}
     }
     desk
+}
+
+/// Sends soldiers from one end of the land to the other.
+fn march_far(desk: &mut Desk) {
+    desk.plan_anew(|plan| plan.forward = false);
+    let world = desk.sight.known_world();
+    let mine = || world.world.regions().filter(|region| desk.owns(*region));
+    let far = mine()
+        .filter(|from| desk.idle(*from) > 0)
+        .flat_map(|from| mine().map(move |to| (from, to)));
+    let long = |(from, to): &(RegionId, RegionId)| {
+        let march = March { from: *from, to: *to, troops: 1 };
+        world.route(&desk.table.atlas, (Table::ME, &march)).len()
+    };
+    let Some((from, to)) = far.max_by_key(long) else { return };
+    desk.chosen = Some(from);
+    desk.point_at(to);
 }
 
 /// Lets a rival's mind play for the person.

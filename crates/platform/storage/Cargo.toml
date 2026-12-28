@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/27 21:30:49.142431
-#+ Revised: 	2026/12/28 02:02:26.707975
+#+ Revised: 	2026/12/28 14:04:48.384351
 # ------------------------------------------------------------------------------
 
 [package]
@@ -19,6 +19,7 @@ workspace = true
 
 [dependencies]
 bromar-rivals = { workspace = true }
+bromar-steward = { workspace = true }
 directories = "6"
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.296929
-+ Revised: 	2026/12/27 21:30:51.296929
++ Revised: 	2026/12/28 14:04:48.913122
 */
 
 //! The chosen region and the orders for it.
@@ -10,7 +10,8 @@ use crate::kit::{Kit, column, row};
 use bevy::prelude::*;
 use bromar_language::Text as Words;
 use bromar_rivals::Table;
-use bromar_rules::{Forecast, Land, March, pace};
+use bromar_rules::{Forecast, Land, Lean, March, Works, pace};
+use bromar_ui_shared::icons::Icon;
 use bromar_ui_shared::theme::{Role, Style};
 use bromar_ui_shared::{Desk, Stage};
 use bromar_world::{RegionId, Terrain};
@@ -26,6 +27,10 @@ pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
         width: px(450),
         ..column(9.0)
     };
+    if desk.at_realm {
+        crate::realm::lay_out(&mut kit, &desk);
+        return;
+    }
     let panel = kit.panel(node);
     let Some(region) = desk.chosen else {
         kit.say(panel, (Words::PickRegion, &[]), (Style::Body, Role::Ink));
@@ -37,8 +42,9 @@ pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
         kit.say(panel, (Words::Dark, &[]), (Style::Body, Role::Faint));
         return;
     };
-    describe(&mut kit, panel, (region, land));
+    describe(&mut kit, panel, (&desk, region, land));
     if desk.owns(region) {
+        work(&mut kit, panel, (&desk, region, land));
         raise(&mut kit, panel, (&desk, region));
         match desk.march() {
             Some(march) => prepare(&mut kit, panel, (&desk, march)),
@@ -47,7 +53,7 @@ pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
     }
 }
 
-fn describe(kit: &mut Kit, panel: Entity, (region, land): (RegionId, &Land)) {
+fn describe(kit: &mut Kit, panel: Entity, (desk, region, land): (&Desk, RegionId, &Land)) {
     let line = kit.group(panel, row(8.0));
     kit.swatch(line, land.owner);
     let (words, name) = match land.owner {
@@ -57,16 +63,59 @@ fn describe(kit: &mut Kit, panel: Entity, (region, land): (RegionId, &Land)) {
     };
     kit.say(line, (words, &[&name]), (Style::Strong, Role::Ink));
     kit.say(line, (Words::Soldiers, &[&land.troops]), (Style::Body, Role::Ink));
-    let gives = region.region();
+    let gives = desk.harvest(region);
     let small = (Style::Small, Role::Faint);
-    kit.say(panel, (Words::Gives, &[&gives.food, &gives.gold]), small);
+    let line = kit.group(panel, row(12.0));
+    kit.say(line, (Words::Gives, &[]), small);
+    for (icon, amount) in [(Icon::Food, gives.food), (Icon::Gold, gives.gold)] {
+        kit.amount(line, icon, (&amount.to_string(), (Style::Strong, Role::Ink)));
+    }
+    match land.works {
+        None => {}
+        Some(Works::Farm) => kit.say(panel, (Words::HasFarm, &[&pace::WORKS_GIVE]), small),
+        Some(Works::Mine) => kit.say(panel, (Words::HasMine, &[&pace::WORKS_GIVE]), small),
+    }
     if land.castle {
         kit.say(panel, (Words::Castle, &[]), small);
     }
-    match gives.terrain {
+    match region.region().terrain {
         Terrain::Open => {}
         Terrain::Wild => kit.say(panel, (Words::Wild, &[]), small),
         Terrain::Mountains => kit.say(panel, (Words::Mountains, &[]), small),
+    }
+}
+
+/// What people here work at, and a farm or a mine.
+fn work(kit: &mut Kit, panel: Entity, (desk, region, land): (&Desk, RegionId, &Land)) {
+    let line = kit.group(panel, row(7.0));
+    kit.say(line, (Words::WorkHere, &[]), (Style::Body, Role::Ink));
+    for (focus, words) in [
+        (None, Words::AsRealm),
+        (Some(Lean::GOLD), Words::Gold),
+        (Some(Lean::EVEN), Words::Both),
+        (Some(Lean::FOOD), Words::Food),
+    ] {
+        let role = if focus == desk.focus(region) { Role::Accent } else { Role::Raised };
+        let words = kit.speech.say(words);
+        kit.act(line, (role, words), move |desk| desk.set_focus(region, focus));
+    }
+    if land.works.is_some() {
+        return;
+    }
+    let ordered = desk.draft.works.get(&region).copied();
+    let rich = ordered.is_some() || desk.purse() >= pace::WORKS;
+    let line = kit.group(panel, row(7.0));
+    for (works, offer, done) in [
+        (Works::Farm, Words::BuildFarm, Words::FarmOrdered),
+        (Works::Mine, Words::BuildMine, Words::MineOrdered),
+    ] {
+        if ordered == Some(works) {
+            let words = kit.speech.say(done);
+            kit.act(line, (Role::Accent, words), move |desk| desk.improve(region, works));
+        } else if rich {
+            let words = kit.speech.say_with(offer, &[&pace::WORKS_GIVE, &pace::WORKS]);
+            kit.act(line, (Role::Raised, &words), move |desk| desk.improve(region, works));
+        }
     }
 }
 
@@ -98,11 +147,25 @@ fn raise(kit: &mut Kit, panel: Entity, (desk, region): (&Desk, RegionId)) {
 fn hint(kit: &mut Kit, panel: Entity, (desk, region): (&Desk, RegionId)) {
     if desk.moving {
         kit.say(panel, (Words::MoveHint, &[]), (Style::Strong, Role::Accent));
-    } else if desk.idle(region) > 0 {
-        kit.say(panel, (Words::MarchHint, &[]), (Style::Body, Role::Ink));
-        let words = kit.speech.say(Words::Move);
-        kit.act(panel, (Role::Raised, words), |desk| desk.moving = true);
+        return;
     }
+    let idle = desk.idle(region) > 0;
+    if idle {
+        kit.say(panel, (Words::MarchHint, &[]), (Style::Body, Role::Ink));
+    }
+    let line = kit.group(panel, row(7.0));
+    if idle {
+        let words = kit.speech.say(Words::Move);
+        kit.act(line, (Role::Raised, words), |desk| desk.moving = true);
+    }
+    if desk.can_gather(region) {
+        let words = kit.speech.say(Words::BringAll);
+        kit.act(line, (Role::Raised, words), move |desk| desk.gather(region));
+    }
+    let here = desk.plan().flag == Some(region);
+    let words = kit.speech.say(if here { Words::TakeFlag } else { Words::PlantFlag });
+    let role = if here { Role::Accent } else { Role::Raised };
+    kit.act(line, (role, words), move |desk| desk.plant_flag(region));
 }
 
 /// The march being prepared, and how it would end.

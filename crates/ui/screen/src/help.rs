@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:01:50.312333
-+ Revised: 	2026/12/28 01:01:50.312333
++ Revised: 	2026/12/28 14:04:48.697794
 */
 
 //! How the game is played, on one page.
@@ -12,14 +12,16 @@ use bromar_language::Text as Words;
 use bromar_ui_shared::theme::{Role, Style};
 use bromar_ui_shared::{Page, Stage};
 
-const LEFT: [(Words, Words); 4] = [
+const LEFT: [(Words, Words); 5] = [
     (Words::HelpGoalTitle, Words::HelpGoal),
     (Words::HelpTurnTitle, Words::HelpTurn),
+    (Words::HelpMoveTitle, Words::HelpMove),
     (Words::HelpFightTitle, Words::HelpFight),
     (Words::HelpKeysTitle, Words::HelpKeys),
 ];
-const RIGHT: [(Words, Words); 3] = [
+const RIGHT: [(Words, Words); 4] = [
     (Words::HelpFoodTitle, Words::HelpFoodText),
+    (Words::HelpRealmTitle, Words::HelpRealm),
     (Words::HelpDarkTitle, Words::HelpDark),
     (Words::HelpPactTitle, Words::HelpPact),
 ];

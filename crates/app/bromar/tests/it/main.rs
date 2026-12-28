@@ -8,6 +8,7 @@
 
 mod licence;
 mod mouse;
+mod realm;
 mod saving;
 mod sounds;
 mod trial;
@@ -25,6 +26,7 @@ use bromar_language::Language;
 use bromar_licence::Client;
 use bromar_licence::test_support::Computer;
 use bromar_rules::PactKind;
+use bromar_steward::{Plan, Shares, Work};
 use bromar_storage::Storage;
 use bromar_ui_shared::{Choice, Desk, Page, Prefs, Speech, Stage};
 use bromar_world::{Atlas, RegionId, World};
@@ -135,10 +137,15 @@ fn every_text_follows_the_language_and_it_is_remembered() {
     assert_eq!(again.world().resource::<Speech>().0, Language::Galician);
 }
 
+/// A plan that orders nothing by itself.
+fn by_hand() -> Plan {
+    Plan { shares: Shares::NONE, work: Work::ByHand, forward: false, ..Plan::default() }
+}
+
 fn desk() -> Desk {
     let mut setup = Choice::default().0;
     setup.seed = 5;
-    Desk::new(Atlas::of(World::Few), setup)
+    Desk::new(Atlas::of(World::Few), setup, by_hand())
 }
 
 #[test]

@@ -81,6 +81,20 @@ window can't be closed.
 The icon is set from the main thread: Bevy runs systems on any thread, and only the main one knows the open windows. On
 Windows it comes from the program itself, which has a drawing for each size.
 
+## Running the realm
+
+Food and gold were always one store for the whole realm, but recruits were raised region by region, so it did not feel
+like one. The plan (`bromar-steward`) shares new gold between soldiers, castles, farms and mines, and savings. It counts
+in tenths of a piece of gold: a tenth of a small income would never come to anything otherwise.
+
+- **A plan only fills in orders.** Everything it does is an order that a person could give, seen before the turn ends and
+  changed or taken back like any other. The rivals have the same orders, so it is no advantage.
+- **It sees what the player sees.** Danger is what stands next to the border in sight.
+- **Soldiers cross connected land in one turn, but arrive after the fights.** Moving them step by step was clicking
+  without a decision. If they arrived before the fights, a reserve in the middle would defend every border at once.
+- **Work changes the harvest instead of adding to it**, two pieces at most in each region. The land still matters.
+- **The market gives one for two**, so it helps in need and never pays as a habit.
+
 ## The licence
 
 Bromar needs a licence key from Clavren, Breren's licence server. Without one it can be tried for as long as the server

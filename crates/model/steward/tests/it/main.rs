@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:33:02.060339
-+ Revised: 	2026/12/28 12:33:02.060339
++ Revised: 	2026/12/28 14:04:48.345202
 */
 
 //! Lets the steward run small realms.
 
 use bromar_rules::{Game, Goods, Land, Lean, March, Orders, PlayerId, Sight, Swap, Works, pace};
-use bromar_steward::{Plan, Shares, Work, arrange, close};
+use bromar_steward::{Plan, Purpose, Shares, Work, arrange, close};
 use bromar_world::{Atlas, RegionId, World};
 
 const ME: PlayerId = PlayerId(0);
@@ -97,7 +97,8 @@ fn soldiers_go_where_danger_is_or_to_the_flag() {
 
 #[test]
 fn no_more_are_raised_than_can_eat() {
-    let mut realm = Realm::new(500).planned(only(Shares::WAR));
+    // Enough soldiers that food ends before the places to raise more do.
+    let mut realm = Realm::new(500).put(ME, "iberia", 30).planned(only(Shares::WAR));
     realm.game.stores[0].food = 0;
     let raised: u32 = realm.arrange().recruits.values().sum();
     let fed = realm.game.income(ME).food * pace::FED_BY_ONE;
@@ -173,4 +174,13 @@ fn idle_soldiers_leave_the_inner_land() {
     let flag = Plan { flag: Some(place("isles")), ..forward };
     let marches = realm.planned(flag).arrange().marches;
     assert!(marches.contains(&March { from: place("gaul"), to: place("isles"), troops: 7 }));
+}
+
+#[test]
+fn a_larger_share_takes_from_the_savings_and_then_from_the_largest() {
+    let set = |purpose, tenths| Shares::EVEN.with(purpose, tenths);
+    assert_eq!(set(Purpose::Castles, 2), Shares { castles: 2, ..Shares::EVEN });
+    assert_eq!(set(Purpose::Works, 5), Shares { soldiers: 4, castles: 1, works: 5 });
+    assert_eq!(set(Purpose::Soldiers, 99), Shares { soldiers: 10, castles: 0, works: 0 });
+    assert_eq!(set(Purpose::Soldiers, 0).saved(), 7);
 }
