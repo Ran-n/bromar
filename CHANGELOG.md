@@ -25,4 +25,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added a chart of how much land each player held, at the end of a game.
 - Added updates inside the game: it finds a new version, checks its signature, installs it and starts again.
 - Added an installer and a portable program for Windows.
+- Added an icon of its own: an octopus that holds the world.
 - Added Galician and English.
