@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Everything but the settings, the about page and updates is locked without a licence, or once the trial is over. Games saved by 0.1.0 are kept and open again with a key.
 - The settings scroll when they do not fit on the screen.
 - The privacy part of the README lists everything that is sent for the trial, the licence and updates, and to whom.
+- The build takes Clavren's client 0.9.0 from the commit that its tag names since 2026-12-29, so that it can be fetched on any computer.
 
 ### Fixed
 
