@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.512199
-+ Revised: 	2026/12/28 18:44:21.250175
++ Revised: 	2026/12/29 12:02:10.312027
 */
 
 //! Plays the whole game without a window or a graphics card.
@@ -181,6 +181,15 @@ fn a_march_against_a_partner_is_pointed_out() {
     assert_eq!(desk.reply.expect("an answer").refusal, None);
     assert_eq!(desk.victim(place("gaul")), Some(rival));
     assert_eq!(desk.victim(place("maghreb")), None);
+    // Its price takes the gold of the recruits, and they come back with the peace.
+    desk.recruit((place("iberia"), Kind::Foot), 2);
+    let peaceful = desk.draft.clone();
+    desk.click(place("iberia"));
+    desk.click(place("gaul"));
+    assert_eq!(desk.draft.marches.len(), 1);
+    assert!(desk.draft.recruits.is_empty() && desk.purse() == 0);
+    desk.send(0);
+    assert_eq!(desk.draft, peaceful);
 }
 
 #[test]

@@ -50,7 +50,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Fixed the treaties of a rival, which could cover the button that ends the turn on small screens.
 - Fixed the wheel, which moved the map too when it rolled a list, and lists that went back to their top at every press.
 - Fixed the price of breaking a treaty, which cost nothing when the gold was spent in the same turn.
-- Fixed a game that the disk refused after one left it: it is now tried again until it is saved.
+- Fixed a game, or its deletion, that the disk refused after one left it: it is now tried again until it is done.
 - Fixed arrows and sea lanes that grew as thick as the land when one came closer.
 
 ## [0.1.0] - 2026-12-28

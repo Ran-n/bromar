@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.873267
-+ Revised: 	2026/12/29 11:17:43.817832
++ Revised: 	2026/12/29 12:02:11.919231
 */
 
 //! The game on the table and what the person is doing with it.
@@ -114,6 +114,8 @@ pub struct Desk {
     pub reply: Option<Reply>,
     /// The orders and the plan before each change, for taking changes back.
     past: Vec<(Orders, Plan)>,
+    /// The orders before and after the price of a broken treaty took their gold.
+    pub(crate) given_up: Option<(Orders, Orders)>,
 }
 
 /// How far the armies on screen have come, from 0 to 1.
@@ -187,6 +189,7 @@ impl Desk {
             moving: false,
             news,
             past: Vec::new(),
+            given_up: None,
             partner: None,
             secret: false,
             reply: None,
@@ -208,8 +211,7 @@ impl Desk {
     /// Gold that is not spent yet.
     #[must_use]
     pub fn purse(&self) -> u32 {
-        let treason = self.draft.treason(&self.sight.known_world(), Table::ME);
-        self.draft.left(self.sight.stores).gold.saturating_sub(treason)
+        self.draft.left(self.sight.stores).gold.saturating_sub(self.treason())
     }
 
     /// The march being prepared.
@@ -281,6 +283,7 @@ impl Desk {
         } else {
             self.aim = None;
         }
+        self.weigh_treason();
         if self.draft == before {
             self.past.pop();
         }
@@ -338,6 +341,7 @@ impl Desk {
     pub fn undo(&mut self) {
         if let Some(before) = self.past.pop() {
             (self.draft, self.table.plan) = before;
+            self.given_up = None;
             self.aim = None;
             self.moving = false;
         }
@@ -372,12 +376,12 @@ impl Desk {
                 continue;
             }
             let mut tried = self.draft.clone();
-            for march in wanted.iter().filter(|march| march.to == to) {
-                let troops = march.troops.within(self.idle(march.from));
-                if !troops.is_empty() {
-                    tried.marches.push(March { troops, ..*march });
-                }
-            }
+            let there = wanted.iter().filter(|march| march.to == to);
+            let there = there.map(|march| March {
+                troops: march.troops.within(self.idle(march.from)),
+                ..*march
+            });
+            tried.marches.extend(there.filter(|march| !march.troops.is_empty()));
             let [worst, _] = self.sight.outlook(&self.table.atlas, &tried, to);
             if matches!(worst, Forecast::Ours(_)) {
                 self.draft = tried;
@@ -417,6 +421,17 @@ impl Desk {
         self.table.game.bound(Table::ME, owner).then_some(owner)
     }
 
+    /// The partner whose land a march crosses into the dark, who may hold that land too.
+    #[must_use]
+    pub fn perhaps_victim(&self, march: March) -> Option<PlayerId> {
+        let atlas = &self.table.atlas;
+        if self.sight.land(march.to).is_some() || atlas.touch(march.from, march.to) {
+            return None;
+        }
+        let between = atlas.around(march.from).iter().filter(|way| atlas.touch(**way, march.to));
+        between.filter_map(|way| self.victim(*way)).next()
+    }
+
     /// Proposes a treaty to the rival on show. In a tribute, `payer` pays.
     pub fn propose(&mut self, kind: PactKind, payer: PlayerId) {
         let Some(to) = self.partner else { return };
@@ -444,6 +459,7 @@ impl Desk {
         self.look_again();
         self.draft = self.table.arranged();
         self.past.clear();
+        self.given_up = None;
         self.aim = None;
         self.moving = false;
         self.reply = None;

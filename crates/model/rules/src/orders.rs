@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.612479
-+ Revised: 	2026/12/29 11:49:44.568560
++ Revised: 	2026/12/29 12:02:10.536764
 */
 
 //! What a player wants to happen this turn.
@@ -106,18 +106,21 @@ impl Orders {
         let stores = game.stores[player.index()];
         let focus = self.focus.iter().filter(|(region, _)| mine(**region));
         let stances = self.stances.iter().filter(|(region, _)| mine(**region));
+        let marches = self.allowed_marches(game, atlas, player);
+        // The price of a broken treaty comes first, so that nobody spends that gold.
+        let price = Self { marches, ..Self::default() };
+        let (treason, marches) = (price.treason(game, player), price.marches);
+        let free = Stores { gold: stores.gold.saturating_sub(treason), ..stores };
         let mut allowed = Self {
-            marches: self.allowed_marches(game, atlas, player),
+            marches,
             lean: self.lean,
             surrender: self.surrender && game.victory == Victory::Conquest,
             stances: stances.map(|(region, stance)| (*region, *stance)).collect(),
             focus: focus.map(|(region, lean)| (*region, *lean)).collect(),
-            swap: self.swap.map(|swap| swap.within(stores)).filter(|swap| swap.amount > 0),
+            swap: self.swap.map(|swap| swap.within(free)).filter(|swap| swap.amount > 0),
             ..Self::default()
         };
-        // The price of a broken treaty comes first, so that nobody spends that gold on soldiers.
-        let treason = allowed.treason(game, player);
-        let mut gold = allowed.market(stores).gold.saturating_sub(treason);
+        let mut gold = allowed.market(free).gold;
         let mut pay = |price: u32| {
             let paid = gold >= price;
             gold -= if paid { price } else { 0 };

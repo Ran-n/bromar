@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.296929
-+ Revised: 	2026/12/29 11:17:43.605972
++ Revised: 	2026/12/29 12:02:11.557572
 */
 
 //! The chosen region and the orders for it.
@@ -242,5 +242,9 @@ fn prepare(kit: &mut Kit, panel: Entity, (desk, march): (&Desk, March)) {
         let name = kit.speech.player(victim);
         let look = (Style::Strong, Role::Accent);
         kit.say(panel, (Words::WouldBetray, &[&name, &pace::BETRAYAL]), look);
+    } else if let Some(host) = desk.perhaps_victim(march) {
+        let name = kit.speech.player(host);
+        let look = (Style::Strong, Role::Accent);
+        kit.say(panel, (Words::MayBetray, &[&name, &pace::BETRAYAL]), look);
     }
 }

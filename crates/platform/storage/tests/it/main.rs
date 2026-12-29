@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:43.365121
-+ Revised: 	2026/12/28 16:33:18.863738
++ Revised: 	2026/12/29 12:02:11.196130
 */
 
 //! Keeps games and choices in a folder of its own.
@@ -132,4 +132,27 @@ fn a_disk_that_refuses_is_told() {
         assert!(since.elapsed() < Duration::from_secs(20), "nobody complains");
         std::thread::yield_now();
     }
+}
+
+#[test]
+fn what_the_disk_refused_is_done_again_but_never_over_something_newer() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let storage = Storage::at(folder.path());
+    let in_the_way = folder.path().join("games");
+    std::fs::write(&in_the_way, "").expect("room on the disk");
+    let keeper = Keeper::new(storage.clone()).expect("a thread");
+    keeper.keep(GameId(1), "old".to_owned());
+    keeper.keep(GameId(2), "two".to_owned());
+    let mut failed = 0;
+    while failed < 2 {
+        failed += usize::from(keeper.failure().is_some());
+        std::thread::yield_now();
+    }
+    assert_eq!(keeper.refused(GameId(1)).as_deref(), Some("old"));
+    std::fs::remove_file(&in_the_way).expect("it was there");
+    keeper.keep(GameId(1), "new".to_owned());
+    keeper.try_again();
+    assert!(keeper.finish().is_empty());
+    assert_eq!(storage.game(GameId(1)).expect("saved"), "new");
+    assert_eq!(storage.game(GameId(2)).expect("saved"), "two");
 }

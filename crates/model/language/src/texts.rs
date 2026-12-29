@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.791361
-+ Revised: 	2026/12/29 11:17:38.655158
++ Revised: 	2026/12/29 12:02:10.378193
 */
 
 //! The texts themselves.
@@ -344,6 +344,8 @@ texts! {
     Depends: "It depends on how they defend: at best you win with {} left, at worst they hold with {}.",
         "Depende de como defendan: no mellor caso gañas e quédanche {}, no peor aguantan e quédanlles {}.";
     WeHave: "You will have {} there.", "Terás {} alí.";
+    MayBetray: "Nobody can see who holds that land. If it is {}, this breaks your treaty and costs {} gold.",
+        "Non se ve de quen é esa terra. Se é de {}, isto rompe o voso tratado e custa {} de ouro.";
     WouldBetray: "This breaks your treaty with {}. It costs {} gold, and rivals will trust you less.",
         "Isto rompe o teu tratado con {}. Cústache {} de ouro, e os rivais fiaranse menos de ti.";
 

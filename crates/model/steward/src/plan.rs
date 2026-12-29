@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:33:01.974703
-+ Revised: 	2026/12/28 15:01:53.165824
++ Revised: 	2026/12/29 12:02:10.735709
 */
 
 //! The plan of a player, and the orders that follow from it.
@@ -212,5 +212,7 @@ pub fn close(plan: &mut Plan, sight: &Sight, orders: &Orders) {
         count(orders.works.len()) * pace::WORKS,
     );
     // Gold from the market and what was overspent count as savings.
-    plan.purse = purse.after(paid).holding(orders.left(sight.stores).gold, Shares::NONE);
+    let treason = orders.treason(&sight.known_world(), sight.me);
+    let left = orders.left(sight.stores).gold.saturating_sub(treason);
+    plan.purse = purse.after(paid).holding(left, Shares::NONE);
 }

@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.876448
-+ Revised: 	2026/12/29 11:17:39.614899
++ Revised: 	2026/12/29 12:02:10.620079
 */
 
 use crate::desk::{BLUE, Desk, GOLD, RED, place};
-use bromar_rules::{Event, Offer, PactKind, Victory, pace};
+use bromar_rules::{Event, Goods, Offer, PactKind, Swap, Victory, pace};
 
 #[test]
 fn an_attack_on_a_partner_breaks_every_treaty_at_a_price() {
@@ -126,4 +126,16 @@ fn nobody_spends_the_price_of_a_broken_treaty_on_soldiers() {
     assert_eq!(ledger.treason, pace::BETRAYAL);
     desk.play();
     assert_eq!(desk.at("gaul"), (Some(RED), 1), "three gold are left for one soldier");
+}
+
+#[test]
+fn the_market_does_not_hide_gold_from_the_price_of_a_broken_treaty() {
+    let desk = Desk::new().put(RED, "gaul", 9).put(BLUE, "danube", 5);
+    let mut desk = desk.sign(PactKind::Peace, RED, BLUE).march(RED, ["gaul", "danube"], 9);
+    desk.game.stores[0].gold = 20;
+    desk.orders[0].swap = Some(Swap { sell: Goods::Gold, amount: 20 });
+    let allowed = desk.orders[0].allowed(&desk.game, &desk.atlas, RED);
+    assert_eq!(allowed.swap.map(|swap| swap.amount), Some(20 - pace::BETRAYAL));
+    desk.play();
+    assert_eq!(desk.game.stores[0].gold, desk.game.income(RED).gold, "nothing is left");
 }

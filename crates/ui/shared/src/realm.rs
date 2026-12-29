@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:35:39.395769
-+ Revised: 	2026/12/29 11:17:43.916628
++ Revised: 	2026/12/29 12:02:12.156302
 */
 
 //! What the person decides for the whole realm: the plan, the flag, what people work at, farms
@@ -14,6 +14,11 @@ use bromar_rules::{
 };
 use bromar_steward::{Front, Plan, Work, fitting_kind, most_fed, tactic_against};
 use bromar_world::RegionId;
+
+/// What costs gold or brings it.
+fn bought(orders: &Orders) -> impl PartialEq + '_ {
+    (&orders.recruits, &orders.castles, &orders.works, orders.swap)
+}
 
 impl Desk {
     #[must_use]
@@ -47,11 +52,33 @@ impl Desk {
         self.keep_within_means();
     }
 
-    /// A visit to the market can leave less than the plan counts on.
+    /// A visit to the market can leave less than the plan counts on, and so can a broken treaty.
     fn keep_within_means(&mut self) {
-        let allowed = self.draft.allowed(&self.table.game, &self.table.atlas, Table::ME);
-        let Orders { recruits, castles, works, .. } = allowed;
-        self.draft = Orders { recruits, castles, works, ..std::mem::take(&mut self.draft) };
+        let Orders { recruits, castles, works, swap, .. } = self.affordable();
+        self.draft = Orders { recruits, castles, works, swap, ..std::mem::take(&mut self.draft) };
+    }
+
+    /// Makes room for the price of a treaty that a march breaks now, or gives back what had made
+    /// room for it once no march does.
+    pub(crate) fn weigh_treason(&mut self) {
+        if self.treason() > 0 {
+            let whole = self.draft.clone();
+            self.keep_within_means();
+            if bought(&whole) != bought(&self.draft) && self.given_up.is_none() {
+                self.given_up = Some((whole, self.draft.clone()));
+            }
+        } else if let Some((whole, cut)) = self.given_up.take()
+            && bought(&cut) == bought(&self.draft)
+        {
+            let Orders { recruits, castles, works, swap, .. } = whole;
+            self.draft =
+                Orders { recruits, castles, works, swap, ..std::mem::take(&mut self.draft) };
+        }
+    }
+
+    /// Gold for the treaties that the orders break, as far as the person can tell.
+    pub(crate) fn treason(&self) -> u32 {
+        self.draft.treason(&self.sight.known_world(), Table::ME)
     }
 
     /// The attack that the plan suggests against whoever holds a region.
@@ -147,14 +174,16 @@ impl Desk {
         let stores = self.sight.stores;
         let most = match goods {
             Goods::Food => stores.food,
-            Goods::Gold => stores.gold.saturating_sub(self.draft.cost()),
+            Goods::Gold => stores.gold.saturating_sub(self.draft.cost() + self.treason()),
         };
         let amount = self.selling(goods).saturating_add_signed(change).min(most);
         let swap = Swap { sell: goods, amount }.within(stores);
         let swap = Some(swap).filter(|swap| swap.amount > 0);
         let draft = Orders { swap, ..self.draft.clone() };
         // Gold from the market may already be spent.
-        if draft.swap != self.draft.swap && draft.cost() <= draft.market(stores).gold {
+        if draft.swap != self.draft.swap
+            && draft.cost() + self.treason() <= draft.market(stores).gold
+        {
             self.note();
             self.draft = draft;
         }

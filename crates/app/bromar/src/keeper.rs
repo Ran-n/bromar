@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:58:59.684258
-+ Revised: 	2026/12/29 11:17:38.513318
++ Revised: 	2026/12/29 12:02:10.253551
 */
 
 //! Keeps the game and the person's choices on the disk, and brings them back.
@@ -17,7 +17,6 @@ use bromar_storage::{GameId, Keeper, Settings, Storage, system_language};
 use bromar_ui_shared::shelf::{Ask, Kept, Shelf, Trouble};
 use bromar_ui_shared::{Choice, Desk, Page, Permit, Prefs, Speech, Stage};
 use bromar_updater::report_newer_data;
-use std::collections::HashMap;
 use std::time::SystemTime;
 
 /// Seconds without a change before the game is written.
@@ -33,9 +32,6 @@ pub struct Disk {
     /// The number of the game on the table, once it was saved.
     game: Option<GameId>,
     written: String,
-    /// Every game saved since the start, as it should be on the disk. The disk may refuse one after
-    /// the person left it.
-    texts: HashMap<GameId, String>,
     /// The choices as they are on the disk.
     remembered: Option<Settings>,
     /// Seconds until the game is written, when something changed.
@@ -104,12 +100,12 @@ fn answer(
         match *ask {
             Ask::Open(id) => {
                 let on_disk = || disk.storage.as_ref().and_then(|storage| storage.game(id).ok());
-                let game = disk.texts.get(&id).cloned().or_else(on_disk);
+                let game =
+                    disk.keeper.as_ref().and_then(|keeper| keeper.refused(id)).or_else(on_disk);
                 commands.run_system_cached_with(lay_out, (id, game.unwrap_or_default()));
             }
             Ask::Forget(id) => {
                 shelf.0.retain(|kept| kept.id != id);
-                disk.texts.remove(&id);
                 if let Some(keeper) = &disk.keeper {
                     keeper.forget(id);
                 }
@@ -197,17 +193,11 @@ fn note_game(
 }
 
 impl Disk {
-    /// Takes nothing on the disk for granted, so that everything is written again: at once the
-    /// games that were left, and the one on the table with its next save.
-    fn write_again(&mut self) {
+    /// Lets the keeper do again what the disk refused.
+    fn try_again(&mut self) {
         self.again = None;
-        self.written.clear();
-        self.remembered = None;
-        let left = self.texts.iter().filter(|(id, _)| Some(**id) != self.game);
-        for (id, text) in left {
-            if let Some(keeper) = &self.keeper {
-                keeper.keep(*id, text.clone());
-            }
+        if let Some(keeper) = &self.keeper {
+            keeper.try_again();
         }
     }
 
@@ -232,7 +222,6 @@ impl Disk {
         shelf.0.retain(|kept| kept.id != id);
         shelf.0.insert(0, kept);
         keeper.keep(id, text.clone());
-        self.texts.insert(id, text.clone());
         self.written = text;
     }
 }
@@ -249,8 +238,7 @@ fn complain(time: Res<Time>, mut disk: ResMut<Disk>, mut trouble: ResMut<Trouble
     let Some(again) = disk.again else { return };
     disk.again = Some(again - time.delta_secs());
     if again <= 0.0 {
-        disk.write_again();
-        disk.due = Some(0.0);
+        disk.try_again();
     }
 }
 
@@ -261,9 +249,7 @@ pub fn close(
     prefs: Res<Prefs>,
     (mut disk, mut shelf): (ResMut<Disk>, ResMut<Shelf>),
 ) {
-    if disk.again.is_some() {
-        disk.write_again();
-    }
+    disk.try_again();
     if let Some(desk) = desk.filter(|_| *stage.get() != Stage::Start) {
         disk.save(&desk, &mut shelf);
     }
