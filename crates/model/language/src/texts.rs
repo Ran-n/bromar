@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:47.791361
-+ Revised: 	2026/12/28 18:44:21.525866
++ Revised: 	2026/12/29 11:17:38.655158
 */
 
 //! The texts themselves.
@@ -349,7 +349,7 @@ texts! {
 
     WorkHere: "Work", "Traballo";
     AsRealm: "As the realm", "Coma o reino";
-    Both: "Both", "As dúas";
+    Both: "Both", "Os dous";
     BuildFarm: "Farm: +{} food ({} gold)", "Granxa: +{} comida ({} ouro)";
     BuildMine: "Mine: +{} gold ({} gold)", "Mina: +{} ouro ({} ouro)";
     FarmOrdered: "Farm ordered. Undo", "Granxa encargada. Desfacer";
@@ -367,6 +367,7 @@ texts! {
     ForSoldiers: "New soldiers", "Soldados novos";
     ForCastles: "Castles", "Castelos";
     ForWorks: "Farms and mines", "Granxas e minas";
+    ForTreason: "Broken treaties", "Tratados rotos";
     FromLand: "The land gives", "A terra dá";
     FromTreaties: "Treaties", "Tratados";
     ArmyEats: "The army eats", "O exército come";

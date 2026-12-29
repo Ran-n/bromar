@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.545882
-+ Revised: 	2026/12/28 16:33:17.230123
++ Revised: 	2026/12/29 11:17:38.982968
 */
 
 //! Everything that is true at the start of a turn.
@@ -71,6 +71,9 @@ pub struct Game {
     pub victory: Victory,
     /// Who has won, once somebody has.
     pub winners: Vec<PlayerId>,
+    /// Regions that a player who thinks of the world knows nothing about. None in the true game.
+    #[serde(skip)]
+    pub dark: Vec<RegionId>,
 }
 
 impl Game {
@@ -110,6 +113,7 @@ impl Game {
             betrayals: vec![0; homes.len()],
             victory: Victory::default(),
             winners: Vec::new(),
+            dark: Vec::new(),
         }
     }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 14:09:11.910501
-+ Revised: 	2026/12/28 14:09:11.910501
++ Revised: 	2026/12/29 11:17:39.659348
 */
 
 //! A smaller army wins by how it fights: from several sides, in the right way, or against land
@@ -94,4 +94,22 @@ fn the_outlook_has_the_worst_and_the_best_end() {
     let sight = desk.game.sight(&desk.atlas, RED);
     let outlook = sight.outlook(&desk.atlas, &desk.orders[0], place("danube"));
     assert_eq!(outlook, [Forecast::Theirs(2), Forecast::Ours(1)]);
+}
+
+#[test]
+fn land_that_goes_on_in_the_dark_counts_as_supplied() {
+    // Blue holds Danube and, out of Red's sight, the land that joins it to the rest.
+    let mut desk = Desk::new().put(RED, "gaul", 8).put(BLUE, "danube", 10);
+    let gaul = desk.game.seen_by(&desk.atlas, RED);
+    let behind: Vec<_> = desk.atlas.around(place("danube")).to_vec();
+    let behind = behind.into_iter().find(|region| !gaul[region.index()]).expect("a dark one");
+    desk.game.lands[behind.index()].owner = Some(BLUE);
+    assert!(!desk.game.cut_off(&desk.atlas, place("danube")), "two hang together");
+    // One far region more would be the heartland, as far as Red could guess.
+    let known = desk.game.sight(&desk.atlas, RED).known_world();
+    assert!(!known.cut_off(&desk.atlas, place("danube")));
+    let desk = desk.march(RED, ["gaul", "danube"], 8);
+    let told = desk.game.sight(&desk.atlas, RED);
+    let told = told.forecast(&desk.atlas, &desk.orders[0], place("danube"));
+    assert!(matches!(told, Forecast::Theirs(_)), "{told:?}");
 }

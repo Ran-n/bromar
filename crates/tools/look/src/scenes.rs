@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.435225
-+ Revised: 	2026/12/28 18:44:24.045391
++ Revised: 	2026/12/29 11:17:41.370383
 */
 
 //! Sets each scene, lets it settle and takes the picture.
@@ -159,38 +159,41 @@ const SCENES: &[(Shot, Language, Look, Scheme)] = &[
     (Licence(Ending), English, WarRoom, DARK),
 ];
 
+/// The screen that the pictures are taken of.
+#[derive(Clone, Copy)]
+pub struct Screen {
+    pub width: u32,
+    pub height: u32,
+    /// How many dots of the screen make one point of the desktop.
+    pub scale: f32,
+}
+
 #[derive(Resource)]
 struct Show {
     folder: PathBuf,
     scenes: Vec<(usize, (Shot, Language, Look, Scheme))>,
     warmed: u32,
     waited: u32,
-    density: u8,
+    screen: Screen,
     picture: Handle<Image>,
 }
 
 impl Show {
     fn target(&self) -> RenderTarget {
-        let scale_factor = f32::from(self.density);
+        let scale_factor = self.screen.scale;
         RenderTarget::Image(ImageRenderTarget { handle: self.picture.clone(), scale_factor })
     }
 }
 
-/// `density` is how many dots of the screen make one point of the desktop.
-pub fn build(app: &mut App, folder: PathBuf, (only, density): (&str, u8)) {
+pub fn build(app: &mut App, folder: PathBuf, (only, screen): (&str, Screen)) {
     let format = TextureFormat::Rgba8UnormSrgb;
-    let mut picture = Image::new_target_texture(
-        1920 * u32::from(density),
-        1080 * u32::from(density),
-        format,
-        None,
-    );
+    let mut picture = Image::new_target_texture(screen.width, screen.height, format, None);
     picture.texture_descriptor.usage |= TextureUsages::COPY_SRC;
     let picture = app.world_mut().resource_mut::<Assets<Image>>().add(picture);
     let wanted = |scene: &(usize, _)| name(scene).contains(only);
     let mut scenes: Vec<_> = SCENES.iter().copied().enumerate().filter(wanted).collect();
     scenes.reverse();
-    app.insert_resource(Show { folder, scenes, warmed: 0, waited: 0, picture, density });
+    app.insert_resource(Show { folder, scenes, warmed: 0, waited: 0, picture, screen });
     // The updater and the licence must not speak over what a scene says of them.
     let quiet = |mut commands: Commands| {
         commands.remove_resource::<bromar::Renewer>();

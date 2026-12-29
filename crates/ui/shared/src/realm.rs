@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:35:39.395769
-+ Revised: 	2026/12/28 15:01:53.481020
++ Revised: 	2026/12/29 11:17:43.916628
 */
 
 //! What the person decides for the whole realm: the plan, the flag, what people work at, farms
@@ -206,9 +206,15 @@ impl Desk {
         self.sight.known_world().worked(Table::ME, &self.draft)
     }
 
+    /// The orders as far as there is gold for them. Breaking a treaty can take the gold of recruits.
+    #[must_use]
+    pub fn affordable(&self) -> Orders {
+        self.draft.allowed(&self.sight.known_world(), &self.table.atlas, Table::ME)
+    }
+
     /// What this turn brings and takes.
     #[must_use]
     pub fn ledger(&self) -> Ledger {
-        self.sight.known_world().ledger(Table::ME, &self.draft)
+        self.sight.known_world().ledger(Table::ME, &self.affordable())
     }
 }

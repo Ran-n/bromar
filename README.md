@@ -124,10 +124,10 @@ Settings › Licence shows until when it is valid, and has a **Check now** butto
   time you have played, a random code for this installation and a code for the computer. That code is made from
   Windows' own ID and can't be turned back into it. No name or email is sent. It happens when the trial starts, every
   15 minutes of play, and once a day after it ends.
-- **It goes online for the licence.** When you enter a key, the game sends it to the same server,
-  with the name of your computer and the version of the game. After that it sends a signed check
-  once a day, with the version. The saved licence, in `%APPDATA%\Breren\bromar`, is
-  encrypted for your Windows account and useless if copied elsewhere.
+- **It goes online for the licence.** When you enter a key, the game sends it to the same server, with the name of your
+  computer, its kind (such as `windows-x86_64`), the version of the game and a public key that is made for this
+  installation. After that it sends a signed check once a day, with the version. The saved licence, in
+  `%APPDATA%\Breren\bromar`, is encrypted for your Windows account and useless if copied elsewhere.
 - **It goes online for updates.** It asks GitHub and GitLab for the latest version when it starts and every hour
   after that. They see your IP address, as with any page you open there; nothing about you or your games is sent. You
   can turn this off in the settings.

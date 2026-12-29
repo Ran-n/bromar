@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.296929
-+ Revised: 	2026/12/28 19:06:12.753810
++ Revised: 	2026/12/29 11:17:43.605972
 */
 
 //! The chosen region and the orders for it.
 
 use crate::fighting;
-use crate::kit::{Kit, column, row};
+use crate::kit::{Kit, Roll, column, row};
 use bevy::prelude::*;
 use bromar_language::Text as Words;
 use bromar_rivals::Table;
@@ -62,7 +62,7 @@ fn below_news(kit: &mut Kit, desk: &Desk) -> Entity {
         ..column(14.0)
     };
     let side = kit.commands.spawn((crate::kit::Panel, side, Pickable::IGNORE)).id();
-    let told = kit.roll(side, Node { width: px(340), ..column(10.0) });
+    let told = kit.roll(side, Roll::News, Node { width: px(340), ..column(10.0) });
     crate::news::fill(kit, told, (desk, Stage::Orders));
     let node =
         Node { width: px(450), flex_shrink: 0.0, padding: UiRect::all(px(16)), ..column(9.0) };

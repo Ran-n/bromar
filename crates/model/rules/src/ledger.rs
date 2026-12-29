@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:35:39.279728
-+ Revised: 	2026/12/28 14:04:48.118504
++ Revised: 	2026/12/29 11:17:39.067889
 */
 
 //! What a turn will bring and take, before it is played.
@@ -21,6 +21,8 @@ pub struct Ledger {
     pub market: (i64, i64),
     /// Gold for soldiers, for castles, and for farms and mines.
     pub paid: [u32; 3],
+    /// Gold for treaties that the orders break.
+    pub treason: u32,
     /// What the land gives, farms and mines included.
     pub land: Stores,
     /// What trade treaties give, of each good.
@@ -43,7 +45,7 @@ impl Ledger {
     #[must_use]
     pub fn next(&self) -> (i64, i64) {
         let (food, gold) = self.steady();
-        let paid: u32 = self.paid.iter().sum();
+        let paid = self.paid.iter().sum::<u32>() + self.treason;
         (
             i64::from(self.stores.food) + self.market.0 + food,
             i64::from(self.stores.gold) + self.market.1 - i64::from(paid) + gold,
@@ -87,6 +89,7 @@ impl Game {
                 count(orders.castles.len()) * pace::CASTLE,
                 count(orders.works.len()) * pace::WORKS,
             ],
+            treason: orders.treason(self, player),
             land: Stores { food: income.food - trade, gold: income.gold - trade },
             trade,
             tribute: self.tribute(player),

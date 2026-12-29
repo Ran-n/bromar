@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.897524
-+ Revised: 	2026/12/28 14:04:48.776105
++ Revised: 	2026/12/29 11:17:43.340513
 */
 
 //! What every panel is made with.
@@ -9,20 +9,45 @@
 use bevy::ecs::system::IntoObserverSystem;
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, ScrollArea};
-use bromar_language::Text as Words;
+use bromar_language::{Language, Text as Words};
 use bromar_rules::PlayerId;
 use bromar_storage::Settings;
 use bromar_ui_shared::button::{button, small, whole_screen, worded};
+use bromar_ui_shared::flags::Flags;
 use bromar_ui_shared::icons::{Icon, Icons};
+use bromar_ui_shared::languages::named;
 use bromar_ui_shared::theme::{Fill, Letters, Role, Style, sheet};
 use bromar_ui_shared::{Desk, Page, Prefs, Speech, colour_of};
+use std::collections::HashMap;
 use std::fmt::Display;
 
 /// A panel that is laid out anew at every change.
 #[derive(Component)]
 pub struct Panel;
 
-pub fn clear(old: Query<Entity, With<Panel>>, mut commands: Commands) {
+/// A part that rolls when it needs more room than there is.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Roll {
+    Games,
+    Help,
+    News,
+    Realm,
+    Rivals,
+    Settings,
+}
+
+/// How far each part was rolled when the panels were cleared, so that a press leaves it there.
+#[derive(Resource, Default)]
+pub struct Rolled(HashMap<Roll, ScrollPosition>);
+
+pub fn clear(
+    old: Query<Entity, With<Panel>>,
+    rolls: Query<(&Roll, &ScrollPosition)>,
+    mut rolled: ResMut<Rolled>,
+    mut commands: Commands,
+) {
+    // Only what is there now: a page that was closed begins at its top.
+    rolled.0 = rolls.iter().map(|(roll, place)| (*roll, place.clone())).collect();
     old.iter().for_each(|old| commands.entity(old).despawn());
 }
 
@@ -33,6 +58,8 @@ pub struct Kit<'w, 's> {
     pub letters: Res<'w, Letters>,
     pub speech: Res<'w, Speech>,
     icons: Res<'w, Icons>,
+    flags: Res<'w, Flags>,
+    rolled: Res<'w, Rolled>,
 }
 
 /// Lays children out in a column.
@@ -81,9 +108,10 @@ impl Kit<'_, '_> {
     }
 
     /// Room for more than fits on the screen: the wheel moves it.
-    pub fn roll(&mut self, parent: Entity, node: Node) -> Entity {
+    pub fn roll(&mut self, parent: Entity, roll: Roll, node: Node) -> Entity {
         let node = Node { overflow: Overflow::scroll_y(), min_height: px(0), ..node };
-        self.commands.spawn((node, ScrollArea, ChildOf(parent))).id()
+        let place = self.rolled.0.get(&roll).cloned().unwrap_or_default();
+        self.commands.spawn((node, roll, ScrollArea, place, ChildOf(parent))).id()
     }
 
     /// A button that opens a page.
@@ -154,6 +182,18 @@ impl Kit<'_, '_> {
         action: impl IntoObserverSystem<Activate, M>,
     ) {
         let one = small(&mut self.commands, parent, &self.letters, (role, words));
+        self.commands.entity(one).observe(action);
+    }
+
+    /// A button with the flag and the own name of a language.
+    pub fn language<M: 'static>(
+        &mut self,
+        parent: Entity,
+        (role, language): (Role, Language),
+        action: impl IntoObserverSystem<Activate, M>,
+    ) {
+        let means = (&*self.letters, &*self.flags);
+        let one = named(&mut self.commands, parent, means, (role, language));
         self.commands.entity(one).observe(action);
     }
 

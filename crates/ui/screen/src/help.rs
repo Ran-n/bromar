@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:01:50.312333
-+ Revised: 	2026/12/28 14:04:48.697794
++ Revised: 	2026/12/29 11:17:43.073569
 */
 
 //! How the game is played, on one page.
 
-use crate::kit::{Kit, column, open, row};
+use crate::kit::{Kit, Roll, column, open, row};
 use bevy::prelude::*;
 use bromar_language::Text as Words;
 use bromar_ui_shared::theme::{Role, Style};
@@ -29,7 +29,7 @@ const RIGHT: [(Words, Words); 4] = [
 pub fn lay_out(stage: Res<State<Stage>>, mut kit: Kit) {
     let page = kit.page(Words::HowToPlay, 980.0);
     let node = Node { column_gap: px(34), ..default() };
-    let columns = kit.roll(page, node);
+    let columns = kit.roll(page, Roll::Help, node);
     for parts in [&LEFT[..], &RIGHT[..]] {
         let side = kit.group(columns, Node { flex_basis: px(0), flex_grow: 1.0, ..column(16.0) });
         for (title, text) in parts {

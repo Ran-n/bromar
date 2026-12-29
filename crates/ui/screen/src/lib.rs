@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.939891
-+ Revised: 	2026/12/28 18:44:24.333997
++ Revised: 	2026/12/29 11:17:43.406507
 */
 
 //! The start screen, the panels around the map and the pages that open over it.
@@ -45,6 +45,7 @@ impl Plugin for ScreenPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Facts>();
         app.init_resource::<games::Doomed>();
+        app.init_resource::<kit::Rolled>();
         app.init_resource::<about::Marks>();
         app.add_systems(PreStartup, about::load_marks);
         app.add_systems(Startup, corner);

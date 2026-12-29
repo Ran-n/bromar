@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.711923
-+ Revised: 	2026/12/28 16:33:17.692941
++ Revised: 	2026/12/29 11:17:39.515256
 */
 
 //! Carries out the orders of all players at the same time.
@@ -30,8 +30,12 @@ pub fn play_turn(game: &mut Game, atlas: &Atlas, orders: &[Orders]) -> Vec<Event
         .map(|(player, wanted)| (player, wanted.allowed(game, atlas, player)))
         .collect();
     let mut events = Vec::new();
+    let fines: Vec<_> = orders.iter().map(|(by, orders)| orders.treason(game, *by)).collect();
     betray(game, &orders, &mut events);
     let marches = depart(game, &orders);
+    for (stores, fine) in game.stores.iter_mut().zip(fines) {
+        stores.gold = stores.gold.saturating_sub(fine);
+    }
     events.extend(
         marches.iter().map(|(player, march)| Event::Marched { player: *player, march: *march }),
     );
@@ -62,8 +66,6 @@ fn betray(game: &mut Game, orders: &[(PlayerId, Orders)], events: &mut Vec<Event
     broken.dedup();
     for (by, of) in broken {
         game.pacts.retain(|pact| !pact.between(by, of));
-        let gold = &mut game.stores[by.index()].gold;
-        *gold = gold.saturating_sub(pace::BETRAYAL);
         game.betrayals[by.index()] += 1;
         events.push(Event::Betrayed { by, of });
     }

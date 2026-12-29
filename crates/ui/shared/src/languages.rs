@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.942916
-+ Revised: 	2026/12/27 21:30:51.942916
++ Revised: 	2026/12/29 11:17:43.881104
 */
 
 //! The flag that opens the list of languages.
@@ -62,16 +62,28 @@ pub fn lay_out(commands: &mut Commands, parent: Entity, (letters, flags): (&Lett
     }
 }
 
+/// A button with the flag of a language and its own name.
+pub fn named(
+    commands: &mut Commands,
+    parent: Entity,
+    (letters, flags): (&Letters, &Flags),
+    (role, language): (Role, Language),
+) -> Entity {
+    let one = button(commands, parent, role);
+    flag(commands, one, flags.of(language));
+    let ink = if role == Role::Accent { Role::AccentInk } else { Role::Ink };
+    let words = letters.style(Style::Body, ink);
+    commands.spawn((Text::new(language.own_name()), words, ChildOf(one)));
+    one
+}
+
 fn one(
     commands: &mut Commands,
     list: Entity,
     (letters, flags): (&Letters, &Flags),
     language: Language,
 ) {
-    let one = button(commands, list, Role::Raised);
-    flag(commands, one, flags.of(language));
-    let words = letters.style(Style::Body, Role::Ink);
-    commands.spawn((Text::new(language.own_name()), words, ChildOf(one)));
+    let one = named(commands, list, (letters, flags), (Role::Raised, language));
     let mark = Node { width: px(9), height: px(9), border_radius: BorderRadius::MAX, ..default() };
     let mark = (Tick(language), mark, Fill(Role::Accent), BackgroundColor(Color::NONE));
     commands.spawn((mark, ChildOf(one)));

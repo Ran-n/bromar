@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.873267
-+ Revised: 	2026/12/28 17:46:03.805549
++ Revised: 	2026/12/29 11:17:43.817832
 */
 
 //! The game on the table and what the person is doing with it.
@@ -208,7 +208,8 @@ impl Desk {
     /// Gold that is not spent yet.
     #[must_use]
     pub fn purse(&self) -> u32 {
-        self.draft.left(self.sight.stores).gold
+        let treason = self.draft.treason(&self.sight.known_world(), Table::ME);
+        self.draft.left(self.sight.stores).gold.saturating_sub(treason)
     }
 
     /// The march being prepared.
@@ -373,7 +374,9 @@ impl Desk {
             let mut tried = self.draft.clone();
             for march in wanted.iter().filter(|march| march.to == to) {
                 let troops = march.troops.within(self.idle(march.from));
-                tried.marches.push(March { troops, ..*march });
+                if !troops.is_empty() {
+                    tried.marches.push(March { troops, ..*march });
+                }
             }
             let [worst, _] = self.sight.outlook(&self.table.atlas, &tried, to);
             if matches!(worst, Forecast::Ours(_)) {

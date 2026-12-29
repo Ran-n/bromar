@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.612479
-+ Revised: 	2026/12/28 16:33:17.465692
++ Revised: 	2026/12/29 11:49:44.568560
 */
 
 //! What a player wants to happen this turn.
@@ -78,6 +78,14 @@ impl Orders {
             + count(self.works.len()) * pace::WORKS
     }
 
+    /// Gold that a player pays for breaking treaties with those whom these orders attack.
+    #[must_use]
+    pub fn treason(&self, game: &Game, by: PlayerId) -> u32 {
+        let owners = self.marches.iter().filter_map(|march| game.land(march.to).owner);
+        let victims: BTreeSet<_> = owners.filter(|of| game.bound(by, *of)).collect();
+        u32::try_from(victims.len()).unwrap_or(u32::MAX).saturating_mul(pace::BETRAYAL)
+    }
+
     /// The stores after the market.
     #[must_use]
     pub fn market(&self, stores: Stores) -> Stores {
@@ -97,21 +105,19 @@ impl Orders {
         let mine = |region: RegionId| game.land(region).owner == Some(player);
         let stores = game.stores[player.index()];
         let focus = self.focus.iter().filter(|(region, _)| mine(**region));
+        let stances = self.stances.iter().filter(|(region, _)| mine(**region));
         let mut allowed = Self {
             marches: self.allowed_marches(game, atlas, player),
             lean: self.lean,
             surrender: self.surrender && game.victory == Victory::Conquest,
-            stances: self
-                .stances
-                .iter()
-                .filter(|(r, _)| mine(**r))
-                .map(|(r, s)| (*r, *s))
-                .collect(),
+            stances: stances.map(|(region, stance)| (*region, *stance)).collect(),
             focus: focus.map(|(region, lean)| (*region, *lean)).collect(),
             swap: self.swap.map(|swap| swap.within(stores)).filter(|swap| swap.amount > 0),
             ..Self::default()
         };
-        let mut gold = allowed.market(stores).gold;
+        // The price of a broken treaty comes first, so that nobody spends that gold on soldiers.
+        let treason = allowed.treason(game, player);
+        let mut gold = allowed.market(stores).gold.saturating_sub(treason);
         let mut pay = |price: u32| {
             let paid = gold >= price;
             gold -= if paid { price } else { 0 };

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:11.154674
-+ Revised: 	2026/12/28 16:33:18.366056
++ Revised: 	2026/12/29 11:17:40.525284
 */
 
 //! Keeps games as text and plays on from them.
@@ -125,4 +125,14 @@ fn a_game_of_the_first_version_goes_on() {
     assert_eq!(old.table.game.stores, new.table.game.stores);
     let draft = old.table.arranged();
     old.table.end_turn(draft);
+}
+
+#[test]
+fn a_defence_in_another_world_is_damage() {
+    let mut saved: serde_json::Value =
+        serde_json::from_str(&text(&game(World::Few, 4))).expect("our own text");
+    saved["draft"]["stances"] = serde_json::json!({ "few/iberia": "wall" });
+    assert!(read(&saved.to_string()).is_ok());
+    saved["draft"]["stances"] = serde_json::json!({ "many/madagascar": "wall" });
+    assert!(matches!(read(&saved.to_string()), Err(Unreadable::Damaged(_))));
 }

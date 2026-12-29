@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.109434
-+ Revised: 	2026/12/28 16:50:06.230445
++ Revised: 	2026/12/29 11:17:40.919276
 */
 
 //! Checks the map that comes with the game.
@@ -83,4 +83,13 @@ fn regions_and_worlds_are_found_by_name() {
     }
     assert_eq!(World::from_code("moon"), None);
     assert_eq!(World::Few.find("moon"), None);
+}
+
+#[test]
+fn who_can_walk_over_does_not_land_from_the_sea() {
+    let atlas = Atlas::of(World::Few);
+    let place = |key| World::Few.find(key).expect("a region of that name");
+    let (one, other) = (place("nippon"), place("kamchatka"));
+    assert!(atlas.touch(one, other) && !atlas.by_sea(one, other), "they meet on land");
+    assert!(atlas.by_sea(place("iberia"), place("maghreb")));
 }

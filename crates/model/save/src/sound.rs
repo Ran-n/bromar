@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:09.607990
-+ Revised: 	2026/12/28 16:33:18.278549
++ Revised: 	2026/12/29 11:17:40.073958
 */
 
 //! Checks that a game read from a file can be played: every list has the right length, and every
@@ -63,7 +63,8 @@ impl Read {
         let ends = |march: &March| [march.from, march.to];
         let draft = self.draft.marches.iter().flat_map(ends);
         let raised = self.draft.recruits.keys().chain(&self.draft.castles);
-        let run = self.draft.works.keys().chain(self.draft.focus.keys());
+        let run =
+            self.draft.works.keys().chain(self.draft.focus.keys()).chain(self.draft.stances.keys());
         let raised = raised.chain(run).chain(&self.plan.flag).copied();
         let news = self.news.iter().flat_map(places);
         draft.chain(raised).chain(news).chain([self.setup.home])

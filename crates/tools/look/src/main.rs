@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.400567
-+ Revised: 	2026/12/28 16:01:08.323834
++ Revised: 	2026/12/29 11:17:41.281776
 */
 
 //! Takes pictures of the running game without opening a window.
@@ -22,7 +22,7 @@ use std::time::Duration;
 
 fn main() -> AppExit {
     let Some(folder) = std::env::args().nth(1) else {
-        eprintln!("usage: bromar-look <folder> [word] [fine]");
+        eprintln!("usage: bromar-look <folder> [word] [fine|small]");
         return AppExit::error();
     };
     if let Err(error) = std::fs::create_dir_all(&folder) {
@@ -40,7 +40,11 @@ fn main() -> AppExit {
         .add(ScheduleRunnerPlugin::run_loop(Duration::from_millis(16)));
     let only = std::env::args().nth(2).unwrap_or_default();
     let mut app = game(engine, None, Voice::Silent, Computer::activated().client());
-    let density = if std::env::args().nth(3).is_some_and(|word| word == "fine") { 2 } else { 1 };
-    scenes::build(&mut app, folder.into(), (&only, density));
+    let screen = match std::env::args().nth(3).as_deref() {
+        Some("fine") => scenes::Screen { width: 3840, height: 2160, scale: 2.0 },
+        Some("small") => scenes::Screen { width: 1360, height: 800, scale: 1.0 },
+        _ => scenes::Screen { width: 1920, height: 1080, scale: 1.0 },
+    };
+    scenes::build(&mut app, folder.into(), (&only, screen));
     app.run()
 }

@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:01:54.624808
-+ Revised: 	2026/12/28 14:04:48.948838
++ Revised: 	2026/12/29 11:17:43.688043
 */
 
 //! What can be chosen about the program. Every choice counts at once and is remembered.
 
-use crate::kit::{Kit, column, open, row};
+use crate::kit::{Kit, Roll, column, open, row};
 use crate::{licence, upkeep};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
@@ -23,7 +23,7 @@ pub fn lay_out(
 ) {
     let now = &prefs.0;
     let page = kit.page(Words::Settings, 760.0);
-    let list = kit.roll(page, column(14.0));
+    let list = kit.roll(page, Roll::Settings, column(14.0));
     let looks = [
         (Look::Painted, Words::Painted),
         (Look::OldAtlas, Words::OldAtlas),
@@ -67,6 +67,6 @@ fn languages(kit: &mut Kit, page: Entity) {
         let action = move |_: On<Activate>, mut speech: ResMut<Speech>| {
             speech.set_if_neq(Speech(language));
         };
-        kit.button(line, (role, language.own_name()), action);
+        kit.language(line, (role, language), action);
     }
 }

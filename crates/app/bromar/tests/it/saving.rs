@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:01.858384
-+ Revised: 	2026/12/28 15:32:42.163019
++ Revised: 	2026/12/29 11:17:38.589556
 */
 
 //! Closes the program in the middle of a game and goes on with it.
@@ -154,4 +154,24 @@ fn a_new_game_leaves_alone_what_another_program_saved_meanwhile() {
     close(app);
     assert_eq!(storage.game(GameId(1)).expect("still there"), "from elsewhere");
     assert_eq!(storage.games().len(), 2);
+}
+
+#[test]
+fn a_game_that_was_left_is_saved_once_the_disk_lets_it() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let storage = Storage::at(folder.path());
+    let in_the_way = folder.path().join("games");
+    std::fs::write(&in_the_way, "").expect("room on the disk");
+    let mut app = start(storage.clone());
+    begin(&mut app);
+    app.world_mut().write_message(Ask::Leave);
+    until(&mut app, Stage::Start);
+    let since = Instant::now();
+    while *app.world().resource::<Trouble>() != Trouble::NotSaved {
+        app.update();
+        assert!(since.elapsed() < Duration::from_secs(30), "nobody is told");
+    }
+    std::fs::remove_file(&in_the_way).expect("it was there");
+    close(app);
+    assert_eq!(storage.games().len(), 1);
 }

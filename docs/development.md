@@ -48,7 +48,7 @@ bromar/
 | `cargo run --release -p bromar -- --data <folder> --silent --no-trial` | Runs without touching your own games, licence or trial, and without sound |
 | `cargo test --workspace` | Runs every test, without a window |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Checks the code |
-| `cargo run --release -p bromar-look -- <folder> [word] [fine]` | Writes pictures of every screen to a folder, or of those with the word in their name; `fine` for a screen with twice the dots |
+| `cargo run --release -p bromar-look -- <folder> [word] [fine\|small]` | Writes pictures of every screen to a folder, or of those with the word in their name; `fine` for a screen with twice the dots, `small` for the smallest that everything must fit on |
 | `cargo run --release -p bromar-rivals --example pace` | Measures how long games last and which characters win |
 | `cargo run --release -p bromar-rivals --example odds` | Measures how often a person who plays simply wins at each level |
 | `scripts/ci.sh` | Runs everything that a push must pass |

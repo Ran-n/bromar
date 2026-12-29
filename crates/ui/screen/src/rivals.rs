@@ -1,19 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.327188
-+ Revised: 	2026/12/28 17:46:03.924566
++ Revised: 	2026/12/29 11:17:43.656940
 */
 
 //! The rivals, and the treaties with each.
 
-use crate::kit::{Kit, column, row};
+use crate::kit::{Kit, Panel, Roll, column, row};
+use crate::top::end_of_turn;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
 use bromar_rivals::{Refusal, Table, Temper};
 use bromar_rules::{Offer, Pact, PactKind, PlayerId};
 use bromar_ui_shared::button::button;
-use bromar_ui_shared::theme::{Role, Style};
+use bromar_ui_shared::theme::{Role, Style, sheet};
 use bromar_ui_shared::{Desk, Stage};
 
 /// Gold in a tribute, by who pays.
@@ -21,20 +22,30 @@ const PAID: u32 = 3;
 const ASKED: u32 = 2;
 
 pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
-    let node = Node {
+    let stage = *stage.get();
+    let side = Node {
         position_type: PositionType::Absolute,
         top: px(76),
+        bottom: px(14),
         right: px(14),
         width: px(330),
-        ..column(7.0)
+        justify_content: JustifyContent::SpaceBetween,
+        ..column(14.0)
     };
-    let panel = kit.panel(node);
+    let side = kit.commands.spawn((Panel, side, Pickable::IGNORE)).id();
+    let node = Node { padding: UiRect::all(px(16)), min_height: px(0), ..column(7.0) };
+    let panel = kit.commands.spawn((sheet(node), ChildOf(side))).id();
     kit.say(panel, (Words::Rivals, &[]), (Style::Strong, Role::Ink));
+    // The treaties take the room that the end of the turn leaves.
+    let list = kit.roll(panel, Roll::Rivals, column(7.0));
     for rival in desk.table.game.players().skip(1) {
-        line(&mut kit, panel, (&desk, rival));
-        if desk.partner == Some(rival) && *stage.get() == Stage::Orders {
-            deals(&mut kit, panel, (&desk, rival));
+        line(&mut kit, list, (&desk, rival));
+        if desk.partner == Some(rival) && stage == Stage::Orders {
+            deals(&mut kit, list, (&desk, rival));
         }
+    }
+    if stage != Stage::Over {
+        end_of_turn(&mut kit, side, (&desk, stage));
     }
 }
 
@@ -100,10 +111,11 @@ fn deals(kit: &mut Kit, panel: Entity, (desk, rival): (&Desk, PlayerId)) {
         let pact = told(kit, pact);
         kit.say(panel, (Words::PactWith, &[&other, &pact]), small);
     }
-    offers(kit, panel, (desk, rival));
+    // Above the offers, where it is seen even when these need more room than there is.
     if let Some(reply) = desk.reply.filter(|reply| reply.from == rival) {
         answered(kit, panel, reply.refusal);
     }
+    offers(kit, panel, (desk, rival));
 }
 
 /// What the rival said, and what would change its mind.

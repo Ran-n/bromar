@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.676174
-+ Revised: 	2026/12/28 16:33:17.554169
++ Revised: 	2026/12/29 11:17:39.349533
 */
 
 //! What one player knows. Everything out of sight is dark: nothing is remembered.
@@ -115,6 +115,7 @@ impl Sight {
             betrayals: self.betrayals.clone(),
             victory: self.victory,
             winners: Vec::new(),
+            dark: self.world.regions().filter(|region| self.land(*region).is_none()).collect(),
         }
     }
 

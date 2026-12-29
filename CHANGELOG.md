@@ -38,7 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A game now goes on until total conquest: nobody else is left, or allies hold the whole world together. Half of the world as the goal is still there for a shorter game, and saved games keep the goal that they began with.
 - Rivals with next to nothing left surrender to whoever holds half of the world, and from then on one button orders every attack that is sure to succeed.
 - The map stays sharp however near one looks, also on screens with many dots: the graphics card draws coasts, borders and shading at the size of the screen. New orders no longer paint the whole map again.
-- Alliances are within reach: gentle rivals sign one at once, and fair ones after another treaty. Fierce ones still look only at what they gain.
+- Alliances are within reach: gentle rivals sign one at once, and fair ones at once or after another treaty, by their character. Fierce ones still look only at what they gain.
 - A rival that refuses a treaty says why, and what would change its mind.
 
 ### Fixed
@@ -47,6 +47,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Fixed clicks that were lost in the moment after something changed on the screen, because the panels were laid out again several times.
 - Fixed the news, which covered the top of the region panel after a busy turn. It now rolls in the room that is left.
 - Fixed a crash that could stop the game when flags on the map were replaced.
+- Fixed the treaties of a rival, which could cover the button that ends the turn on small screens.
+- Fixed the wheel, which moved the map too when it rolled a list, and lists that went back to their top at every press.
+- Fixed the price of breaking a treaty, which cost nothing when the gold was spent in the same turn.
+- Fixed a game that the disk refused after one left it: it is now tried again until it is saved.
 - Fixed arrows and sea lanes that grew as thick as the land when one came closer.
 
 ## [0.1.0] - 2026-12-28

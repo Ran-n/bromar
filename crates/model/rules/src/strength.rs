@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 14:09:16.495663
-+ Revised: 	2026/12/28 14:09:16.495663
++ Revised: 	2026/12/29 11:17:39.451889
 */
 
 //! How strong armies are where they fight. The fights, the forecast and everybody who plans with
@@ -101,12 +101,14 @@ fn help(atlas: &Atlas, to: RegionId, (stance, band): (Option<Stance>, &Band)) ->
 
 impl Game {
     /// Whether no supplies reach a region: it hangs together neither with the largest part of its
-    /// owner's land nor with a castle.
+    /// owner's land nor with a castle. Where it may go on in the dark, it counts as supplied.
     #[must_use]
     pub fn cut_off(&self, atlas: &Atlas, region: RegionId) -> bool {
         let Some(owner) = self.land(region).owner else { return false };
         let part = self.connected(atlas, region);
-        if part.iter().any(|region| self.land(*region).castle) {
+        let unknown =
+            |region: &RegionId| atlas.around(*region).iter().any(|next| self.dark.contains(next));
+        if part.iter().any(|region| self.land(*region).castle || unknown(region)) {
             return false;
         }
         !self.heartland(atlas, owner).contains(&region)

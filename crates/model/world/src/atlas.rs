@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.010221
-+ Revised: 	2026/12/28 16:50:06.057750
++ Revised: 	2026/12/29 11:17:40.588696
 */
 
 //! The drawn map: which region every dot belongs to, and what follows from that.
@@ -51,8 +51,11 @@ impl Atlas {
     /// Works out seats and neighbours.
     #[must_use]
     pub fn from_dots(world: World, (width, height): (usize, usize), dots: Vec<u8>) -> Self {
-        let lanes = lanes(world);
-        let neighbours = neighbours(world, &borders(world, width, &dots), &lanes);
+        let mut lanes = lanes(world);
+        let borders = borders(world, width, &dots);
+        let neighbours = neighbours(world, &borders, &lanes);
+        // Who can walk over needs no ship.
+        lanes.retain(|(one, other)| !share_land(world, &borders, (*one, *other)));
         let seats = seats(world.list().len(), width, &dots);
         Self { world, width, height, dots, seats, neighbours, lanes }
     }
@@ -75,7 +78,7 @@ impl Atlas {
         self.around(one).contains(&other)
     }
 
-    /// The regions joined over water.
+    /// The regions joined only over water.
     #[must_use]
     pub fn lanes(&self) -> &[(RegionId, RegionId)] {
         &self.lanes
@@ -140,10 +143,15 @@ fn borders(world: World, width: usize, dots: &[u8]) -> Vec<u32> {
     borders
 }
 
+/// Whether two regions have a common border that armies can cross.
+fn share_land(world: World, borders: &[u32], (one, other): (RegionId, RegionId)) -> bool {
+    let row = one.min(other).index() * world.list().len();
+    borders[row + one.max(other).index()] >= SHORTEST_BORDER
+}
+
 fn neighbours(world: World, borders: &[u32], lanes: &Lanes) -> Vec<Vec<RegionId>> {
-    let count = world.list().len();
     let joined = |one: RegionId, other: RegionId| {
-        borders[one.min(other).index() * count + one.max(other).index()] >= SHORTEST_BORDER
+        share_land(world, borders, (one, other))
             || lanes.contains(&(one, other))
             || lanes.contains(&(other, one))
     };

@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:01:49.005671
-+ Revised: 	2026/12/28 01:01:49.005671
++ Revised: 	2026/12/29 11:17:42.786131
 */
 
 //! The list of saved games.
 
-use crate::kit::{Kit, column, open, row};
+use crate::kit::{Kit, Roll, column, open, row};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
@@ -27,7 +27,7 @@ pub fn lay_out(shelf: Res<Shelf>, doomed: Res<Doomed>, mut kit: Kit) {
     if shelf.0.is_empty() {
         kit.say(page, (Words::NoGames, &[]), (Style::Body, Role::Faint));
     }
-    let list = kit.roll(page, column(8.0));
+    let list = kit.roll(page, Roll::Games, column(8.0));
     for kept in &shelf.0 {
         game(&mut kit, list, (kept, doomed.0 == Some(kept.id)));
     }

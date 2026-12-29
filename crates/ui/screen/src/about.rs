@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:01:45.570779
-+ Revised: 	2026/12/28 01:01:45.570779
++ Revised: 	2026/12/29 11:17:42.202729
 */
 
 //! Who made the program, which version it is and where to read more.
@@ -23,6 +23,8 @@ pub struct Facts {
 }
 
 const HOME: &str = "https://github.com/Ran-n/bromar";
+/// Where the newest version can be downloaded.
+pub const NEWEST: &str = "https://github.com/Ran-n/bromar/releases/latest";
 pub const CHANGES: &str = "https://github.com/Ran-n/bromar/blob/main/CHANGELOG.md";
 const COMPANY: &str = "https://breren.com";
 const LICENCES: &str = include_str!("../../../../assets/third-party.txt");

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:49.561975
-+ Revised: 	2026/12/28 16:01:08.452897
++ Revised: 	2026/12/29 11:17:41.524170
 */
 
 //! Looking at the map: the wheel comes closer, and dragging moves along.
@@ -9,6 +9,7 @@
 use crate::land::Dragged;
 use crate::place::seat;
 use bevy::input::mouse::AccumulatedMouseScroll;
+use bevy::picking::hover::HoverMap;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use bromar_ui_shared::{Desk, Page, Stage, WorldMap};
@@ -47,7 +48,10 @@ pub fn build(app: &mut App) {
     app.add_systems(OnTransition { exited: Stage::Start, entered: Stage::Orders }, go_home);
     // Pages that cover the map keep the wheel and the keys to themselves.
     let open = |page: Res<Page>| matches!(*page, Page::Table | Page::NewGame);
-    app.add_systems(Update, ((zoom, walk, drag).chain().run_if(open), look).chain());
+    app.add_systems(
+        Update,
+        ((zoom.run_if(not(over_a_panel)), walk, drag).chain().run_if(open), look).chain(),
+    );
 }
 
 fn open(mut commands: Commands) {
@@ -64,6 +68,12 @@ fn go_home(desk: Res<Desk>, mut eye: Single<&mut Eye>) {
 #[expect(clippy::cast_precision_loss, reason = "a map is a few thousand dots wide")]
 fn whole(map: &WorldMap, screen: Vec2) -> f32 {
     (Vec2::new(map.0.width as f32, map.0.height as f32) / screen.max(Vec2::ONE)).max_element()
+}
+
+/// Whether the pointer is on a panel, which the wheel then rolls.
+fn over_a_panel(hovered: Option<Res<HoverMap>>, panels: Query<(), With<Node>>) -> bool {
+    let hovered = hovered.iter().flat_map(|hovered| hovered.values());
+    hovered.flat_map(|hits| hits.keys()).any(|entity| panels.contains(*entity))
 }
 
 fn zoom(

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:51.388530
-+ Revised: 	2026/12/28 18:44:25.522242
++ Revised: 	2026/12/29 11:17:43.719195
 */
 
 //! The bar at the top with what one has, and the button that ends the turn.
@@ -14,7 +14,7 @@ use bromar_language::Text as Words;
 use bromar_rivals::Table;
 use bromar_rules::{Orders, Sight};
 use bromar_ui_shared::icons::Icon;
-use bromar_ui_shared::theme::{Role, Style};
+use bromar_ui_shared::theme::{Role, Style, sheet};
 use bromar_ui_shared::{Desk, Page, Permit, Stage};
 
 pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
@@ -25,8 +25,8 @@ pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
     let marching = *stage.get() == Stage::March;
     let sight = if marching { &desk.before } else { &desk.sight };
     kit.say(bar, (Words::Turn, &[&sight.turn]), (Style::Strong, Role::Ink));
-    let none = Orders::default();
-    goods(&mut kit, bar, (sight, if marching { &none } else { &desk.draft }));
+    let orders = if marching { Orders::default() } else { desk.affordable() };
+    goods(&mut kit, bar, (sight, &orders));
     let last = kit.group(bar, row(8.0));
     if *stage.get() == Stage::Orders {
         let words = kit.speech.say(Words::Realm);
@@ -34,9 +34,6 @@ pub fn lay_out(desk: Res<Desk>, stage: Res<State<Stage>>, mut kit: Kit) {
         kit.act(last, (role, words), Desk::turn_to_realm);
     }
     kit.go(last, Words::Menu, Page::Pause);
-    if *stage.get() != Stage::Over {
-        end_of_turn(&mut kit, &desk, *stage.get());
-    }
 }
 
 /// What the person has once the orders are paid, and how much it changes each turn.
@@ -44,6 +41,7 @@ fn goods(kit: &mut Kit, bar: Entity, (sight, orders): (&Sight, &Orders)) {
     let world = sight.known_world();
     let ledger = world.ledger(Table::ME, orders);
     let left = orders.left(sight.stores);
+    let left_gold = left.gold.saturating_sub(ledger.treason);
     let (food, gold) = ledger.steady();
     let hungry = ledger.next().0 < 0;
     let recruits: u32 = orders.recruits.values().map(|army| army.count()).sum();
@@ -52,7 +50,7 @@ fn goods(kit: &mut Kit, bar: Entity, (sight, orders): (&Sight, &Orders)) {
     let coming = if recruits > 0 { format!("+{recruits}") } else { String::new() };
     for (words, icon, (value, change), alarming) in [
         (Words::Food, Some(Icon::Food), (left.food.to_string(), format!("{food:+}")), hungry),
-        (Words::Gold, Some(Icon::Gold), (left.gold.to_string(), format!("{gold:+}")), false),
+        (Words::Gold, Some(Icon::Gold), (left_gold.to_string(), format!("{gold:+}")), false),
         (Words::Army, Some(Icon::Soldier), (world.army(Table::ME).to_string(), coming), false),
         (Words::Regions, None, (format!("{regions} / {goal}"), String::new()), false),
     ] {
@@ -71,15 +69,10 @@ fn goods(kit: &mut Kit, bar: Entity, (sight, orders): (&Sight, &Orders)) {
     }
 }
 
-fn end_of_turn(kit: &mut Kit, desk: &Desk, stage: Stage) {
-    let node = Node {
-        position_type: PositionType::Absolute,
-        bottom: px(14),
-        right: px(14),
-        width: px(330),
-        ..column(8.0)
-    };
-    let panel = kit.panel(node);
+/// The end of the turn, below the rivals.
+pub fn end_of_turn(kit: &mut Kit, side: Entity, (desk, stage): (&Desk, Stage)) {
+    let node = Node { flex_shrink: 0.0, padding: UiRect::all(px(16)), ..column(8.0) };
+    let panel = kit.commands.spawn((sheet(node), ChildOf(side))).id();
     if stage == Stage::March {
         kit.say(panel, (Words::Marching, &[]), (Style::Strong, Role::Faint));
         return;

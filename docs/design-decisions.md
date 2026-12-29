@@ -172,7 +172,7 @@ The installer leaves `language.txt` beside the program, with the language picked
 picked. The game takes each pick once, and remembers which one it took last.
 
 - **Beside the program, not in the person's settings.** An installation for everybody runs as an administrator, who may
-  be another person, and everybody who plays gets that first language.
+  be another person, and everybody who plays gets that language, also those who had chosen another: nobody can tell who sat there.
 - **An update writes nothing**, because nobody is asked, so a language chosen in the game stays. Running the installer by
   hand asks again, and that answer counts.
 

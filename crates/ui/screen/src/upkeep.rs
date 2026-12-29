@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 01:01:56.611061
-+ Revised: 	2026/12/28 01:01:56.611061
++ Revised: 	2026/12/29 11:17:43.751063
 */
 
 //! Newer versions of the program: the notice on every screen, and a part of the settings.
 
 mod words;
 
-use crate::about::{CHANGES, link};
+use crate::about::{CHANGES, NEWEST, link};
 use crate::kit::{Kit, Panel, column, row};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
@@ -95,6 +95,9 @@ fn buttons(kit: &mut Kit, line: Entity, upkeep: &Upkeep) {
             if upkeep.arrived.is_some() {
                 let words = kit.speech.say(Words::Changelog);
                 link(kit, line, (words, CHANGES.to_owned()));
+            } else if upkeep.missed.is_some() {
+                let words = kit.speech.say(Words::WebPage);
+                link(kit, line, (words, NEWEST.to_owned()));
             }
             ask(kit, line, (Role::Accent, Words::Fine), Renew::Dismiss);
         }

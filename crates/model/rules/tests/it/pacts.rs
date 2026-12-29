@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.876448
-+ Revised: 	2026/12/28 18:50:09.710966
++ Revised: 	2026/12/29 11:17:39.614899
 */
 
 use crate::desk::{BLUE, Desk, GOLD, RED, place};
@@ -114,4 +114,16 @@ fn whoever_surrenders_gives_everything_to_the_master() {
     let land = desk.game.land(place("nippon"));
     assert_eq!((land.owner, land.troops.count(), land.castle), (Some(RED), 1, true));
     assert_eq!(desk.game.held_by(BLUE).count(), 0);
+}
+
+#[test]
+fn nobody_spends_the_price_of_a_broken_treaty_on_soldiers() {
+    let desk = Desk::new().put(RED, "gaul", 9).put(BLUE, "danube", 5);
+    let mut desk = desk.sign(PactKind::Peace, RED, BLUE).march(RED, ["gaul", "danube"], 9);
+    desk.game.stores[0].gold = pace::BETRAYAL + 3;
+    desk.orders[0].recruits.insert(place("gaul"), 4.into());
+    let ledger = desk.game.ledger(RED, &desk.orders[0]);
+    assert_eq!(ledger.treason, pace::BETRAYAL);
+    desk.play();
+    assert_eq!(desk.at("gaul"), (Some(RED), 1), "three gold are left for one soldier");
 }

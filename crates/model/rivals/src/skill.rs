@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 00:59:07.115740
-+ Revised: 	2026/12/28 15:42:02.057116
++ Revised: 	2026/12/29 11:17:38.720372
 */
 
 //! How well rivals play. They never see or get more than the person does.
@@ -31,7 +31,7 @@ impl Skill {
     /// The first turn in which they attack other players.
     pub(crate) const fn patience(self) -> u32 {
         match self {
-            Self::Gentle => 15,
+            Self::Gentle => 16,
             Self::Fair | Self::Fierce => 1,
         }
     }

@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/28 12:45:21.792710
-+ Revised: 	2026/12/28 12:45:21.792710
++ Revised: 	2026/12/29 11:17:43.471543
 */
 
 //! What runs the whole realm: where food and gold go, the plan, what people work at and the
 //! market.
 
-use crate::kit::{Kit, column, row};
+use crate::kit::{Kit, Roll, column, row};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 use bromar_language::Text as Words;
@@ -36,7 +36,7 @@ pub fn lay_out(kit: &mut Kit, desk: &Desk) {
     kit.say(head, (Words::Realm, &[]), (Style::Title, Role::Ink));
     let close = kit.speech.say(Words::Close);
     kit.act(head, (Role::Raised, close), |desk| desk.at_realm = false);
-    let list = kit.roll(panel, column(14.0));
+    let list = kit.roll(panel, Roll::Realm, column(14.0));
     goods(kit, list, &desk.ledger());
     plan(kit, list, desk);
     work(kit, list, desk);
@@ -49,6 +49,7 @@ fn goods(kit: &mut Kit, panel: Entity, ledger: &Ledger) {
     let table = kit.group(panel, column(3.0));
     let signed = |value: i64| if value == 0 { String::new() } else { format!("{value:+}") };
     let [soldiers, castles, works] = ledger.paid.map(i64::from);
+    let treason = i64::from(ledger.treason);
     let (trade, eaten) = (i64::from(ledger.trade), i64::from(ledger.eaten));
     let stores = (ledger.stores.food.to_string(), ledger.stores.gold.to_string());
     let land = (i64::from(ledger.land.food), i64::from(ledger.land.gold));
@@ -58,6 +59,7 @@ fn goods(kit: &mut Kit, panel: Entity, ledger: &Ledger) {
         (Words::ForSoldiers, (0, -soldiers)),
         (Words::ForCastles, (0, -castles)),
         (Words::ForWorks, (0, -works)),
+        (Words::ForTreason, (0, -treason)),
         (Words::FromLand, land),
         (Words::FromTreaties, (trade, trade + ledger.tribute)),
         (Words::ArmyEats, (-eaten, 0)),
