@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
 - Added a licence key from Clavren, Breren's licence server: Bromar asks for one, keeps it encrypted for the Windows account, works 30 days without internet and confirms it once a day.
