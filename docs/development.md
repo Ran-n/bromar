@@ -105,7 +105,8 @@ The game uses the client of [Clavren](https://github.com/Ran-n/clavren), pinned 
    `light` and once with `dark` after it. It checks the launch, the icon, a second copy, the lock without a licence and
    closing, and leaves pictures. After a change to the packaging or the workflow, run the `release` workflow by hand too:
    it builds and tests everything and publishes nothing. It can run on a temporary branch, so `main` gets only what
-   works.
+   works. Two tests run only by hand: the real licence server ([above](#the-licence)) and, on a computer that is doing
+   nothing else, the time that the music takes: `cargo test --release -p bromar-sound -- --ignored`.
 3. Push the tag `vX.Y.Z`. The `release` workflow builds the installer and the portable program, tries the installer out
    on a clean machine, and leaves a draft with a BLAKE3 checksum (`.b3`) for each.
 4. Download the draft. Check each program with `b3sum --check` and that the workflow built it from this tag, with
@@ -138,3 +139,5 @@ program. Without administrator rights the installation for all users is left out
   scans the file. Measure the second one.
 - `cargo audit` warns that `ttf-parser` is unmaintained. It comes with winit's window frames for Linux and is not in the
   Windows program.
+- The checks before a push can take so long that GitHub closes the connection. The push then ends with code 141 and sends
+  nothing, although the checks passed. Push again: a commit that passed isn't tested twice.
