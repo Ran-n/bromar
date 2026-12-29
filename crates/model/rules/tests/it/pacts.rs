@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 21:30:48.876448
-+ Revised: 	2026/12/29 12:02:10.620079
++ Revised: 	2026/12/29 13:10:50.020625
 */
 
 use crate::desk::{BLUE, Desk, GOLD, RED, place};
@@ -122,8 +122,8 @@ fn nobody_spends_the_price_of_a_broken_treaty_on_soldiers() {
     let mut desk = desk.sign(PactKind::Peace, RED, BLUE).march(RED, ["gaul", "danube"], 9);
     desk.game.stores[0].gold = pace::BETRAYAL + 3;
     desk.orders[0].recruits.insert(place("gaul"), 4.into());
-    let ledger = desk.game.ledger(RED, &desk.orders[0]);
-    assert_eq!(ledger.treason, pace::BETRAYAL);
+    let allowed = desk.orders[0].allowed(&desk.game, &desk.atlas, RED);
+    assert_eq!(desk.game.ledger(RED, &allowed).treason, pace::BETRAYAL);
     desk.play();
     assert_eq!(desk.at("gaul"), (Some(RED), 1), "three gold are left for one soldier");
 }
